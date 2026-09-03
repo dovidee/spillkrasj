@@ -1,2 +1,2 @@
-# ticketsystem
-Ticket system for IS-115
+# SpillKrasj
+En supportinngang. Alle spill. En ticket
