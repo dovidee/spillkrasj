@@ -1,3 +1,2 @@
-# ticketsystem
-Ticket system for IS-115
-Erik endring
+# SpillKrasj
+En supportinngang. Alle spill. En ticket
