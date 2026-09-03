@@ -1,7 +1,8 @@
-# SpillKrasj
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dovidee/ticketsystem/main/assets/spillkrasj-wordmark-dark.svg">
-  <img alt="SpillKrasj" src="https://raw.githubusercontent.com/dovidee/ticketsystem/main/assets/spillkrasj-wordmark.svg" width="400">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/dovidee/ticketsystem/blob/main/assets/spillkrasj-wordmark-dark.svg">
+    <img alt="SpillKrasj" src="https://github.com/dovidee/ticketsystem/blob/main/assets/spillkrasj-wordmark-dark.svg" width="600">
+  </picture>
+</p>
 
-En supportinngang. Alle spill. En ticket
+<p align="center"><i>"En supportinngang. Alle spill. En ticket."</i></p>
