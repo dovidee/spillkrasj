@@ -1,5 +1,7 @@
 <?php
 $sidetittel = 'Hovedside | SpillKrasj';
+require_once __DIR__ . '/includes/auth.php';
+require __DIR__ . '/includes/krev-innlogging.php';
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/includes/tickets-data.php';
 ?>
