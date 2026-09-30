@@ -1,7 +1,5 @@
 <?php
 // Henvendelser fra kontaktoss.php lagres i en JSON-fil til vi har en database.
-require_once __DIR__ . '/bruker-data.php';
-
 define('HENVENDELSER_FIL', __DIR__ . '/../data/henvendelser.json');
 
 // Bare admin og support skal se henvendelsene i innboksen.
@@ -9,21 +7,35 @@ function kanSeHenvendelser($bruker) {
     return in_array($bruker['rolle'], ['admin', 'support'], true);
 }
 
-function hentHenvendelser() {
+// Henvendelsene i samme rekkefølge som i filen, eldste først.
+function lesHenvendelser() {
     if (!is_file(HENVENDELSER_FIL)) {
         return [];
     }
-    // {}, empty array
     $henvendelser = json_decode(file_get_contents(HENVENDELSER_FIL), true);
     if (!is_array($henvendelser)) {
         return [];
     }
-    // Nyeste først
-    return array_reverse($henvendelser);
+    // Hopp over oppføringer som mangler et felt, så innboksen ikke krasjer på en ødelagt fil.
+    return array_values(array_filter($henvendelser, 'gyldigHenvendelse'));
+}
+
+function gyldigHenvendelse($henvendelse) {
+    foreach (['fra', 'emne', 'melding', 'opprettet'] as $felt) {
+        if (!is_string($henvendelse[$felt] ?? null)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Nyeste først, for visning i innboksen.
+function hentHenvendelser() {
+    return array_reverse(lesHenvendelser());
 }
 
 function lagreHenvendelse($epost, $emne, $melding) {
-    $henvendelser = array_reverse(hentHenvendelser());
+    $henvendelser = lesHenvendelser();
     $henvendelser[] = [
         'fra'       => $epost,
         'emne'      => $emne,

@@ -4,9 +4,16 @@ require_once __DIR__ . '/spill-data.php';
 
 define('SPILL_FIL', __DIR__ . '/../data/spill.json');
 
-function hentSpillIder() {
+// Tar bare vare på id-er som er tekst og finnes i katalogen, uten duplikater.
+// Tåler alt som kommer fra skjemaet eller filen, også lister inni listen.
+function gyldigeSpillIder(array $ider) {
     global $spillKatalog;
 
+    $tekstIder = array_filter($ider, 'is_string');
+    return array_values(array_unique(array_intersect($tekstIder, array_keys($spillKatalog))));
+}
+
+function hentSpillIder() {
     if (!is_file(SPILL_FIL)) {
         return [];
     }
@@ -14,14 +21,11 @@ function hentSpillIder() {
     if (!is_array($ider)) {
         return [];
     }
-    // Ta bare vare på id-er som fortsatt finnes i katalogen.
-    return array_values(array_intersect($ider, array_keys($spillKatalog)));
+    return gyldigeSpillIder($ider);
 }
 
 function lagreSpillIder(array $ider) {
-    global $spillKatalog;
-
-    $gyldige = array_values(array_unique(array_intersect($ider, array_keys($spillKatalog))));
+    $gyldige = gyldigeSpillIder($ider);
 
     $mappe = dirname(SPILL_FIL);
     if (!is_dir($mappe)) {

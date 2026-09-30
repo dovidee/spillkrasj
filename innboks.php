@@ -1,14 +1,15 @@
-<?php 
+<?php
 $sidetittel = 'Innboks | SpillKrasj';
 require_once __DIR__ . '/includes/auth.php';
 require __DIR__ . '/includes/krev-innlogging.php';
+require_once __DIR__ . '/includes/funksjoner.php';
 require_once __DIR__ . '/includes/henvendelser.php';
-require __DIR__ . '/includes/header.php';
-require_once __DIR__ . '/includes/funksjoner.php'; 
-require __DIR__ . '/includes/innboks-data.php'; 
+require __DIR__ . '/includes/innboks-data.php';
 
 $seHenvendelser = kanSeHenvendelser($bruker);
 $henvendelser = $seHenvendelser ? hentHenvendelser() : [];
+
+require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="mx-auto max-w-3xl space-y-10">
@@ -42,11 +43,11 @@ $henvendelser = $seHenvendelser ? hentHenvendelser() : [];
   <section>
     <h2 class="mb-4 text-sm font-semibold text-ink/60">Meldinger</h2>
     <ul class="space-y-3">
-      <?php foreach ($innboks as $varslinger): ?>
+      <?php foreach ($innboks as $melding): ?>
         <li class="rounded-lg border border-ink/10 bg-white p-4">
-          <h3 class="mb-2 font-semibold text-ink"><?= escape($varslinger["emne"]) ?></h3>
-          <p class="mb-2 text-xs text-ink/50">Fra: <?= escape($varslinger["fra"]) ?></p>
-          <p class="text-sm text-ink"><?= escape($varslinger["melding"]) ?></p>
+          <h3 class="mb-2 font-semibold text-ink"><?= escape($melding['emne']) ?></h3>
+          <p class="mb-2 text-xs text-ink/50">Fra: <?= escape($melding['fra']) ?></p>
+          <p class="text-sm text-ink"><?= escape($melding['melding']) ?></p>
         </li>
       <?php endforeach; ?>
     </ul>
@@ -54,6 +55,6 @@ $henvendelser = $seHenvendelser ? hentHenvendelser() : [];
 
 </div>
 
-<?php 
-require __DIR__ . '/includes/footer.php'; 
+<?php
+require __DIR__ . '/includes/footer.php';
 ?>

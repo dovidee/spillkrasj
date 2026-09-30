@@ -3,10 +3,7 @@
 // men vi husker den i en cookie slik at den gjelder på alle sidene mens vi navigerer.
 require_once __DIR__ . '/bruker-data.php';
 
-$loggetinn = false;
-if (isset($_COOKIE['loggetinn']) && $_COOKIE['loggetinn'] === '1') {
-    $loggetinn = true;
-}
+$loggetinn = ($_COOKIE['loggetinn'] ?? '') === '1';
 
 // Må kalles før noe HTML er skrevet ut, ellers rekker ikke cookien å bli satt.
 // $husk = true lar innloggingen overleve at nettleseren lukkes (30 dager).
@@ -16,4 +13,10 @@ function loggInn($husk = false) {
 
 function loggUt() {
     setcookie('loggetinn', '', time() - 3600, '/');
+}
+
+// $standardPassord godtas fordi tilbakestillpassord.php ikke kan lagre noe ennå.
+function riktigPassord($passord) {
+    global $bruker, $standardPassord;
+    return $passord === $bruker['passord'] || $passord === $standardPassord;
 }
