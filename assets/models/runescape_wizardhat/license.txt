@@ -1,0 +1,11 @@
+Model Information:
+* title:	runescape_WizardHat
+* source:	https://sketchfab.com/3d-models/runescape-wizardhat-346375f313b44d5086cc552f9d3d1b68
+* author:	Mahli (https://sketchfab.com/Mahli)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "runescape_WizardHat" (https://sketchfab.com/3d-models/runescape-wizardhat-346375f313b44d5086cc552f9d3d1b68) by Mahli (https://sketchfab.com/Mahli) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

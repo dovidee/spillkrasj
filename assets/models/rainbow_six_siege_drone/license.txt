@@ -1,0 +1,11 @@
+Model Information:
+* title:	Rainbow Six Siege Drone
+* source:	https://sketchfab.com/3d-models/rainbow-six-siege-drone-5cffa9976be44592862a239531bb39a5
+* author:	Shadow The Fox (https://sketchfab.com/SFDVRC)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Rainbow Six Siege Drone" (https://sketchfab.com/3d-models/rainbow-six-siege-drone-5cffa9976be44592862a239531bb39a5) by Shadow The Fox (https://sketchfab.com/SFDVRC) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

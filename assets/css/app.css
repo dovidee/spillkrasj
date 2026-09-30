@@ -1,0 +1,244 @@
+/* SpillKrasj: farger og faste komponenter (knapper, kort, felt, faner, merkelapper, varsel, vinduer).
+   Tailwind (lastes i views/layout/header.php) brukes bare til layout og avstander i HTML-en.
+   Alt som har med utseende på gjentatte ting å gjøre ligger her, så PHP-filene slipper lange klasselister.
+
+   Samme rekkefølge på lagene som Tailwind v4 bruker. Da kan en Tailwind-klasse i HTML-en
+   (f.eks. p-4) fortsatt overstyre standardverdien til en komponent under. */
+@layer theme, base, components, utilities;
+
+/* ---------- Farger (palette.info), skrevet som OKLCH ----------
+   OKLCH gir jevnere og sterkere farger på skjermer som støtter det. Tallene er de samme som
+   Tailwind v4 bruker for yellow-400, orange-600 osv., så klassene i HTML-en matcher. */
+:root {
+  /* Bright: hovedfargene */
+  --gul:     oklch(85.2% 0.199 91.936);   /* #fdc700 */
+  --oransje: oklch(64.6% 0.222 41.116);   /* #f54900 */
+  /* Opposite: varsler og feil */
+  --rosa:    oklch(71.2% 0.194 13.428);   /* #ff637e */
+  --fuchsia: oklch(59.1% 0.293 322.896);  /* #c800de */
+  /* Rare: suksess og "alt i orden" */
+  --gronn:   oklch(79.2% 0.209 151.711);  /* #05df72 */
+  --lime:    oklch(76.8% 0.233 130.85);   /* #7ccf00 */
+
+  /* Mørke flater, fra heroen */
+  --side:    oklch(14.5% 0 0);            /* #0a0a0a, bakgrunnen */
+  --panel:   oklch(18.2% 0 0);            /* #121212, menylinje, bunn og innfelte bokser */
+  --kort:    oklch(21.8% 0 0);            /* #1a1a1a, kort */
+  --linje:   oklch(28.5% 0 0);            /* #2a2a2a, kantlinjer */
+  --tekst:   oklch(96.7% 0.001 286.375);
+  --dempet:  oklch(70.7% 0.022 261.325);  /* grå tekst */
+
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--side);
+    color: var(--tekst);
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  }
+  ::selection { background: var(--oransje); color: white; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--side); }
+  ::-webkit-scrollbar-thumb { background: var(--linje); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--oransje); }
+}
+
+@layer components {
+  /* ---------- Flater ---------- */
+  .panel { background: var(--panel); border-color: var(--linje); }
+
+  .kort {
+    background: var(--kort);
+    border: 1px solid var(--linje);
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px -10px oklch(0% 0 0 / 0.6);
+  }
+  .kort-hover { transition: border-color 0.15s; }
+  .kort-hover:hover { border-color: var(--gul); }
+
+  .innfelt {
+    background: var(--panel);
+    border: 1px solid var(--linje);
+    border-radius: 0.75rem;
+  }
+
+  .skillelinje { border-color: var(--linje); }
+  .dempet { color: var(--dempet); }
+
+  .gradient-tekst {
+    background: linear-gradient(in oklch 90deg, var(--gul), var(--oransje));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ---------- Knapper ---------- */
+  .knapp-hoved, .knapp-sekundar {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.75rem 1.5rem; border-radius: 0.75rem;
+    font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;
+    cursor: pointer; transition: filter 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .knapp-hoved {
+    color: var(--side);
+    background: linear-gradient(in oklch 90deg, var(--gul), var(--oransje));
+    box-shadow: 0 10px 20px -10px var(--oransje);
+  }
+  .knapp-hoved:hover { filter: brightness(1.1); }
+  .knapp-sekundar {
+    color: var(--tekst);
+    background: var(--panel);
+    border: 1px solid var(--linje);
+    font-weight: 600;
+  }
+  .knapp-sekundar:hover { border-color: var(--gul); }
+  .knapp-liten { padding: 0.5rem 1rem; }
+  .knapp-hoved:focus-visible, .knapp-sekundar:focus-visible, .tekstknapp:focus-visible {
+    outline: 2px solid var(--gul); outline-offset: 2px;
+  }
+
+  .tekstknapp { color: var(--oransje); font-weight: 600; cursor: pointer; }
+  .tekstknapp:hover { text-decoration: underline; }
+
+  /* ---------- Skjemafelt ---------- */
+  .etikett { display: block; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--dempet); }
+  .felt {
+    display: block; width: 100%;
+    padding: 0.625rem 1rem; border-radius: 0.75rem;
+    background: var(--panel); border: 1px solid var(--linje);
+    color: var(--tekst); font-weight: 500;
+  }
+  .felt::placeholder { color: oklch(55.1% 0.027 264.364); }
+  .felt:focus { outline: none; border-color: var(--gul); }
+  .felt:disabled, .felt[readonly] { color: var(--dempet); cursor: not-allowed; }
+  textarea.felt { resize: vertical; }
+  select.felt option:disabled { color: var(--rosa); }
+  .avkryssing { width: 1rem; height: 1rem; accent-color: var(--oransje); }
+
+  /* ---------- Menylinjen ---------- */
+  /* PHP setter aria-current="page" på lenken til siden vi står på (ariaCurrent() i src/funksjoner.php). */
+  .nav-lenke {
+    display: inline-flex; align-items: center; gap: 0.25rem; padding-block: 0.5rem;
+    color: oklch(87.2% 0.01 258.338); border-bottom: 2px solid transparent;
+    transition: color 0.15s;
+  }
+  .nav-lenke:hover { color: var(--gul); }
+  .nav-lenke[aria-current="page"] { color: var(--gul); border-bottom-color: var(--gul); }
+
+  .info-lenke { color: var(--dempet); transition: color 0.15s; }
+  .info-lenke:hover { color: var(--tekst); }
+  .info-lenke[aria-current="page"] { color: var(--gul); }
+
+  .mobil-lenke { display: block; padding: 0.5rem 0.75rem; border-radius: 0.5rem; color: oklch(87.2% 0.01 258.338); }
+  .mobil-lenke:hover { background: var(--linje); }
+  .mobil-lenke[aria-current="page"] { color: var(--gul); }
+
+  .teller {
+    margin-left: 0.25rem; padding: 0.125rem 0.375rem; border-radius: 999px;
+    font-size: 0.75rem; font-weight: 700;
+    color: var(--oransje); background: color-mix(in oklch, var(--oransje) 20%, transparent);
+  }
+
+  /* ---------- Faner på profilen ---------- */
+  .fane {
+    padding-bottom: 0.75rem; margin-bottom: -1px;
+    border-bottom: 2px solid transparent; color: var(--dempet); transition: color 0.15s;
+  }
+  .fane:hover { color: var(--tekst); }
+  .fane[aria-current="page"] { color: var(--oransje); border-bottom-color: var(--oransje); font-weight: 600; }
+
+  /* ---------- Merkelapper ----------
+     Fargen settes med én klasse (merke-gul, merke-rosa ...), resten regnes ut fra den. */
+  .merke {
+    display: inline-block; padding: 0.125rem 0.5rem; border-radius: 0.375rem;
+    font-size: 0.75rem; font-weight: 700; line-height: 1.25rem;
+    color: var(--c);
+    background: color-mix(in oklch, var(--c) 12%, transparent);
+    border: 1px solid color-mix(in oklch, var(--c) 25%, transparent);
+  }
+  .merke-gul     { --c: var(--gul); }
+  .merke-oransje { --c: var(--oransje); }
+  .merke-rosa    { --c: var(--rosa); }
+  .merke-fuchsia { --c: oklch(66.7% 0.295 322.15); }   /* fuchsia-500: litt lysere, så teksten kan leses på mørk bakgrunn */
+  .merke-gronn   { --c: var(--gronn); }
+  .merke-lime    { --c: var(--lime); }
+  .merke-noytral { --c: var(--dempet); }
+
+  /* Firkant med ikon i, brukt på statistikkortene. Fargen settes med merke-*-klassene over. */
+  .ikonboks {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: 3rem; height: 3rem; border-radius: 0.75rem; font-size: 1.25rem;
+    color: var(--c); background: color-mix(in oklch, var(--c) 10%, transparent);
+    transition: transform 0.15s;
+  }
+  .kort:hover .ikonboks { transform: scale(1.1); }
+
+  /* ---------- Feil i skjema (Opposite-paletten) ---------- */
+  .feilboks {
+    padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
+    color: var(--rosa);
+    background: color-mix(in oklch, var(--rosa) 10%, transparent);
+    border: 1px solid color-mix(in oklch, var(--rosa) 30%, transparent);
+  }
+
+  /* ---------- Lang tekst fra brukere ----------
+     Fiks: en henvendelse med "aaaa..." uten mellomrom gikk ut av boksen og ut av skjermen.
+     lang-tekst lar ord brytes hvor som helst, rullefelt gir en fast høyde med rulling inni.
+     Makslengden (MELDING_MAKS = 5000) gjør at teksten aldri blir uendelig lang. */
+  .lang-tekst { overflow-wrap: anywhere; min-width: 0; }
+  .rullefelt { max-height: 16rem; overflow-y: auto; padding-right: 0.25rem; }
+
+  /* ---------- Varsel (toast) nederst til høyre, styres av assets/js/app.js ---------- */
+  .toast {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 70;
+    display: flex; align-items: center; gap: 0.75rem;
+    max-width: min(24rem, calc(100vw - 2.5rem));
+    padding: 0.75rem 1rem 0.75rem 1.25rem; border-radius: 0.75rem;
+    background: var(--kort); border: 1px solid var(--c, var(--gul));
+    box-shadow: 0 25px 50px -12px oklch(0% 0 0 / 0.7);
+    transform: translateY(5rem); opacity: 0; pointer-events: none;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .toast.er-synlig { transform: none; opacity: 1; pointer-events: auto; }
+  .toast[data-type="ok"]   { --c: var(--gronn); }
+  .toast[data-type="feil"] { --c: var(--rosa); }
+  .toast[data-type="info"] { --c: var(--gul); }
+  .toast-ikon {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: 2rem; height: 2rem; border-radius: 999px;
+    color: var(--c); background: color-mix(in oklch, var(--c) 20%, transparent);
+  }
+  .toast-tittel { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c); }
+
+  /* ---------- Vinduer (modal), åpnes og lukkes av assets/js/app.js ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+    background: oklch(0% 0 0 / 0.8);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  .modal-innhold { width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto; }
+
+  .dropsone {
+    border: 2px dashed var(--linje); border-radius: 0.75rem; padding: 1.5rem; text-align: center;
+  }
+
+  /* ---------- Spillcover på velgspill.php ---------- */
+  .cover {
+    overflow: hidden; border-radius: 0.75rem;
+    border: 4px solid var(--linje); background: var(--panel);
+    transition: border-color 0.15s;
+  }
+  .cover-ikke-utgitt img { filter: grayscale(1) brightness(0.55); }
+
+  /* ---------- Vilkår ---------- */
+  .merknad {
+    overflow: hidden; border-radius: 0.375rem;
+    background: var(--panel); border: 1px solid var(--linje);
+    box-shadow: 4px 4px 0 0 var(--oransje);
+  }
+  .innholdsliste a { border-left: 2px solid transparent; color: var(--dempet); }
+  .innholdsliste a:hover, .innholdsliste a:focus-visible { border-left-color: var(--oransje); color: var(--tekst); outline: none; }
+}
