@@ -8,14 +8,12 @@ KJØRE SIDEN
 3. Logg inn med test@spillkrasj.no / spillkrasjtesting
 
 HVOR LIGGER HVA
-  *.php i roten      sidene. Bare PHP-logikk, ingen HTML.
-  src/               felles PHP-logikk (oppsett, innlogging, validering, lagring)
-  src/data/          testdata til databasen kommer
-  views/layout/      header, footer, logoen i menylinjen og 3D-heroen
-  views/sider/       HTML for hver side, samme navn som siden i roten
-  views/partials/    små HTML-biter som brukes flere steder
-  assets/css/        all CSS         assets/js/   all JavaScript
-  design/index.html  den opprinnelige HTML-malen, bare som referanse (åpnes ikke av siden)
+  *.php i roten        sidene. Skjema, validering, $_SESSION. Tar med HTML-en fra visning/ til slutt.
+  includes/            felles PHP for alle sidene (oppsett, innlogging, funksjoner og konstanter)
+  includes/data/       testdata til databasen kommer
+  visning/             PHP-filene som skriver ut HTML (header, footer, feilmeldinger ...)
+  visning/sider/       HTML-en for hver side, samme navn som siden i roten
+  frontend/            ingen PHP: all CSS, JavaScript, bilder og 3D-modeller
 
 3D-HEROEN (bare på hovedsiden)
 - Ta tak i ballen og kast ham: han spretter i gulv, vegger og tak, og flyter tilbake.
@@ -23,16 +21,16 @@ HVOR LIGGER HVA
 - Dra i tomrommet: snurr spillene rundt ham. Klikk et spill for å velge det.
 - "Rapporter krasj" åpner Ny ticket med spillet som vises. GTA 6 gir et varsel i stedet.
 - Hemmelig: klikk på logoen i menylinjen for å bytte mellom Big K og Kafka (huskes i nettleseren).
-Dataene til heroen ligger i <script type="application/json" id="skh-data"> i views/layout/hero.php.
+Dataene til heroen ligger i <script type="application/json" id="skh-data"> i frontend/hero.html.
 
 3D-MODELLER FRA SKETCHFAB
-  assets/models/rainbow_six_siege_drone/
-  assets/models/runescape_wizardhat/
-  assets/models/lucia/
-  assets/models/dead_by_daylight_-_demogorgon/
+  frontend/models/rainbow_six_siege_drone/
+  frontend/models/runescape_wizardhat/
+  frontend/models/lucia/
+  frontend/models/dead_by_daylight_-_demogorgon/
 Krediter skaperne (CC BY) f.eks. i vilkar.php. Navn og lisens står i license.txt i hver mappe.
 Finnes ikke en modell, vises coverbildet i stedet.
 
 COVERBILDER
-  assets/covers/r6s.webp, runelite.jpg, dbd.webp, gta6.webp
+  frontend/covers/r6s.webp, runelite.jpg, dbd.webp, gta6.webp
 Brukes både i heroen og når brukeren velger spill.

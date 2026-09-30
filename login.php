@@ -1,6 +1,6 @@
 <?php
-// Innlogging. Bare PHP her. HTML-en ligger i views/sider/login.php.
-require_once __DIR__ . '/src/oppsett.php';
+// Innlogging. Bare PHP her. HTML-en ligger i visning/sider/login.php.
+require_once __DIR__ . '/includes/oppsett.php';
 
 $sidetittel = 'Login | SpillKrasj';
 
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($feil)) {
         if ($epost === $bruker['epost'] && riktigPassord($passord)) {
-            loggInn(isset($_POST['husk']));
+            loggInn();
             header('Location: index.php');
             exit;
         }
@@ -34,6 +34,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/views/layout/header.php';
-require __DIR__ . '/views/sider/login.php';
-require __DIR__ . '/views/layout/footer.php';
+require __DIR__ . '/visning/header.php';
+require __DIR__ . '/visning/sider/login.php';
+require __DIR__ . '/visning/footer.php';

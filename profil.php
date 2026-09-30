@@ -1,8 +1,8 @@
 <?php
 // Profil med tre faner: profil, passord og varsler. Her kan man også fjerne favorittspill.
-// Bare PHP her. HTML-en ligger i views/sider/profil.php.
-require_once __DIR__ . '/src/oppsett.php';
-require __DIR__ . '/src/krev-innlogging.php';
+// Bare PHP her. HTML-en ligger i visning/sider/profil.php.
+require_once __DIR__ . '/includes/oppsett.php';
+require __DIR__ . '/includes/krev-innlogging.php';
 
 $sidetittel = 'Profil | SpillKrasj';
 $aktivSide = 'profil';
@@ -79,15 +79,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($handling === 'fjernspill') {
         $fjernId = tekst($_POST, 'spillid');
-        $spillIder = hentSpillIder();
+        $spillIder = brukerensSpillIder();
 
         if (count($spillIder) <= 1) {
             $feil[] = 'Du må ha minst ett favorittspill.';
         } elseif (!in_array($fjernId, $spillIder, true)) {
             $feil[] = 'Dette spillet ligger ikke blant favorittene dine.';
-        } elseif (!lagreSpillIder(array_diff($spillIder, [$fjernId]))) {
-            $feil[] = 'Serveren er opptatt akkurat nå. Prøv igjen om et øyeblikk.';
         } else {
+            $_SESSION['spill'] = array_values(array_diff($spillIder, [$fjernId]));
             $toast = toast('Spill fjernet', $spillKatalog[$fjernId]['tittel'] . ' er fjernet fra kontoen din.');
         }
     } elseif ($handling === 'varsler') {
@@ -102,6 +101,6 @@ $spill = hentBrukerensSpill();
 $rolle = ucfirst($bruker['rolle']);
 $medlemSiden = date('d.m.Y', strtotime($bruker['opprettet']));
 
-require __DIR__ . '/views/layout/header.php';
-require __DIR__ . '/views/sider/profil.php';
-require __DIR__ . '/views/layout/footer.php';
+require __DIR__ . '/visning/header.php';
+require __DIR__ . '/visning/sider/profil.php';
+require __DIR__ . '/visning/footer.php';

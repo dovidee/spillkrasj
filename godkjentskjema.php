@@ -1,8 +1,7 @@
 <?php
-// Tar imot skjemaet fra Kontakt oss, sjekker det og lagrer henvendelsen.
-// Bare PHP her. HTML-en ligger i views/sider/godkjentskjema.php.
-require_once __DIR__ . '/src/oppsett.php';
-require_once __DIR__ . '/src/henvendelser.php';
+// Tar imot skjemaet fra Kontakt oss, sjekker det og husker henvendelsen i økten til vi har en database (sprint 4).
+// Bare PHP her. HTML-en ligger i visning/sider/godkjentskjema.php.
+require_once __DIR__ . '/includes/oppsett.php';
 
 $sidetittel = 'Takk | SpillKrasj';
 $aktivSide = 'kontakt';
@@ -26,15 +25,16 @@ if (!gyldigEpost($epost)
 }
 
 // Henvendelsen havner i innboksen til admin og support.
-// Er filen opptatt av en annen innsending for lenge (se src/lagring.php), får brukeren prøve igjen.
-if (!lagreHenvendelse($epost, $emne, $melding)) {
-    header('Location: kontaktoss.php?feil=opptatt');
-    exit;
-}
+$_SESSION['henvendelser'][] = [
+    'fra'       => $epost,
+    'emne'      => $emne,
+    'melding'   => $melding,
+    'opprettet' => date('Y-m-d H:i'),
+];
 
 $tilbake = $loggetinn ? 'index.php' : 'login.php';
 $toast = toast('Melding sendt', 'Vi har mottatt henvendelsen din.');
 
-require __DIR__ . '/views/layout/header.php';
-require __DIR__ . '/views/sider/godkjentskjema.php';
-require __DIR__ . '/views/layout/footer.php';
+require __DIR__ . '/visning/header.php';
+require __DIR__ . '/visning/sider/godkjentskjema.php';
+require __DIR__ . '/visning/footer.php';

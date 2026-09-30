@@ -1,6 +1,6 @@
 <?php
-// Registrering. Bare PHP her. HTML-en ligger i views/sider/registrer.php.
-require_once __DIR__ . '/src/oppsett.php';
+// Registrering. Bare PHP her. HTML-en ligger i visning/sider/registrer.php.
+require_once __DIR__ . '/includes/oppsett.php';
 
 $sidetittel = 'Registrer | SpillKrasj';
 
@@ -39,6 +39,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/views/layout/header.php';
-require __DIR__ . '/views/sider/registrer.php';
-require __DIR__ . '/views/layout/footer.php';
+require __DIR__ . '/visning/header.php';
+require __DIR__ . '/visning/sider/registrer.php';
+require __DIR__ . '/visning/footer.php';
