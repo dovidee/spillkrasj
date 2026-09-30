@@ -1,18 +1,25 @@
 <?php
-$sidetittel = 'Hovedside | SpillKrasj';
-require_once __DIR__ . '/includes/auth.php';
+// Hovedside: 3D-heroen, statistikk, siste krasj-rapporter og spillene dine.
+// Bare PHP her. HTML-en ligger i visning/sider/index.php.
+require_once __DIR__ . '/includes/oppsett.php';
 require __DIR__ . '/includes/krev-innlogging.php';
-require_once __DIR__ . '/includes/funksjoner.php';
-require __DIR__ . '/includes/tickets-data.php';
 
-require __DIR__ . '/includes/header.php';
-?>
+$sidetittel = 'Hovedside | SpillKrasj';
+$aktivSide = 'hovedside';
+$visHero = true;    // 3D-heroen vises bare her, se visning/header.php
 
-<div class="bg-white rounded-2xl border p-6 w-64">
-    <p class="text-sm text-gray-600">Totalt antall tickets</p>
-    <p class="text-4xl font-bold"><?= count($tickets) ?></p>
-</div>
+$tickets = hentTickets();
+$sisteTickets = array_slice($tickets, 0, 2);
+$spill = hentBrukerensSpill();
 
-<?php
-require __DIR__ . '/includes/footer.php';
-?>
+// Tallene på de fire kortene.
+$antallUleste = antallUleste($tickets);
+$rolle = ucfirst($bruker['rolle']);
+$medlemSiden = date('d.m.Y', strtotime($bruker['opprettet']));
+$spillnavn = implode(', ', array_column($spill, 'tittel'));
+$antallBrukere = count($brukere);
+$sprint = gjeldendeSprint();    // regnes ut fra datoen, se includes/funksjoner.php
+
+require __DIR__ . '/visning/header.php';
+require __DIR__ . '/visning/sider/index.php';
+require __DIR__ . '/visning/footer.php';

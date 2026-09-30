@@ -1,82 +1,44 @@
 <?php
-$sidetittel = 'Velg spill | SpillKrasj';
-require_once __DIR__ . '/includes/auth.php';
+// Velg favorittspill. Vises rett etter registrering, og fra "Endre spill" på profilen.
+// Bare spillene i includes/data/spill-data.php kan velges, ingen fritekst. GTA 6 vises, men avvises.
+// Bare PHP her. HTML-en ligger i visning/sider/velgspill.php.
+require_once __DIR__ . '/includes/oppsett.php';
 require __DIR__ . '/includes/krev-innlogging.php';
-require_once __DIR__ . '/includes/funksjoner.php';
-require_once __DIR__ . '/includes/spill-lagring.php';
+
+$sidetittel = 'Velg spill | SpillKrasj';
+$aktivSide = 'profil';
 
 $feil = [];
-$valgte = hentSpillIder();
+$toast = null;
+$valgte = brukerensSpillIder();
+
+// Minst ett spill er påkrevd, så det finnes ingen "Hopp over".
+// Har brukeren allerede spill (kommer fra profilen), kan de avbryte og beholde dem.
+$kanAvbryte = !empty($valgte);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // "Hopp over" lagrer ingenting.
-    if (isset($_POST['hoppover'])) {
-        header('Location: /ticketsystem/index.php');
-        exit;
+    $innsendt = [];
+    if (isset($_POST['spill']) && is_array($_POST['spill'])) {
+        $innsendt = $_POST['spill'];
     }
+    $valgte = gyldigeSpillIder($innsendt);
 
-    $valgte = $_POST['spill'] ?? [];
-    $valgte = is_array($valgte) ? gyldigeSpillIder($valgte) : [];
-
+    // Boksen for GTA 6 er låst i HTML-en, men forespørselen kan endres, så vi sjekker her også.
+    foreach (ikkeUtgitteSpill($innsendt) as $navn) {
+        $feil[] = $navn . ' er ikke utgitt ennå og kan ikke velges.';
+    }
     if (empty($valgte)) {
-        $feil[] = 'Velg minst ett spill, eller hopp over.';
-    } else {
-        lagreSpillIder($valgte);
-        header('Location: /ticketsystem/profil.php?spill=lagret');
+        $feil[] = 'Velg minst ett spill.';
+    }
+
+    if (empty($feil)) {
+        $_SESSION['spill'] = $valgte;
+        header('Location: profil.php?spill=lagret');
         exit;
     }
+    $toast = toast('Ikke lagret', 'Se feilmeldingen over spillene.', 'feil');
 }
 
-require __DIR__ . '/includes/header.php';
-?>
-
-<div class="mx-auto max-w-3xl">
-  <h1 class="mb-2 text-3xl font-bold text-ink">Velg favorittspillene dine</h1>
-  <p class="mb-8 text-ink/60">Hold musen over et spill for å velge det. Du kan endre dette senere på profilen.</p>
-
-  <?php
-  $meldingKlasse = 'mb-6';
-  require __DIR__ . '/includes/meldinger.php';
-  ?>
-
-  <form method="post" action="velgspill.php">
-    <div class="grid gap-6 sm:grid-cols-3">
-      <?php foreach ($spillKatalog as $id => $spill): ?>
-        <label class="group relative block cursor-pointer">
-          <input type="checkbox" name="spill[]" value="<?= escape($id) ?>" class="peer sr-only"
-                 <?= in_array($id, $valgte, true) ? 'checked' : '' ?>>
-
-          <div class="overflow-hidden rounded-xl border-4 border-ink/10 bg-ink transition peer-checked:border-krasj peer-focus-visible:ring-4 peer-focus-visible:ring-krasj/40">
-            <img src="<?= escape($spill['bilde']) ?>" alt="<?= escape($spill['tittel']) ?>"
-                 class="aspect-[3/4] w-full object-contain transition duration-200 group-hover:scale-105">
-          </div>
-
-          <span class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-ink/60 text-sm font-semibold text-white opacity-0 transition group-hover:opacity-100 peer-checked:hidden">
-            Velg
-          </span>
-          <span class="pointer-events-none absolute inset-0 hidden items-center justify-center rounded-xl bg-ink/60 text-sm font-semibold text-white opacity-0 transition peer-checked:flex group-hover:opacity-100">
-            Fjern
-          </span>
-          <span class="pointer-events-none absolute right-3 top-3 hidden h-8 w-8 items-center justify-center rounded-full bg-krasj font-bold text-white peer-checked:flex">
-            &check;
-          </span>
-
-          <p class="mt-3 text-center text-sm font-medium text-ink"><?= escape($spill['tittel']) ?></p>
-        </label>
-      <?php endforeach; ?>
-    </div>
-
-    <div class="mt-8 flex flex-wrap items-center gap-4">
-      <button type="submit" class="rounded-lg bg-krasj px-5 py-3 font-semibold text-white hover:bg-krasj/90 focus:outline-none focus:ring-4 focus:ring-krasj/30">
-        Lagre spill
-      </button>
-      <button type="submit" name="hoppover" value="1" class="rounded-lg px-5 py-3 font-medium text-ink/50 hover:text-ink">
-        Hopp over
-      </button>
-    </div>
-  </form>
-</div>
-
-<?php
-require __DIR__ . '/includes/footer.php';
-?>
+require __DIR__ . '/visning/header.php';
+require __DIR__ . '/visning/sider/velgspill.php';
+require __DIR__ . '/visning/footer.php';
