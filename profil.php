@@ -2,7 +2,6 @@
 $sidetittel = 'Profil | SpillKrasj';
 require_once __DIR__ . '/includes/auth.php';
 require __DIR__ . '/includes/krev-innlogging.php';
-require __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/funksjoner.php';
 require_once __DIR__ . '/includes/spill-lagring.php';
 
@@ -12,7 +11,7 @@ $faner = [
     'varsler' => 'Varsler',
 ];
 
-$aktivFane = $_GET['fane'] ?? 'profil';
+$aktivFane = tekst($_GET, 'fane');
 if (!array_key_exists($aktivFane, $faner)) {
     $aktivFane = 'profil';
 }
@@ -23,22 +22,22 @@ $feil = [];
 $melding = '';
 $varslerPa = false;
 
-if (isset($_GET['spill']) && $_GET['spill'] === 'lagret') {
+if (tekst($_GET, 'spill') === 'lagret') {
     $melding = 'Spillene dine er oppdatert.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $handling = $_POST['handling'] ?? '';
+    $handling = tekst($_POST, 'handling');
 
     if ($handling === 'profil') {
-        $epost = trim($_POST['epost'] ?? '');
-        $bio = trim($_POST['bio'] ?? '');
+        $epost = trim(tekst($_POST, 'epost'));
+        $bio = trim(tekst($_POST, 'bio'));
 
-        if (!filter_var($epost, FILTER_VALIDATE_EMAIL)) {
+        if (!gyldigEpost($epost)) {
             $feil[] = 'Ugyldig e-postadresse.';
         }
-        if (mb_strlen($bio) > 500) {
-            $feil[] = 'Bio kan ikke være lengre enn 500 tegn.';
+        if (mb_strlen($bio) > BIO_MAKS) {
+            $feil[] = 'Bio kan ikke være lengre enn ' . BIO_MAKS . ' tegn.';
         }
 
         $bruker['epost'] = $epost;
@@ -48,16 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $melding = 'Profilen er oppdatert.';
         }
     } elseif ($handling === 'passord') {
-        $naavaerendePassord = $_POST['naavaerendepassord'] ?? '';
-        $passord = $_POST['passord'] ?? '';
-        $bekreftPassord = $_POST['bekreftpassord'] ?? '';
+        $naavaerendePassord = tekst($_POST, 'naavaerendepassord');
+        $passord = tekst($_POST, 'passord');
+        $bekreftPassord = tekst($_POST, 'bekreftpassord');
 
-        // $standardPassord godtas her av samme grunn som i login.php
-        if ($naavaerendePassord !== $bruker['passord'] && $naavaerendePassord !== $standardPassord) {
+        if (!riktigPassord($naavaerendePassord)) {
             $feil[] = 'Nåværende passord er feil.';
         }
         if (strlen($passord) < 8) {
             $feil[] = 'Passordet må være minst 8 tegn.';
+        } elseif (strlen($passord) > PASSORD_MAKS) {
+            $feil[] = 'Passordet er for langt.';
         }
         if ($passord !== $bekreftPassord) {
             $feil[] = 'Passordene er ikke like.';
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $melding = 'Passordet er endret.';
         }
     } elseif ($handling === 'fjernspill') {
-        $fjernId = $_POST['spillid'] ?? '';
+        $fjernId = tekst($_POST, 'spillid');
         $spillIder = hentSpillIder();
 
         if (count($spillIder) <= 1) {
@@ -88,6 +88,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $spill = hentBrukerensSpill();
+
+require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="mx-auto max-w-5xl">
@@ -107,17 +109,10 @@ $spill = hentBrukerensSpill();
   <div class="grid gap-10 lg:grid-cols-[1fr_16rem]">
 
     <section>
-      <?php if (!empty($feil)): ?>
-        <ul class="mb-6 space-y-1 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
-          <?php foreach ($feil as $f): ?>
-            <li><?= escape($f) ?></li>
-          <?php endforeach; ?>
-        </ul>
-      <?php elseif ($melding): ?>
-        <p class="mb-6 rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-700">
-          <?= escape($melding) ?>
-        </p>
-      <?php endif; ?>
+      <?php
+      $meldingKlasse = 'mb-6';
+      require __DIR__ . '/includes/meldinger.php';
+      ?>
 
       <?php if ($aktivFane === 'profil'): ?>
       <h2 class="mb-4 text-sm font-semibold text-ink/60">Grunnleggende informasjon</h2>
@@ -139,7 +134,7 @@ $spill = hentBrukerensSpill();
 
           <div class="border-b border-ink/10 p-5 sm:col-span-2">
             <label for="epost" class="mb-1 block text-xs text-ink/50">E-post</label>
-            <input type="email" id="epost" name="epost" required
+            <input type="email" id="epost" name="epost" required maxlength="<?= EPOST_MAKS ?>"
                    value="<?= escape($bruker['epost']) ?>"
                    class="-mx-2 w-full rounded border border-transparent px-2 py-1 text-ink
                           hover:border-ink/10 focus:border-krasj focus:outline-none">
@@ -147,7 +142,7 @@ $spill = hentBrukerensSpill();
 
           <div class="p-5 sm:col-span-2">
             <label for="bio" class="mb-1 block text-xs text-ink/50">Bio</label>
-            <textarea id="bio" name="bio" rows="4" maxlength="500"
+            <textarea id="bio" name="bio" rows="4" maxlength="<?= BIO_MAKS ?>"
                       class="-mx-2 w-full resize-y rounded border border-transparent px-2 py-1 text-ink
                              hover:border-ink/10 focus:border-krasj focus:outline-none"><?= escape($bruker['bio']) ?></textarea>
           </div>
@@ -166,17 +161,17 @@ $spill = hentBrukerensSpill();
         <input type="hidden" name="handling" value="passord">
         <div>
           <label for="naavaerendepassord" class="mb-1 block text-xs text-ink/50">Nåværende passord</label>
-          <input type="password" id="naavaerendepassord" name="naavaerendepassord" required
+          <input type="password" id="naavaerendepassord" name="naavaerendepassord" required maxlength="<?= PASSORD_MAKS ?>"
                  class="w-full rounded border border-ink/10 px-2 py-1 text-ink focus:border-krasj focus:outline-none">
         </div>
         <div>
           <label for="passord" class="mb-1 block text-xs text-ink/50">Nytt passord</label>
-          <input type="password" id="passord" name="passord" required minlength="8"
+          <input type="password" id="passord" name="passord" required minlength="8" maxlength="<?= PASSORD_MAKS ?>"
                  class="w-full rounded border border-ink/10 px-2 py-1 text-ink focus:border-krasj focus:outline-none">
         </div>
         <div>
           <label for="bekreftpassord" class="mb-1 block text-xs text-ink/50">Bekreft passord</label>
-          <input type="password" id="bekreftpassord" name="bekreftpassord" required minlength="8"
+          <input type="password" id="bekreftpassord" name="bekreftpassord" required minlength="8" maxlength="<?= PASSORD_MAKS ?>"
                  class="w-full rounded border border-ink/10 px-2 py-1 text-ink focus:border-krasj focus:outline-none">
         </div>
         <button type="submit" class="w-full rounded-lg bg-krasj px-5 py-3 font-semibold text-white hover:bg-krasj/90">

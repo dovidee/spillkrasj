@@ -5,4 +5,4 @@
   </picture>
 </p>
 
-<p align="center"><i>"En supportinngang. Alle spill. En ticket."</i></p>
+SpillKrasj er et ticketsystem hvor gamere kan laste opp .DMP-filer og skjermbilder for å feilsøke krasj i alle spill.

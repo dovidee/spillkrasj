@@ -1,15 +1,14 @@
 <?php
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/funksjoner.php';
 
 $tillatteSprak = ['no', 'en'];
-$sprak = $_GET['sprak'] ?? 'no';
+$sprak = tekst($_GET, 'sprak');
 if (!in_array($sprak, $tillatteSprak, true)) {
     $sprak = 'no';
 }
 
 $sidetittel = $sprak === 'en' ? 'Terms of Service | SpillKrasj' : 'Vilkår for bruk | SpillKrasj';
-
-require __DIR__ . '/includes/header.php';
-require_once __DIR__ . '/includes/funksjoner.php';
 
 $tekster = [
     'no' => [
@@ -264,6 +263,8 @@ $tekster = [
 ];
 
 $t = $tekster[$sprak];
+
+require __DIR__ . '/includes/header.php';
 ?>
 
 <div lang="<?= escape($sprak) ?>">

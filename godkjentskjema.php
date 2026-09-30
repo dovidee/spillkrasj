@@ -1,5 +1,5 @@
 <?php
-$sidetittel = 'Kontakt oss | SpillKrasj';
+$sidetittel = 'Takk | SpillKrasj';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/funksjoner.php';
 require_once __DIR__ . '/includes/henvendelser.php';
@@ -10,12 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$epost = trim($_POST['epost'] ?? '');
-$emne = trim($_POST['emne'] ?? '');
-$melding = trim($_POST['melding'] ?? '');
+$epost = trim(tekst($_POST, 'epost'));
+$emne = trim(tekst($_POST, 'emne'));
+$melding = trim(tekst($_POST, 'melding'));
 
-// Send brukeren tilbake til skjemaet hvis noe mangler.
-if (!filter_var($epost, FILTER_VALIDATE_EMAIL) || $emne === '' || $melding === '') {
+// Send brukeren tilbake til skjemaet hvis noe mangler eller er for langt.
+if (!gyldigEpost($epost)
+    || $emne === '' || mb_strlen($emne) > EMNE_MAKS
+    || $melding === '' || mb_strlen($melding) > MELDING_MAKS) {
     header('Location: /ticketsystem/kontaktoss.php?feil=1');
     exit;
 }

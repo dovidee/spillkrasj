@@ -5,7 +5,7 @@ require __DIR__ . '/includes/krev-innlogging.php';
 require_once __DIR__ . '/includes/funksjoner.php';
 require_once __DIR__ . '/includes/spill-lagring.php';
 
-$feil = '';
+$feil = [];
 $valgte = hentSpillIder();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -16,12 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $valgte = $_POST['spill'] ?? [];
-    if (!is_array($valgte)) {
-        $valgte = [];
-    }
+    $valgte = is_array($valgte) ? gyldigeSpillIder($valgte) : [];
 
     if (empty($valgte)) {
-        $feil = 'Velg minst ett spill, eller hopp over.';
+        $feil[] = 'Velg minst ett spill, eller hopp over.';
     } else {
         lagreSpillIder($valgte);
         header('Location: /ticketsystem/profil.php?spill=lagret');
@@ -36,9 +34,10 @@ require __DIR__ . '/includes/header.php';
   <h1 class="mb-2 text-3xl font-bold text-ink">Velg favorittspillene dine</h1>
   <p class="mb-8 text-ink/60">Hold musen over et spill for å velge det. Du kan endre dette senere på profilen.</p>
 
-  <?php if ($feil): ?>
-    <p class="mb-6 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700"><?= escape($feil) ?></p>
-  <?php endif; ?>
+  <?php
+  $meldingKlasse = 'mb-6';
+  require __DIR__ . '/includes/meldinger.php';
+  ?>
 
   <form method="post" action="velgspill.php">
     <div class="grid gap-6 sm:grid-cols-3">

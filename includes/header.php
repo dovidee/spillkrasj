@@ -1,7 +1,3 @@
-<?php
-require_once __DIR__ . '/auth.php';
-require_once __DIR__ . '/funksjoner.php';
-?>
 <!DOCTYPE html>
 <html lang="no">
 <head>
@@ -21,18 +17,18 @@ require_once __DIR__ . '/funksjoner.php';
     <img src="/ticketsystem/assets/spillkrasj-wordmark-dark.svg" alt="SpillKrasj" class="h-12 w-auto">
   </a>
   <nav class="flex gap-6 text-white">
-    <?php if($loggetinn) { ?>
+    <?php if ($loggetinn): ?>
     <a href="/ticketsystem/index.php" class="hover:text-krasj">Hovedside</a>
     <a href="/ticketsystem/tickets.php" class="hover:text-krasj">Tickets</a>
     <a href="/ticketsystem/innboks.php" class="hover:text-krasj">Innboks</a>
     <a href="/ticketsystem/profil.php" class="hover:text-krasj">Profil</a>
-    <?php } ?>
+    <?php endif; ?>
     <a href="/ticketsystem/kontaktoss.php" class="hover:text-krasj">Kontakt oss</a>
-    <?php if($loggetinn) { ?>
+    <?php if ($loggetinn): ?>
     <a href="/ticketsystem/loggut.php" class="hover:text-krasj">Logg ut</a>
-    <?php } else { ?>
+    <?php else: ?>
     <a href="/ticketsystem/login.php" class="hover:text-krasj">Login</a>
-    <?php } ?>
+    <?php endif; ?>
   </nav>
 </header>
 <main class="p-6 flex-grow">
