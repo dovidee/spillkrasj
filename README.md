@@ -46,3 +46,4 @@ Hvordan siden startes i XAMPP, testbrukeren og hva man kan gjøre med 3D-heroen 
 - [ ] Grense på antall henvendelser (spam)
 - [ ] Opplasting av .dmp og skjermbilder i Ny ticket
 - [ ] Lagre profil (e-post, bio), nytt passord og varslingsvalg
+- [ ] session_regenerate_id(true); for sesjonsfiksering, legg til etter login
