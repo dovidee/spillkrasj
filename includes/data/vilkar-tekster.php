@@ -1,5 +1,4 @@
 <?php
-// Teksten til vilkar.php på norsk og engelsk. Bare tekst her, ingen logikk.
 $tekster = [
     'no' => [
         'tittel'    => 'Vilkår for bruk',

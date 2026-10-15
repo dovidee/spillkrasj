@@ -1,5 +1,4 @@
 <?php
-// Tilbakestill passord. Bare PHP her. HTML-en ligger i visning/sider/tilbakestillpassord.php.
 require_once __DIR__ . '/includes/oppsett.php';
 
 $sidetittel = 'Tilbakestill passord | SpillKrasj';
@@ -14,7 +13,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!gyldigEpost($epost)) {
         $feil[] = 'Skriv inn en gyldig e-postadresse.';
     } else {
-        // Vi sender ingen e-post ennå, så vi viser bare hva passordet er satt til.
         $toast = toast('Passord tilbakestilt', 'Passordet er tilbakestilt til "' . $standardPassord . '".', 'info');
         $epost = '';
     }

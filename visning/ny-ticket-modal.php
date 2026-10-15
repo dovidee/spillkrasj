@@ -1,8 +1,4 @@
 <?php
-// Vinduet "Opprett ny krasj-rapport". Tas med av footer.php for innloggede brukere,
-// åpnes av knapper med data-apne-modal="ny-ticket-modal" og av heroen (frontend/js/app.js).
-// Skjemaet sendes til tickets.php, som sjekker alt på nytt og lagrer.
-// Spill som ikke er utgitt (GTA 6) vises, men kan ikke velges.
 ?>
 <div id="ny-ticket-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ny-ticket-tittel">
   <div class="modal-innhold kort max-w-lg p-6 space-y-6">
@@ -48,7 +44,6 @@
                   placeholder="Beskriv hva som skjedde før krasjet oppstod..."></textarea>
       </div>
 
-      <!-- Opplasting av .dmp og skjermbilder er ikke koblet på ennå, boksen viser bare hvor den kommer. -->
       <div>
         <p class="etikett">Last opp dump-filer / logger (.dmp, .log, .png)</p>
         <div class="dropsone">

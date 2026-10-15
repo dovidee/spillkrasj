@@ -1,13 +1,10 @@
 <?php
-// Profil med tre faner: profil, passord og varsler. Her kan man også fjerne favorittspill.
-// Bare PHP her. HTML-en ligger i visning/sider/profil.php.
 require_once __DIR__ . '/includes/oppsett.php';
 require __DIR__ . '/includes/krev-innlogging.php';
 
 $sidetittel = 'Profil | SpillKrasj';
 $aktivSide = 'profil';
 
-// Bare disse fanene finnes. Alt annet i ?fane= gir profil-fanen.
 $faner = [
     'profil'  => 'Profil',
     'passord' => 'Passord',
@@ -24,7 +21,6 @@ $initialer = strtoupper(substr($bruker['brukernavn'], 0, 2));
 $feil = [];
 $toast = null;
 
-// Varslene lagres ikke ennå (se README, Gjenstår). Begge er på til brukeren endrer dem.
 $varsler = [
     'svar'    => ['tekst' => 'E-postvarsling ved svar på ticket', 'pa' => true],
     'analyse' => ['tekst' => 'Varsle når krasjdump er analysert', 'pa' => true],

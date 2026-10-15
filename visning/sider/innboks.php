@@ -1,7 +1,4 @@
 <?php
-// HTML for innboksen. Logikken ligger i innboks.php.
-// Tekst fra brukere får lang-tekst (bryter lange ord inne i boksen) og rullefelt (fast høyde med rulling),
-// se frontend/css/app.css. Før gikk en melding som "aaaa..." uten mellomrom rett ut av skjermen.
 ?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">

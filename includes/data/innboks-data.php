@@ -1,5 +1,4 @@
 <?php
-// Faste meldinger i innboksen til vi har en database.
 $innboks = [
     [
         "fra" => "Admin",

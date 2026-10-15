@@ -1,12 +1,7 @@
 <?php
-// Vilkår for bruk på norsk og engelsk. Personvern-lenken i menyen går til #personvern her.
-// Bare PHP her. Teksten ligger i includes/data/vilkar-tekster.php, HTML-en i visning/sider/vilkar.php.
 require_once __DIR__ . '/includes/oppsett.php';
 require __DIR__ . '/includes/data/vilkar-tekster.php';
 
-// Alt etter # i en lenke sendes aldri til serveren, så PHP kan ikke se "#personvern".
-// Derfor har Personvern-lenken ?vis=personvern, som PHP kan lese og markere i menyen.
-// #personvern er bare med for at nettleseren skal rulle ned til avsnittet.
 $vis = tekst($_GET, 'vis') === 'personvern' ? 'personvern' : '';
 $aktivSide = $vis === 'personvern' ? 'personvern' : 'vilkar';
 

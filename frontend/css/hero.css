@@ -1,13 +1,11 @@
-/* SpillKrasj hero: layout, card and crash effects */
 .skh {
-  /* Palette from the brand brief as OKLCH (#fdc700, #f54900, #ff637e, #c800de, #05df72, #7ccf00) */
   --skh-yellow:  oklch(85.2% 0.199 91.9);
   --skh-orange:  oklch(64.6% 0.222 41.1);
   --skh-rose:    oklch(71.2% 0.194 13.4);
   --skh-fuchsia: oklch(59.1% 0.293 322.9);
   --skh-green:   oklch(79.2% 0.209 151.7);
   --skh-lime:    oklch(76.8% 0.233 130.9);
-  --skh-page:    oklch(10% 0.003 60);            /* #0a0a0a, the page behind */
+  --skh-page:    oklch(10% 0.003 60);
   --skh-card:    oklch(16% 0.01 50 / 0.74);
   --skh-line:    oklch(27% 0.004 60);
   --skh-text:    oklch(96% 0.005 80);
@@ -26,7 +24,7 @@
   touch-action: pan-y;
 }
 .skh[hidden] { display: none; }
-[data-skh-nav] { position: sticky; top: 0; z-index: 50; }   /* the navbar stays above the hero even without Tailwind classes */
+[data-skh-nav] { position: sticky; top: 0; z-index: 50; }
 .skh-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
 .skh-shade {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -36,7 +34,6 @@
     radial-gradient(55% 85% at 20% 58%, oklch(12% 0.01 50 / 0.45), transparent 70%);
 }
 
-/* ---- crash effects on the scene ---- */
 .skh-tear {
   position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; mix-blend-mode: screen;
   background:
@@ -54,7 +51,6 @@
 }
 @keyframes skh-tear { 0% { background-position: 0 0, 0 0; } 100% { background-position: 0 140px, 0 3px; } }
 
-/* ---- status bar and logo switch, under the navbar on the right ---- */
 .skh-hudbar {
   position: absolute; z-index: 4; right: 1rem; bottom: 1rem; pointer-events: none;
   display: flex; align-items: center; gap: 0.75rem;
@@ -79,7 +75,6 @@
   font: 500 0.55rem/1 var(--skh-mono); letter-spacing: 0.08em; color: oklch(72% 0.01 80 / 0.75);
 }
 
-/* ---- text column, aligned with the page's own container ---- */
 .skh-inner {
   position: relative; z-index: 3; width: 100%; max-width: 80rem; margin-inline: auto;
   padding-inline: 1rem; pointer-events: none;

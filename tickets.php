@@ -1,6 +1,4 @@
 <?php
-// Tickets: listen over alle tickets, og mottak av skjemaet i "Ny ticket"-vinduet.
-// Bare PHP her. HTML-en ligger i visning/sider/tickets.php.
 require_once __DIR__ . '/includes/oppsett.php';
 require __DIR__ . '/includes/krev-innlogging.php';
 
@@ -15,7 +13,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && tekst($_POST, 'handling') === 'ny')
     $tittel = trim(tekst($_POST, 'tittel'));
     $beskrivelse = trim(tekst($_POST, 'beskrivelse'));
 
-    // Samme regler som i skjemaet, fordi alt i HTML-en kan endres i nettleseren.
     if (!spillKanVelges($spillId)) {
         $feil[] = isset($spillKatalog[$spillId])
             ? $spillKatalog[$spillId]['tittel'] . ' er ikke utgitt ennå, så det kan ikke få tickets.'
@@ -29,7 +26,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && tekst($_POST, 'handling') === 'ny')
     }
 
     if (empty($feil)) {
-        // Huskes i økten til vi har en database (sprint 4). Nummeret er ett høyere enn det høyeste som finnes.
         $_SESSION['tickets'][] = [
             'id'               => max(array_column(hentTickets(), 'id')) + 1,
             'spill'            => $spillId,
@@ -39,10 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && tekst($_POST, 'handling') === 'ny')
             'opprettet'        => date('Y-m-d H:i:s'),
             'alvorlighetsgrad' => 'Middels',
             'ulest'            => false,
-            'vedleggDMP'       => [],    // opplasting kommer i sprint 5
+            'vedleggDMP'       => [],
             'vedleggBILDE'     => [],
         ];
-        // Send nettleseren videre, så en oppdatering av siden ikke sender skjemaet på nytt.
         header('Location: tickets.php?ny=lagret');
         exit;
     }

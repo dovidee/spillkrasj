@@ -1,7 +1,4 @@
 <?php
-// HTML for profilen. Logikken ligger i profil.php.
-// Fanen vi står på får aria-current="page" fra ariaCurrent(). Utseendet (oransje strek) står i
-// frontend/css/app.css under .fane, så her er det ingen klasser som byttes ut med PHP.
 ?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
@@ -36,7 +33,6 @@
           </div>
           <div class="sm:col-span-2">
             <label for="brukernavn" class="etikett">Brukernavn</label>
-            <!-- Brukernavnet kan ikke endres ennå, derfor readonly og uten name (sendes ikke med skjemaet). -->
             <input type="text" id="brukernavn" value="<?= escape($bruker['brukernavn']) ?>" class="felt" readonly>
           </div>
         </div>

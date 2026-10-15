@@ -1,5 +1,4 @@
 <?php
-// HTML for Kontakt oss. Logikken ligger i kontaktoss.php og godkjentskjema.php.
 ?>
 <div class="mx-auto max-w-3xl space-y-8">
   <div class="border-b skillelinje pb-6">

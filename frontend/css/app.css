@@ -1,32 +1,19 @@
-/* SpillKrasj: farger og faste komponenter (knapper, kort, felt, faner, merkelapper, varsel, vinduer).
-   Tailwind (lastes i visning/header.php) brukes bare til layout og avstander i HTML-en.
-   Alt som har med utseende på gjentatte ting å gjøre ligger her, så PHP-filene slipper lange klasselister.
-
-   Samme rekkefølge på lagene som Tailwind v4 bruker. Da kan en Tailwind-klasse i HTML-en
-   (f.eks. p-4) fortsatt overstyre standardverdien til en komponent under. */
 @layer theme, base, components, utilities;
 
-/* ---------- Farger (palette.info), skrevet som OKLCH ----------
-   OKLCH gir jevnere og sterkere farger på skjermer som støtter det. Tallene er de samme som
-   Tailwind v4 bruker for yellow-400, orange-600 osv., så klassene i HTML-en matcher. */
 :root {
-  /* Bright: hovedfargene */
-  --gul:     oklch(85.2% 0.199 91.936);   /* #fdc700 */
-  --oransje: oklch(64.6% 0.222 41.116);   /* #f54900 */
-  /* Opposite: varsler og feil */
-  --rosa:    oklch(71.2% 0.194 13.428);   /* #ff637e */
-  --fuchsia: oklch(59.1% 0.293 322.896);  /* #c800de */
-  /* Rare: suksess og "alt i orden" */
-  --gronn:   oklch(79.2% 0.209 151.711);  /* #05df72 */
-  --lime:    oklch(76.8% 0.233 130.85);   /* #7ccf00 */
+  --gul:     oklch(85.2% 0.199 91.936);
+  --oransje: oklch(64.6% 0.222 41.116);
+  --rosa:    oklch(71.2% 0.194 13.428);
+  --fuchsia: oklch(59.1% 0.293 322.896);
+  --gronn:   oklch(79.2% 0.209 151.711);
+  --lime:    oklch(76.8% 0.233 130.85);
 
-  /* Mørke flater, fra heroen */
-  --side:    oklch(14.5% 0 0);            /* #0a0a0a, bakgrunnen */
-  --panel:   oklch(18.2% 0 0);            /* #121212, menylinje, bunn og innfelte bokser */
-  --kort:    oklch(21.8% 0 0);            /* #1a1a1a, kort */
-  --linje:   oklch(28.5% 0 0);            /* #2a2a2a, kantlinjer */
+  --side:    oklch(14.5% 0 0);
+  --panel:   oklch(18.2% 0 0);
+  --kort:    oklch(21.8% 0 0);
+  --linje:   oklch(28.5% 0 0);
   --tekst:   oklch(96.7% 0.001 286.375);
-  --dempet:  oklch(70.7% 0.022 261.325);  /* grå tekst */
+  --dempet:  oklch(70.7% 0.022 261.325);
 
   color-scheme: dark;
 }
@@ -46,7 +33,6 @@
 }
 
 @layer components {
-  /* ---------- Flater ---------- */
   .panel { background: var(--panel); border-color: var(--linje); }
 
   .kort {
@@ -74,7 +60,6 @@
     color: transparent;
   }
 
-  /* ---------- Knapper ---------- */
   .knapp-hoved, .knapp-sekundar {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
     padding: 0.75rem 1.5rem; border-radius: 0.75rem;
@@ -102,7 +87,6 @@
   .tekstknapp { color: var(--oransje); font-weight: 600; cursor: pointer; }
   .tekstknapp:hover { text-decoration: underline; }
 
-  /* ---------- Skjemafelt ---------- */
   .etikett { display: block; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--dempet); }
   .felt {
     display: block; width: 100%;
@@ -117,8 +101,6 @@
   select.felt option:disabled { color: var(--rosa); }
   .avkryssing { width: 1rem; height: 1rem; accent-color: var(--oransje); }
 
-  /* ---------- Menylinjen ---------- */
-  /* PHP setter aria-current="page" på lenken til siden vi står på (ariaCurrent() i includes/funksjoner.php). */
   .nav-lenke {
     display: inline-flex; align-items: center; gap: 0.25rem; padding-block: 0.5rem;
     color: oklch(87.2% 0.01 258.338); border-bottom: 2px solid transparent;
@@ -141,7 +123,6 @@
     color: var(--oransje); background: color-mix(in oklch, var(--oransje) 20%, transparent);
   }
 
-  /* ---------- Faner på profilen ---------- */
   .fane {
     padding-bottom: 0.75rem; margin-bottom: -1px;
     border-bottom: 2px solid transparent; color: var(--dempet); transition: color 0.15s;
@@ -149,8 +130,6 @@
   .fane:hover { color: var(--tekst); }
   .fane[aria-current="page"] { color: var(--oransje); border-bottom-color: var(--oransje); font-weight: 600; }
 
-  /* ---------- Merkelapper ----------
-     Fargen settes med en klasse (merke-gul, merke-rosa ...), resten regnes ut fra den. */
   .merke {
     display: inline-block; padding: 0.125rem 0.5rem; border-radius: 0.375rem;
     font-size: 0.75rem; font-weight: 700; line-height: 1.25rem;
@@ -161,12 +140,11 @@
   .merke-gul     { --c: var(--gul); }
   .merke-oransje { --c: var(--oransje); }
   .merke-rosa    { --c: var(--rosa); }
-  .merke-fuchsia { --c: oklch(66.7% 0.295 322.15); }   /* fuchsia-500: litt lysere, så teksten kan leses på mørk bakgrunn */
+  .merke-fuchsia { --c: oklch(66.7% 0.295 322.15); }
   .merke-gronn   { --c: var(--gronn); }
   .merke-lime    { --c: var(--lime); }
   .merke-noytral { --c: var(--dempet); }
 
-  /* Firkant med ikon i, brukt på statistikkortene. Fargen settes med merke-*-klassene over. */
   .ikonboks {
     display: flex; align-items: center; justify-content: center; flex: none;
     width: 3rem; height: 3rem; border-radius: 0.75rem; font-size: 1.25rem;
@@ -175,7 +153,6 @@
   }
   .kort:hover .ikonboks { transform: scale(1.1); }
 
-  /* ---------- Feil i skjema (Opposite-paletten) ---------- */
   .feilboks {
     padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
     color: var(--rosa);
@@ -183,14 +160,9 @@
     border: 1px solid color-mix(in oklch, var(--rosa) 30%, transparent);
   }
 
-  /* ---------- Lang tekst fra brukere ----------
-     Fiks: en henvendelse med "aaaa..." uten mellomrom gikk ut av boksen og ut av skjermen.
-     lang-tekst lar ord brytes hvor som helst, rullefelt gir en fast høyde med rulling inni.
-     Makslengden (MELDING_MAKS = 5000) gjør at teksten aldri blir uendelig lang. */
   .lang-tekst { overflow-wrap: anywhere; min-width: 0; }
   .rullefelt { max-height: 16rem; overflow-y: auto; padding-right: 0.25rem; }
 
-  /* ---------- Varsel (toast) nederst til høyre, styres av frontend/js/app.js ---------- */
   .toast {
     position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 70;
     display: flex; align-items: center; gap: 0.75rem;
@@ -212,7 +184,6 @@
   }
   .toast-tittel { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c); }
 
-  /* ---------- Vinduer (modal), åpnes og lukkes av frontend/js/app.js ---------- */
   .modal {
     position: fixed; inset: 0; z-index: 60;
     display: flex; align-items: center; justify-content: center; padding: 1rem;
@@ -225,7 +196,6 @@
     border: 2px dashed var(--linje); border-radius: 0.75rem; padding: 1.5rem; text-align: center;
   }
 
-  /* ---------- Spillcover på velgspill.php ---------- */
   .cover {
     overflow: hidden; border-radius: 0.75rem;
     border: 4px solid var(--linje); background: var(--panel);
@@ -233,7 +203,6 @@
   }
   .cover-ikke-utgitt img { filter: grayscale(1) brightness(0.55); }
 
-  /* ---------- Vilkår ---------- */
   .merknad {
     overflow: hidden; border-radius: 0.375rem;
     background: var(--panel); border: 1px solid var(--linje);

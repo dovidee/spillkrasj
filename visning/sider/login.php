@@ -1,5 +1,4 @@
 <?php
-// HTML for innlogging. Logikken ligger i login.php.
 ?>
 <section class="mx-auto max-w-md py-8">
   <?php require __DIR__ . '/../skjema-logo.php'; ?>

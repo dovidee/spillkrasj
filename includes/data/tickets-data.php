@@ -1,6 +1,4 @@
 <?php
-// Testtickets til vi har en database. Nye tickets huskes i $_SESSION (se tickets.php).
-// Det andre bildenavnet i ticket 1 er med vilje en XSS-test: det skal vises som tekst, ikke kjøres.
 $testTickets = [
     [
         'id' => 1,

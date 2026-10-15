@@ -1,5 +1,4 @@
 <?php
-// HTML for registrering. Logikken ligger i registrer.php.
 ?>
 <section class="mx-auto max-w-md py-8">
   <?php require __DIR__ . '/../skjema-logo.php'; ?>

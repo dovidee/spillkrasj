@@ -1,7 +1,4 @@
 <?php
-// HTML for valg av favorittspill. Logikken ligger i velgspill.php.
-// Hvert spill er en skjult avkrysningsboks (peer) med coveret som klikkflate.
-// Spill som ikke er utgitt har en låst boks og data-toast-*: frontend/js/app.js viser da et varsel ved klikk.
 ?>
 <div class="mx-auto max-w-5xl space-y-8">
   <div class="border-b skillelinje pb-6">

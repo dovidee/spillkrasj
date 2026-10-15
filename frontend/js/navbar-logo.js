@@ -1,4 +1,3 @@
-/* SpillKrasj navbar logo: picks Big K or Kafka and exposes window.SKLogo for the hero */
 (function () {
   var el = document.getElementById('skh-logo');
   if (!el) return;
@@ -15,7 +14,7 @@
     var s = SETS[name];
     el.querySelector('.skh-logo-ok').src = base + s.ok;
     el.querySelector('.skh-logo-krasj').src = base + s.krasj;
-    el.style.setProperty('--skh-logo-url', 'url("' + new URL(base + s.ok, document.baseURI).href + '")');   // absolute, so the CSS file resolves it correctly
+    el.style.setProperty('--skh-logo-url', 'url("' + new URL(base + s.ok, document.baseURI).href + '")');
     el.style.setProperty('--skh-logo-ar', s.ar);
     el.dataset.logo = name;
     try { localStorage.setItem('skh-logo', name); } catch (e) {}
@@ -28,5 +27,5 @@
     state: function (cls, on) { el.classList.toggle(cls, on); },
     heat: function (v) { el.style.setProperty('--skh-heat', v); }
   };
-  el.addEventListener('click', function () { window.SKLogo.next(); });   // easter egg: the choice is saved before the link navigates
+  el.addEventListener('click', function () { window.SKLogo.next(); });
 })();

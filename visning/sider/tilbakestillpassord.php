@@ -1,5 +1,4 @@
 <?php
-// HTML for tilbakestill passord. Logikken ligger i tilbakestillpassord.php.
 ?>
 <section class="mx-auto max-w-md py-8">
   <?php require __DIR__ . '/../skjema-logo.php'; ?>

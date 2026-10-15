@@ -1,7 +1,4 @@
 <?php
-// Varselet nederst til høyre ("Endringer lagret!", "Logget ut" ...). Tas med av footer.php på alle sider.
-// Siden setter $toast = toast('Tittel', 'Tekst', 'ok'|'feil'|'info') for å vise det når siden lastes.
-// frontend/js/app.js viser og skjuler det, og bruker samme boks for varsler fra JavaScript.
 ?>
 <div id="toast" class="toast" role="status" aria-live="polite"
      data-type="<?= escape(isset($toast['type']) ? $toast['type'] : 'ok') ?>" <?= empty($toast) ? '' : 'data-vis' ?>>

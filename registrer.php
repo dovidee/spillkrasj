@@ -1,5 +1,4 @@
 <?php
-// Registrering. Bare PHP her. HTML-en ligger i visning/sider/registrer.php.
 require_once __DIR__ . '/includes/oppsett.php';
 
 $sidetittel = 'Registrer | SpillKrasj';
@@ -31,9 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($feil)) {
-        // Kontoen lagres ikke noe sted ennå, men vi logger inn så flyten henger sammen.
         loggInn();
-        // Rett etter registrering får brukeren velge favorittspill.
         header('Location: velgspill.php');
         exit;
     }

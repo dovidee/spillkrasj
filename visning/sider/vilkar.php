@@ -1,16 +1,13 @@
 <?php
-// HTML for vilkårene. Logikken ligger i vilkar.php, teksten i includes/data/vilkar-tekster.php.
 ?>
 <div lang="<?= escape($sprak) ?>" class="space-y-10">
 
-  <!-- Toppfelt: tittel, dato og språkvalg -->
   <section class="kort p-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
     <div>
       <h1 class="text-4xl font-black text-white"><?= escape($t['tittel']) ?></h1>
       <p class="mt-2 text-sm dempet"><?= escape($t['gjelder']) ?></p>
     </div>
 
-    <!-- data-send-ved-endring: app.js sender skjemaet når språket byttes. Uten JavaScript brukes knappen. -->
     <form method="get" action="vilkar.php" class="flex items-center gap-3">
       <?php if ($vis !== ''): ?>
         <input type="hidden" name="vis" value="<?= escape($vis) ?>">

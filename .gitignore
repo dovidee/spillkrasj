@@ -1,40 +1,30 @@
-# ====================================================================
-# PHP, XAMPP, and Ubuntu Development Gitignore Template
-# ====================================================================
 
-# --- MySQL & Database Backups ---
 *.sql
 *.dmp
 *.bak
 *.sql.gz
 
-# --- Environment & Credentials ---
 .env
 .env.local
 .env.*.local
 config.local.php
 
-# --- VS Code ---
 .vscode/
 *.code-workspace
 .history/
 
-# --- XAMPP / Web Server Specifics ---
 *.log
 access_log
 error_log
 uploads/temp/
 
-# --- OS Specific Files (Ubuntu/Linux) ---
 .DS_Store
 .directory
 .Trash/
 *~
 
-# --- Windows-metadata som følger med filer kopiert inn i WSL ---
 *:Zone.Identifier
 
-# --- Data lagret av siden mens den kjører ---
 data/henvendelser.json
 data/spill.json
 data/tickets.json

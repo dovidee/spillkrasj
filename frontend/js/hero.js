@@ -1,7 +1,3 @@
-/* SpillKrasj hero: three.js scene, mascot physics, crash cycle, trending games.
-   Reads the games from the JSON block in hero.html. */
-// Hele 3D-scenen bygges først etter at siden er ferdig lastet (se bunnen av filen). Oppsettet kompilerer
-// shadere og låste ellers siden i over ett sekund før noe kunne brukes.
 function skhStart() {
   const root = document.getElementById('skh');
   if (!root) return;
@@ -9,16 +5,14 @@ function skhStart() {
   const games = JSON.parse($('skh-data').textContent);
   const N = games.length, TAU = Math.PI * 2, SLOT = TAU / N;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const IDLE = 3.0, WARN = 2.2;                        // seconds calm, seconds of build-up before each crash
+  const IDLE = 3.0, WARN = 2.2;
   const assets = root.dataset.assets || '';
-  const logo = window.SKLogo || null;                  // the navbar logo, if it is on the page
+  const logo = window.SKLogo || null;
 
-  /* one call updates the hero and the navbar logo together */
   const bus = (cls, on) => { root.classList.toggle(cls, on); if (logo) logo.state(cls, on); };
   let lastHeat = '';
   const setHeat = v => { const s = (+v).toFixed(2); if (s === lastHeat) return; lastHeat = s; root.style.setProperty('--skh-heat', s); if (logo) logo.heat(s); };
 
-  /* ---------- colour: OKLCH in, linear RGB out ---------- */
   const OK = { yellow: [0.852, 0.199, 91.9], orange: [0.646, 0.222, 41.1], rose: [0.712, 0.194, 13.4],
                fuchsia: [0.591, 0.293, 322.9], green: [0.792, 0.209, 151.7], lime: [0.768, 0.233, 130.9] };
   function lin([L, C, h]) {
@@ -31,7 +25,6 @@ function skhStart() {
   const cssOf = k => { const [L, C, h] = OK[k] || OK.orange; return `oklch(${L * 100}% ${C} ${h})`; };
   const rgbStr = (k, a = 1) => { const [r, g, b] = lin(OK[k] || OK.orange).map(v => Math.round(toSrgb(v) * 255)); return `rgba(${r},${g},${b},${a})`; };
 
-  /* ---------- card, dots, status ---------- */
   const card = $('skh-card'), dots = $('skh-dots'), hud = $('skh-hud');
   let current = 0, held = false;
   games.forEach((g, i) => {
@@ -61,10 +54,9 @@ function skhStart() {
     const b = document.createElement('b'); b.textContent = code;
     hud.replaceChildren(label + ' ', b, ' · ' + rest); hud.classList.toggle('is-crash', crash);
   }
-  // openNewTicketModal() ligger i app.js. Den får spillet som vises, og sier fra hvis det ikke er utgitt.
   $('skh-report').addEventListener('click', () => { if (typeof window.openNewTicketModal === 'function') window.openNewTicketModal(games[current].id); });
   $('skh-cases').addEventListener('click', () => { location.href = 'tickets.php'; });
-  for (const el of [card, dots]) {                      // pause only while reading the card or using the dots
+  for (const el of [card, dots]) {
     el.addEventListener('pointerenter', () => { held = true; });
     el.addEventListener('pointerleave', () => { held = false; });
     el.addEventListener('focusin', () => { held = true; });
@@ -72,7 +64,6 @@ function skhStart() {
   }
 
 
-  /* ---------- navbar: transparent over the hero, solid once you scroll past it ---------- */
   const nav = document.querySelector('[data-skh-nav]');
   function syncNav() {
     if (!nav) return;
@@ -81,7 +72,7 @@ function skhStart() {
     let p = 1;
     if (!root.hidden && root.offsetParent !== null) {
       const r = root.getBoundingClientRect();
-      p = 1 - (r.bottom - h) / Math.max(1, r.height - h);   // 0 at the top of the page, 1 when the hero has scrolled away
+      p = 1 - (r.bottom - h) / Math.max(1, r.height - h);
       p = Math.min(1, Math.max(0, (p - 0.25) / 0.6));
     }
     nav.style.backgroundColor = `oklch(14.5% 0.004 60 / ${p.toFixed(3)})`;
@@ -94,7 +85,6 @@ function skhStart() {
     addEventListener('resize', syncNav);
     syncNav();
   }
-  /* only show on the dashboard tab (the site's own switchTab) */
   function hookTabs() {
     const orig = window.switchTab;
     if (typeof orig !== 'function' || orig.__skh) return;
@@ -110,7 +100,6 @@ function skhStart() {
   }
   fillCard(0);
 
-  /* ---------- no WebGL: the card and the logo still crash on schedule ---------- */
   function cssCrashLoop() {
     const cycle = () => {
       if (held || root.hidden) { setTimeout(cycle, 500); return; }
@@ -133,7 +122,6 @@ function skhStart() {
     if (!reduce) setTimeout(cycle, 800);
   }
 
-  /* ================= 3D ================= */
   if (!window.THREE || !THREE.EffectComposer) { cssCrashLoop(); return; }
   const canvas = $('skh-gl');
   let renderer;
@@ -167,10 +155,9 @@ function skhStart() {
   const rimA = new THREE.PointLight(C('fuchsia'), 55, 12); scene.add(rimA);
   const rimB = new THREE.PointLight(C('green'), 35, 12); scene.add(rimB);
 
-  /* ---------- the round candy mascot ---------- */
   const R = 0.95;
   const head = new THREE.Group(); scene.add(head);
-  const body = new THREE.Group(); head.add(body);       // squash, stretch and wobble live here
+  const body = new THREE.Group(); head.add(body);
   const candy = new THREE.MeshPhysicalMaterial({
     color: C('orange'), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05,
     sheen: 0.7, sheenColor: C('yellow'), sheenRoughness: 0.3,
@@ -201,7 +188,6 @@ function skhStart() {
   mouthCore.rotation.copy(mouth.rotation); mouthCore.position.set(0, -0.55, 0.77); body.add(mouthCore);
   const mouthTip = new THREE.Vector3(0, -0.36, 0.9);
 
-  /* eye lasers */
   const beams = [];
   const UP = new THREE.Vector3(0, 1, 0);
   eyes.forEach((eye, i) => {
@@ -214,7 +200,6 @@ function skhStart() {
     }
   });
 
-  /* ---------- arena ---------- */
   const FLOOR = -1.6;
   const gridMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, extensions: { derivatives: true },
@@ -240,15 +225,12 @@ function skhStart() {
   const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 72), new THREE.MeshBasicMaterial({ color: C('orange').multiplyScalar(2.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   shock.rotation.x = -Math.PI / 2; shock.position.y = FLOOR + 0.02; scene.add(shock);
 
-  /* crash-dump windows drifting in the back, across the full width */
   const HEX = ['0xDEADBEEF', '0xCAFEBABE', '0xC0000005', '0x8BADF00D', '0xBAADF00D', '0xFEEDFACE', '0x00000004', '0xDEADC0DE', '0x0000007E', '0xC0000409'];
-  // De 20 flytende FATAL.exe-vinduene er fjernet: på skjermen så de ut som pengesedler, ikke minneadresser.
   const DUST = 260, dustGeo = new THREE.BufferGeometry(), dp = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i++) { dp[i*3] = rand(-14, 12); dp[i*3+1] = rand(FLOOR, 4); dp[i*3+2] = rand(-8, 2); }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: C('yellow').multiplyScalar(1.5), size: 0.04, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })));
 
-  /* ---------- the five trending games: portrait cards with cover art and optional 3D models ---------- */
   const TW = 400, TH = 520, PW = 1.25, PH = PW * TH / TW;
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   function wrapText(x, text, cx, y, maxW, lh) {
@@ -263,16 +245,16 @@ function skhStart() {
     roundRect(x, 6, 6, TW - 12, TH - 12, 28);
     x.fillStyle = 'rgba(16,14,14,0.9)'; x.fill();
     x.save(); roundRect(x, 18, 58, TW - 36, TH - 140, 18); x.clip();
-    if (img) {                                            // cover art, cropped to fill
+    if (img) {
       const s = Math.max((TW - 36) / img.width, (TH - 140) / img.height), w = img.width * s, h = img.height * s;
       x.drawImage(img, 18 + (TW - 36 - w) / 2, 58 + (TH - 140 - h) / 2, w, h);
       if (hasModel) { x.fillStyle = 'rgba(10,8,8,0.55)'; x.fillRect(0, 0, TW, TH); }
-    } else {                                              // no cover yet: colour field with the full game name
+    } else {
       const gr = x.createLinearGradient(0, 58, 0, TH - 82); gr.addColorStop(0, rgbStr(g.farge, 0.9)); gr.addColorStop(1, 'rgba(20,10,8,0.95)');
       x.fillStyle = gr; x.fillRect(0, 0, TW, TH);
       if (!hasModel) { x.fillStyle = '#fff'; x.font = '900 46px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; wrapText(x, g.navn, TW / 2, 58 + (TH - 140) / 2, TW - 80, 50); }
     }
-    if (hasModel) {                                       // a pool of light for the model to float in
+    if (hasModel) {
       const rg = x.createRadialGradient(TW / 2, TH / 2 - 20, 10, TW / 2, TH / 2 - 20, 190); rg.addColorStop(0, rgbStr(g.farge, 0.55)); rg.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = rg; x.fillRect(0, 0, TW, TH);
     }
@@ -301,7 +283,7 @@ function skhStart() {
     if (g.bilde) {
       const img = new Image();
       img.onload = () => { group.userData.img = img; drawTile(group); };
-      img.src = assets + g.bilde;                         // missing cover: stays on the colour card
+      img.src = assets + g.bilde;
     }
     if (g.modell && gltf) {
       gltf.load(assets + g.modell, res => {
@@ -312,20 +294,18 @@ function skhStart() {
         obj.traverse(o => { o.userData.index = i; });
         holder.add(obj);
         group.userData.hasModel = true; drawTile(group);
-      }, undefined, () => {});                            // missing model: the cover card is enough
+      }, undefined, () => {});
     }
     scene.add(group);
     return group;
   });
   if (document.fonts) document.fonts.ready.then(() => tiles.forEach(drawTile)).catch(() => {});
 
-  /* ---------- memory addresses: spit, splatter and the rain beside him ---------- */
   const texCache = new Map();
   function wordTex(word, k) {
     const key2 = word + k; if (texCache.has(key2)) return texCache.get(key2);
     const c = document.createElement('canvas'); c.width = 640; c.height = 96; const x = c.getContext('2d');
     x.font = '700 58px ui-monospace, Consolas, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    // Mørk "terminal-brikke" bak teksten, så det leses som en minneadresse og ikke som glødende pengesedler.
     const bw = Math.min(632, x.measureText(word).width + 44), bx = 320 - bw / 2;
     x.fillStyle = 'rgba(8,6,6,0.82)'; x.strokeStyle = rgbStr(k, 0.75); x.lineWidth = 3;
     x.beginPath(); x.roundRect(bx, 8, bw, 80, 14); x.fill(); x.stroke();
@@ -334,16 +314,12 @@ function skhStart() {
   }
   const pool = [];
   for (let i = 0; i < 140; i++) {
-    // Vanlig blanding (ikke Additive): med Additive blir den mørke brikken bak teksten usynlig.
-    // depthTest: false og høy renderOrder: adressene tegnes alltid foran spillkortene, ellers skjuler kortene dem.
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false }));
     s.visible = false; s.renderOrder = 100; scene.add(s);
     pool.push({ s, pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 1, on: false, g: 2.3, size: 0.4, fromMouth: false });
   }
   function emit(o) {
     const p = pool.find(q => !q.on); if (!p) return;
-    // needsUpdate bare første gang spriten får en tekstur (null til tekstur). Å bytte fra en tekstur til
-    // en annen krever det ikke, og ellers sjekker three.js shaderen på nytt for hver minneadresse.
     if (!p.s.material.map) p.s.material.needsUpdate = true;
     p.s.material.map = wordTex(o.word, o.tint);
     p.vel.copy(o.vel); p.life = o.life; p.age = -(o.delay || 0); p.on = true; p.mode = 'fall'; p.s.material.rotation = 0;
@@ -363,10 +339,6 @@ function skhStart() {
     for (let i = 0; i < n; i++) emit({ word: pick(words), tint: pick([g.farge, 'orange', 'yellow', 'rose', 'green']), fromMouth: true,
       vel: new THREE.Vector3(rand(-3.4, 3.4), rand(0.6, 3.4), rand(-1.8, 0.1)), life: rand(1.2, 1.9), delay: i * 0.005, size: 0.45 });
   }
-  /* ---------- stack war: two call stacks beside him push addresses, pop them and fire at each other ----------
-     Grønn stabel til venstre, rosa til høyre. push = ny adresse legges øverst, pop = den øverste skytes mot
-     den andre stabelen og slår av toppen der. Under WARN fylles stablene raskt (minnet går fullt), og når han
-     krasjer flyter begge over (STACK_OVERFLOW) og sprenges. Han selv sitter bare der. */
   const STACK_MAX = 10, SLOT_H = 0.16, WORD_W = 0.95;
   const stacks = [
     { side: -1, tints: ['green', 'lime'],    items: [], pushT: 0,   fireT: 1.4 },
@@ -382,10 +354,10 @@ function skhStart() {
     if (!p.s.material.map) p.s.material.needsUpdate = true;
     p.s.material.map = wordTex(pick(HEX), pick(s.tints));
     p.on = true; p.mode = 'stack'; p.s.visible = true;
-    p.pos.set(stackX(s), slotY(s.items.length) + 0.6, rand(-0.2, 0.1));       // drops in from above
+    p.pos.set(stackX(s), slotY(s.items.length) + 0.6, rand(-0.2, 0.1));
     s.items.push(p);
   }
-  function knock(p, dir) {                               // hit or overflowed: tumbles away with normal physics
+  function knock(p, dir) {
     p.mode = 'fall'; p.fromMouth = false; p.s.material.rotation = 0;
     p.vel.set(dir * rand(0.6, 1.8), rand(0.8, 2.4), rand(-0.4, 0.4)); p.g = 6; p.age = 0.2; p.life = rand(0.9, 1.4); p.size = WORD_W;
   }
@@ -394,7 +366,7 @@ function skhStart() {
     p.mode = 'fly';
     shots.push({ p, from: p.pos.clone(), target, t: 0, dur: rand(0.5, 0.75), dir: -s.side });
   }
-  function overflow() {                                  // the crash: both stacks overflow and blow apart
+  function overflow() {
     for (const s of stacks) { s.items.forEach(p => knock(p, s.side)); s.items.length = 0; s.pushT = 1.2; }
     shots.forEach(sh => knock(sh.p, sh.dir)); shots.length = 0;
   }
@@ -409,13 +381,13 @@ function skhStart() {
         if (s.pushT <= 0) { push(s); s.pushT = state === 'warn' ? rand(0.07, 0.16) : rand(0.55, 1.2); }
         if (s.fireT <= 0 && s.items.length > 1) { fire(s, stacks[1 - i]); s.fireT = state === 'warn' ? rand(0.25, 0.5) : rand(1.0, 2.2); }
       }
-      s.items.forEach((p, k) => {                        // each address slides down into its slot
+      s.items.forEach((p, k) => {
         p.pos.x += (stackX(s) - p.pos.x) * Math.min(1, dt * 10);
         p.pos.y += (slotY(k) - p.pos.y) * Math.min(1, dt * 12);
         place(p, w, Math.sin(t * 3 + k) * 0.03);
       });
     });
-    for (let i = shots.length - 1; i >= 0; i--) {         // shots fly in an arc and knock off the enemy's top address
+    for (let i = shots.length - 1; i >= 0; i--) {
       const sh = shots[i]; sh.t += dt / sh.dur;
       const top = sh.target.items[sh.target.items.length - 1];
       if (top) aim.copy(top.pos); else aim.set(stackX(sh.target), slotY(0), 0);
@@ -429,7 +401,6 @@ function skhStart() {
     }
   }
 
-  /* ---------- layout ---------- */
   const composer = new THREE.EffectComposer(renderer);
   composer.addPass(new THREE.RenderPass(scene, camera));
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.72);
@@ -450,9 +421,6 @@ function skhStart() {
   }
   new ResizeObserver(resize).observe(root); resize();
 
-  /* ---------- state ---------- */
-  // float -> warn -> glitch -> fall -> impact -> rise -> float      (the crash, every few seconds)
-  // grab -> thrown -> return -> float                               (when you pick him up)
   let state = 'float', st = 0, idleT = IDLE - 0.8, vy = 0, shake = 0, shockAge = -1, pending = -1;
   let ringAngle = 0, ringTarget = 0;
   const dodge = new THREE.Vector2(), dodgeTarget = new THREE.Vector2();
@@ -467,7 +435,7 @@ function skhStart() {
   const flash = (cls, ms) => { if (reduce) return; bus(cls, true); setTimeout(() => bus(cls, false), ms); };
 
   scene3d = {
-    show(i) {                                           // picked by hand: swing the ring, spit, no crash
+    show(i) {
       current = i; ringTarget = nearest(-i * SLOT); swapCard(i);
       spit(games[i], 12); idleT = 0;
     }
@@ -486,7 +454,7 @@ function skhStart() {
       head.position.y = floatY();
       if (!held && !root.hidden) idleT += dt;
       if (idleT > IDLE) { idleT = 0; if (reduce) goTo((current + 1) % N, true); else go('warn'); }
-    } else if (state === 'warn') {                     // trembling, overheating, memory filling up
+    } else if (state === 'warn') {
       const k = Math.min(1, st / WARN);
       head.position.y = floatY() + (Math.random() - 0.5) * 0.05 * k;
       jx = (Math.random() - 0.5) * 0.09 * k * k;
@@ -498,7 +466,7 @@ function skhStart() {
       head.position.y = floatY() + (Math.random() - 0.5) * 0.12; jx = (Math.random() - 0.5) * 0.16;
       tilt = (Math.random() - 0.5) * 0.3;
       if (st > 0.8) { go('fall'); vy = 1.3; bus('is-glitch', false); }
-    } else if (state === 'fall') {                     // hop, then drop like a rock
+    } else if (state === 'fall') {
       vy -= 17 * dt; head.position.y += vy * dt;
       sy = 1 + Math.min(0.2, Math.abs(vy) * 0.022); sx = 1 / Math.sqrt(sy);
       if (head.position.y <= floorY) {
@@ -508,19 +476,18 @@ function skhStart() {
         shake = reduce ? 0 : 0.5; shockAge = 0; splatter(g); flash('is-impact', 110); bus('is-dazed', true);
         setHud('DUMP', 'written', `${g.id}.dmp`, true);
       }
-    } else if (state === 'impact') {                   // squash like candy, then wobble dazed
+    } else if (state === 'impact') {
       const k = st;
       sy = 1 - 0.4 * Math.exp(-5 * k) * Math.cos(20 * k); sx = 1 / Math.sqrt(Math.max(0.4, sy));
       head.position.y = floorY - (1 - sy) * R * 0.5 * sc;
       tilt = Math.sin(k * 9) * 0.35 * Math.exp(-1.8 * k);
       if (st > 1.6) { go('rise'); bus('is-crashing', false); bus('is-dazed', false); setHud('RESTART', '0x00000001', 'rebooting', false); }
-    } else if (state === 'rise') {                     // spring back up with an overshoot
+    } else if (state === 'rise') {
       const k = Math.min(1, st / 1.1);
       head.position.y = floorY + (floatY() - floorY) * easeOutBack(k);
       if (k >= 1) { go('float'); idleT = 0; heat = 0; setHud('STATUS', '0x00000000', 'running', false); }
     } else if (state === 'grab') {
-      /* position is set by the pointer */
-    } else if (state === 'thrown') {                   // real bounces off the floor, walls and ceiling
+    } else if (state === 'thrown') {
       thrownT += dt;
       vel.y -= 16 * dt;
       head.position.addScaledVector(vel, dt);
@@ -532,34 +499,32 @@ function skhStart() {
           vel.y = hit > 1.2 ? hit * 0.62 : 0; vel.x *= 0.86;
           if (hit > 1.5) { bounceSquash = Math.min(0.38, hit * 0.035); bounceT = 0; }
           if (hit > 6) { shockAge = 0; shake = Math.min(0.35, hit * 0.03); splatter(games[current], 12); flash('is-impact', 70); }
-        } else vel.x *= Math.exp(-3 * dt);            // rolling to a stop
+        } else vel.x *= Math.exp(-3 * dt);
       }
       if (head.position.x < xMin) { head.position.x = xMin; if (vel.x < 0) { vel.x = -vel.x * 0.7; bounceSquash = Math.min(0.3, Math.abs(vel.x) * 0.03); bounceT = 0; } }
       if (head.position.x > xMax) { head.position.x = xMax; if (vel.x > 0) { vel.x = -vel.x * 0.7; bounceSquash = Math.min(0.3, Math.abs(vel.x) * 0.03); bounceT = 0; } }
       if (head.position.y > yMax) { head.position.y = yMax; if (vel.y > 0) vel.y = -vel.y * 0.5; }
       const resting = head.position.y <= floorY + 0.01 && Math.abs(vel.y) < 0.2 && Math.abs(vel.x) < 0.6;
       if ((thrownT > 0.9 && resting) || thrownT > 4.5) { returnFrom.copy(head.position); go('return'); }
-    } else if (state === 'return') {                   // drifts back to his spot and floats again
+    } else if (state === 'return') {
       const k = ease(Math.min(1, st / 1.0));
       head.position.x = returnFrom.x + (base.x - returnFrom.x) * k;
       head.position.y = returnFrom.y + (floatY() - returnFrom.y) * k;
       if (st >= 1.0) { go('float'); idleT = 0; }
     }
-    /* squash and stretch after bounces */
     bounceT += dt;
     if (bounceSquash > 0) {
       const w = bounceSquash * Math.exp(-7 * bounceT) * Math.cos(18 * bounceT);
       sy *= 1 - w; sx *= 1 + w * 0.7;
       if (bounceT > 1) bounceSquash = 0;
     }
-    if (state === 'thrown' || state === 'grab') {     // stretch along the direction he flies
+    if (state === 'thrown' || state === 'grab') {
       const s = Math.min(0.18, vel.length() * 0.012);
       sy *= 1 + s; sx *= 1 - s * 0.5;
     }
     return { sx, sy, jx, tilt };
   }
 
-  /* ---------- pointer: grab & throw him, drag empty space to spin the games, click a game ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), look = new THREE.Vector2();
   const zPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   let down = null, hovered = -1;
@@ -625,7 +590,7 @@ function skhStart() {
     if (!down) return;
     const d = down; down = null; root.classList.remove('is-grab');
     if (d.mode === 'mascot') {
-      if (!d.moved) { spit(games[current]); returnFrom.copy(head.position); go('return'); return; }   // a click: he spits
+      if (!d.moved) { spit(games[current]); returnFrom.copy(head.position); go('return'); return; }
       const now = performance.now(), recent = samples.filter(s => now - s.t < 120);
       const a = recent[0] || samples[0], b = samples[samples.length - 1];
       const dtS = Math.max(0.016, (b.t - a.t) / 1000);
@@ -634,7 +599,7 @@ function skhStart() {
       thrownT = 0; go('thrown');
       return;
     }
-    if (d.drag) {                                       // snap the ring to the nearest game and select it
+    if (d.drag) {
       const k = Math.round(-ringAngle / SLOT), i = ((k % N) + N) % N;
       ringTarget = -k * SLOT;
       if (i !== current) goTo(i, true);
@@ -646,11 +611,10 @@ function skhStart() {
   addEventListener('pointercancel', release);
   root.addEventListener('pointerleave', () => { if (!down) { hovered = -1; look.set(0, 0); } });
 
-  /* ---------- frame ---------- */
   let visible = true, last = performance.now();
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(root);
   const v = new THREE.Vector3(), hp = new THREE.Vector3();
-  const YOFF = [0.5, -0.3, 0.42, -0.36, 0.15, -0.2], ROLL = [0.13, -0.1, 0.15, -0.12, 0.05, -0.08];   // ^ - \ ^ - scatter
+  const YOFF = [0.5, -0.3, 0.42, -0.36, 0.15, -0.2], ROLL = [0.13, -0.1, 0.15, -0.12, 0.05, -0.08];
 
   function update(dt) {
     t += dt;
@@ -659,7 +623,6 @@ function skhStart() {
     bus('is-warn', state === 'warn');
     setHeat(heat);
 
-    /* x: he sits at his spot unless you are throwing him around */
     const physical = state === 'grab' || state === 'thrown' || state === 'return';
     dodgeTarget.set(0, 0);
     if (!physical && hovered >= 0 && state === 'float') {
@@ -674,7 +637,7 @@ function skhStart() {
       head.position.x = base.x + dodge.x + jx;
       if (state === 'float') head.position.y += dodge.y;
     }
-    head.rotation.y += ((look.x * 0.3) - head.rotation.y) * 0.06;     // looks toward the pointer, no spinning
+    head.rotation.y += ((look.x * 0.3) - head.rotation.y) * 0.06;
     head.rotation.x += ((look.y * 0.22 + 0.04) - head.rotation.x) * 0.06;
     body.rotation.z += (tilt - body.rotation.z) * 0.5;
     body.scale.set(sx, sy, sx);
@@ -701,7 +664,6 @@ function skhStart() {
       b.material.opacity = 0.5 + Math.sin(t * 9 + b.id) * 0.25 + heat * 0.3;
     }
 
-    /* floor, shadow, shockwave */
     gridMat.uniforms.uTime.value = t; gridMat.uniforms.uCx.value = head.position.x;
     const hNorm = Math.min(1, Math.max(0, (head.position.y - FLOOR - R * sc) / 1.8));
     shadow.position.x = head.position.x; shadow.scale.setScalar(sc * (1.2 - hNorm * 0.45));
@@ -718,10 +680,9 @@ function skhStart() {
     for (let i = 0; i < DUST; i++) { let y = pos.getY(i) + dt * 0.25; if (y > 4) y = FLOOR; pos.setY(i, y); }
     pos.needsUpdate = true;
 
-    /* the five games around him: scattered up and down, tilted, all readable */
     if (!down || down.mode !== 'ring' || !down.drag) ringAngle += (ringTarget - ringAngle) * Math.min(1, dt * 3.4);
     tiles.forEach((g, i) => {
-      const a = ringAngle + i * SLOT + Math.PI * 0.5 + 0.95;          // the chosen game rests front-left, near the text
+      const a = ringAngle + i * SLOT + Math.PI * 0.5 + 0.95;
       const x = Math.cos(a) * RX * sc, z = Math.sin(a) * RZ * sc;
       const lift = (narrow ? 0.4 : 1) * YOFF[i];
       g.position.set(base.x + x, base.y + (lift + Math.sin(t * 0.6 + i * 1.3) * 0.07) * sc, z);
@@ -731,14 +692,14 @@ function skhStart() {
       g.userData.plane.material.opacity = active || hov ? 1 : 0.66 + front * 0.3;
       g.renderOrder = Math.round(z * 10) + 10;
       if (g.userData.active !== active) { g.userData.active = active; drawTile(g); }
-      const hd = g.userData.holder;                   // models: slow turn, gentle bob
+      const hd = g.userData.holder;
       hd.rotation.y = t * 0.6 + i; hd.position.y = 0.12 + Math.sin(t * 1.4 + i) * 0.04;
     });
 
     if (!reduce) stackWar(dt);
     const mouthWorld = body.localToWorld(mouthTip.clone());
     for (const p of pool) {
-      if (!p.on || p.mode !== 'fall') continue;         // stack and fly are moved by stackWar()
+      if (!p.on || p.mode !== 'fall') continue;
       p.age += dt; if (p.age < 0) continue;
       if (!p.s.visible) { if (p.fromMouth) p.pos.copy(mouthWorld); p.s.visible = true; }
       if (p.age > p.life || p.pos.y < FLOOR - 0.2) { p.on = false; p.s.visible = false; continue; }
@@ -761,8 +722,5 @@ function skhStart() {
   }
   requestAnimationFrame(frame);
 }
-// Første tegning kompilerer alle shaderne (målt: frame() 770 ms), og pmrem.fromScene() gjør det samme under
-// oppsettet. Derfor venter vi til siden er ferdig lastet: siden vises og kan brukes med en gang,
-// og 3D-scenen kommer rett etterpå.
 if (document.readyState === 'complete') skhStart();
 else window.addEventListener('load', skhStart, { once: true });

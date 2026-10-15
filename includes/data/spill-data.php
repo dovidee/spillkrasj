@@ -1,6 +1,4 @@
 <?php
-// Spillene brukeren kan velge mellom. Id-ene er de samme som i heroen (frontend/hero.html).
-// 'utgitt' => false: spillet vises, men kan ikke velges eller få tickets før det er ute.
 $spillKatalog = [
     'r6s' => [
         'tittel' => 'Rainbow Six Siege',

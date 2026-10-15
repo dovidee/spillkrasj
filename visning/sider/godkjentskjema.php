@@ -1,5 +1,4 @@
 <?php
-// HTML for takkesiden etter Kontakt oss. Logikken ligger i godkjentskjema.php.
 ?>
 <section class="mx-auto max-w-2xl py-8">
   <div class="kort p-8 sm:p-12 text-center space-y-4">

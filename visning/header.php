@@ -1,6 +1,4 @@
 <?php
-// Toppen av hver side: <head>, menylinjen og (bare på forsiden) 3D-heroen.
-// Siden setter $sidetittel og $aktivSide før denne filen tas med.
 if (!isset($aktivSide)) {
     $aktivSide = '';
 }
@@ -21,8 +19,6 @@ if (!isset($aktivSide)) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="frontend/css/app.css">
 
-    <!-- Tailwind v4 (Play CDN): https://tailwindcss.com/docs/installation/play-cdn
-         Fargene er Tailwind sine egne, som i v4 er OKLCH. Egne farger og komponenter ligger i frontend/css/app.css. -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="frontend/js/app.js" defer></script>
 </head>
@@ -67,7 +63,6 @@ if (!isset($aktivSide)) {
     </div>
   </div>
 
-  <!-- Mobilmeny: skjult til knappen over trykkes (frontend/js/app.js) -->
   <nav id="mobilmeny" hidden class="lg:hidden panel border-t px-4 pt-2 pb-4 space-y-1 text-sm font-medium" aria-label="Meny">
     <?php if ($loggetinn): ?>
       <a href="index.php" class="mobil-lenke" <?= ariaCurrent($aktivSide === 'hovedside') ?>>Hovedside</a>

@@ -1,9 +1,7 @@
 <?php
-// HTML for hovedsiden. Logikken og tallene ligger i index.php.
 ?>
 <div class="space-y-8">
 
-  <!-- Velkomst -->
   <section class="kort relative overflow-hidden p-8 sm:p-12">
     <div class="pointer-events-none absolute -right-10 -bottom-10 h-64 w-64 rounded-full bg-orange-600/10 blur-3xl"></div>
     <div class="pointer-events-none absolute -left-10 -top-10 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl"></div>
@@ -33,7 +31,6 @@
     </div>
   </section>
 
-  <!-- Fire tall -->
   <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-label="Oversikt">
     <div class="kort kort-hover p-6">
       <div class="flex items-center justify-between">
@@ -90,7 +87,6 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-    <!-- Siste krasj-rapporter -->
     <section class="kort lg:col-span-2 p-6 space-y-6">
       <div class="flex items-center justify-between border-b skillelinje pb-4">
         <h2 class="text-lg font-bold text-white flex items-center gap-2">
@@ -123,7 +119,6 @@
       <?php endif; ?>
     </section>
 
-    <!-- Dine spill -->
     <section class="kort p-6 flex flex-col justify-between gap-6">
       <div>
         <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
