@@ -1,5 +1,3 @@
-<?php
-?>
 <?php if (!empty($feil)): ?>
   <ul class="feilboks space-y-1 <?= escape(isset($feilKlasse) ? $feilKlasse : '') ?>" role="alert">
     <?php foreach ($feil as $f): ?>

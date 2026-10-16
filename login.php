@@ -11,6 +11,11 @@ if (isset($_GET['loggetut'])) {
     $toast = toast('Logget ut', 'Du har blitt logget ut av systemet.', 'info');
 }
 
+// Mer info i tilbakestillpassord.php
+if (tekst($_GET, 'passord') === 'endret') {
+    $toast = toast('Passord endret', 'Logg inn med det nye passordet ditt.');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $epost = trim(tekst($_POST, 'epost'));
     $passord = tekst($_POST, 'passord');
@@ -23,7 +28,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($feil)) {
-        if ($epost === $bruker['epost'] && riktigPassord($passord)) {
+        $epostStemmer = strtolower($epost) === strtolower($bruker['epost']);
+        $passordStemmer = riktigPassord($passord);
+        if ($epostStemmer && $passordStemmer) {
             loggInn();
             header('Location: index.php');
             exit;

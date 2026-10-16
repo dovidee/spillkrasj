@@ -58,10 +58,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!riktigPassord($naavaerendePassord)) {
             $feil[] = 'Nåværende passord er feil.';
         }
-        if (strlen($passord) < 8) {
-            $feil[] = 'Passordet må være minst 8 tegn.';
+        if (mb_strlen($passord) < PASSORD_MIN) {
+            $feil[] = 'Passordet må være minst ' . PASSORD_MIN . ' tegn.';
         } elseif (strlen($passord) > PASSORD_MAKS) {
             $feil[] = 'Passordet er for langt.';
+        } elseif (svaktPassord($passord, $bruker['epost'])) {
+            $feil[] = 'Passordet kan ikke inneholde e-posten din eller "spillkrasj".';
         }
         if ($passord !== $bekreftPassord) {
             $feil[] = 'Passordene er ikke like.';
@@ -71,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($feil)) {
+            $_SESSION['passord'] = password_hash($passord, PASSWORD_ARGON2ID);
             $toast = toast('Passord oppdatert!', 'Ditt passord har blitt endret.');
         }
     } elseif ($handling === 'fjernspill') {

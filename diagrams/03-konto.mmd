@@ -1,0 +1,39 @@
+---
+config:
+  flowchart:
+    nodeSpacing: 25
+    rankSpacing: 40
+---
+flowchart TB
+    subgraph registrering["📝 Registrering: registrer.php"]
+        direction LR
+        registrer["registrer.php<br/>tekst(), gyldigEpost()"] -->|"1"| svakt["funksjoner.php: svaktPassord()<br/>PASSORD_MIN 15 (NIST)"]
+        svakt -->|"2"| iBruk["auth.php: epostErIBruk()<br/>strtolower()"]
+        iBruk -->|"3. Samme svar (enumeration)"| errorLog["📝 error.log<br/>dummy e-post"]
+    end
+
+    subgraph innlogging["🔑 Innlogging: login.php"]
+        direction LR
+        krev["krev-innlogging.php<br/>ikke innlogget"] -->|"1"| login["login.php"]
+        login -->|"2. POST"| csrf["oppsett.php: gyldigCsrf()<br/>hash_equals (timing)<br/>nytt token (replay)"]
+        csrf -->|"3"| riktig["auth.php: riktigPassord()<br/>Argon2id, alltid (timing)"]
+        riktig -->|"4"| hent["hentNyttEllerTestPassordHash()<br/>$_SESSION, ellers bruker-data.php"]
+        hent -->|"5. Riktig"| loggInn["auth.php: loggInn()<br/>regenerate_id (fixation)"]
+        loggInn -->|"6"| index["index.php"]
+    end
+
+    subgraph utlogging["🚪 Utlogging: loggut.php"]
+        direction LR
+        loggut["loggut.php"] -->|"1"| loggUtFn["auth.php: loggUt()<br/>tømmer, beholder nytt passord"]
+        loggUtFn -->|"2"| loginUt["login.php?loggetut=1<br/>toast()"]
+    end
+
+    registrering ~~~ innlogging ~~~ utlogging
+
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
+
+    class registrer,login,index,loggut,loginUt rot
+    class svakt,iBruk,krev,csrf,riktig,hent,loggInn,loggUtFn includes
+    class errorLog ute

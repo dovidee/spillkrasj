@@ -1,5 +1,3 @@
-<?php
-?>
 <div id="toast" class="toast" role="status" aria-live="polite"
      data-type="<?= escape(isset($toast['type']) ? $toast['type'] : 'ok') ?>" <?= empty($toast) ? '' : 'data-vis' ?>>
   <div class="toast-ikon"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>

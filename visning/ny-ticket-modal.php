@@ -1,5 +1,3 @@
-<?php
-?>
 <div id="ny-ticket-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ny-ticket-tittel">
   <div class="modal-innhold kort max-w-lg p-6 space-y-6">
     <div class="flex items-center justify-between border-b skillelinje pb-4">
