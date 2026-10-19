@@ -1,5 +1,3 @@
-<?php
-?>
 <section class="mx-auto max-w-2xl py-8">
   <div class="kort p-8 sm:p-12 text-center space-y-4">
     <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-400/10 text-2xl text-green-400">

@@ -1,5 +1,4 @@
-<?php
-?>
+<!-- Template view -->
 <div class="space-y-8">
 
   <section class="kort relative overflow-hidden p-8 sm:p-12">
@@ -9,7 +8,7 @@
     <div class="relative z-10 max-w-2xl space-y-4">
       <p class="merke merke-oransje inline-flex items-center gap-2 rounded-full px-3 py-1">
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-        <span>KRASJ-RAPPORT PORTAL SPRINT <?= $sprint ?></span>
+        <span>KRASJ-RAPPORT PORTAL</span>
       </p>
       <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
         Velkommen tilbake, <span class="gradient-tekst"><?= escape($bruker['brukernavn']) ?></span>!

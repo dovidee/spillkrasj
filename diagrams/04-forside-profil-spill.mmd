@@ -1,0 +1,42 @@
+---
+config:
+  flowchart:
+    nodeSpacing: 25
+    rankSpacing: 40
+---
+flowchart TB
+    subgraph forside["🏠 Forsiden: index.php (låst)"]
+        direction LR
+        index["index.php"] -->|"1"| hentT["hentTickets()<br/>siste 2 med array_slice()"]
+        hentT -->|"2"| uleste["antallUleste()<br/>X trenger oppmerksomhet"]
+        uleste -->|"3"| brukerSpill["hentBrukerensSpill()<br/>implode() spillnavn"]
+        brukerSpill -->|"4"| forsideVisning["visning/sider/index.php<br/>statusFarge(), alvorlighetsFarge(), escape()"]
+    end
+
+    subgraph velg["🎮 Velg spill: velgspill.php (låst)"]
+        direction LR
+        velgspill["velgspill.php<br/>brukerensSpillIder()"] -->|"1. POST spill[]"| gyldige["gyldigeSpillIder()<br/>spillKanVelges(), is_string"]
+        gyldige -->|"2"| ikkeUtgitt["ikkeUtgitteSpill()<br/>GTA 6 gir feil"]
+        ikkeUtgitt -->|"3. Minst ett"| sesjonSpill[("$_SESSION['spill']")]
+        sesjonSpill -->|"4. Redirect"| profilLagret["profil.php?spill=lagret<br/>toast()"]
+    end
+
+    subgraph profil["👤 Profil: profil.php (låst)"]
+        direction LR
+        profilSide["profil.php<br/>faner med ariaCurrent()"] -->|"passord"| profilPassord["riktigPassord(), svaktPassord()<br/>Argon2id"]
+        profilPassord --> sesjonPassord[("$_SESSION['passord']")]
+        profilSide -->|"fjern spill"| fjern["brukerensSpillIder()<br/>minst ett igjen"]
+        profilSide -->|"profil, varsler"| ikkeLagret["gyldigEpost(), BIO_MAKS<br/>lagres ikke ennå"]
+    end
+
+    forside ~~~ velg ~~~ profil
+
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
+    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
+
+    class index,velgspill,profilSide,profilLagret rot
+    class hentT,uleste,brukerSpill,gyldige,ikkeUtgitt,profilPassord,fjern,ikkeLagret includes
+    class sesjonSpill,sesjonPassord lager
+    class forsideVisning visningStil

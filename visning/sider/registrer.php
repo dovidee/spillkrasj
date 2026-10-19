@@ -1,5 +1,3 @@
-<?php
-?>
 <section class="mx-auto max-w-md py-8">
   <?php require __DIR__ . '/../skjema-logo.php'; ?>
 
@@ -17,12 +15,12 @@
       </div>
       <div>
         <label for="passord" class="etikett">Passord</label>
-        <input type="password" name="passord" id="passord" minlength="8" maxlength="<?= PASSORD_MAKS ?>"
+        <input type="password" name="passord" id="passord" minlength="<?= PASSORD_MIN ?>" maxlength="<?= PASSORD_MAKS ?>"
                class="felt" placeholder="••••••••" required>
       </div>
       <div>
         <label for="bekreftpassord" class="etikett">Bekreft passord</label>
-        <input type="password" name="bekreftpassord" id="bekreftpassord" minlength="8" maxlength="<?= PASSORD_MAKS ?>"
+        <input type="password" name="bekreftpassord" id="bekreftpassord" minlength="<?= PASSORD_MIN ?>" maxlength="<?= PASSORD_MAKS ?>"
                class="felt" placeholder="••••••••" required>
       </div>
       <label class="flex items-start gap-3 text-sm dempet cursor-pointer">

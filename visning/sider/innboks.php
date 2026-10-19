@@ -1,5 +1,3 @@
-<?php
-?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
     <h1 class="text-2xl font-black text-white">Innboks</h1>

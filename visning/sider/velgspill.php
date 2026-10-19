@@ -1,5 +1,3 @@
-<?php
-?>
 <div class="mx-auto max-w-5xl space-y-8">
   <div class="border-b skillelinje pb-6">
     <h1 class="text-3xl font-black text-white">Velg favorittspillene dine</h1>

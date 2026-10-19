@@ -4,9 +4,6 @@
 *.bak
 *.sql.gz
 
-.env
-.env.local
-.env.*.local
 config.local.php
 
 .vscode/
@@ -24,9 +21,3 @@ uploads/temp/
 *~
 
 *:Zone.Identifier
-
-data/henvendelser.json
-data/spill.json
-data/tickets.json
-palette.info
-READ-FIRST.md

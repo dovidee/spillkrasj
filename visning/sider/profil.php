@@ -1,5 +1,3 @@
-<?php
-?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
     <h1 class="text-2xl font-black text-white">Brukerprofil</h1>
@@ -121,12 +119,12 @@
         </div>
         <div>
           <label for="passord" class="etikett">Nytt passord</label>
-          <input type="password" id="passord" name="passord" required minlength="8" maxlength="<?= PASSORD_MAKS ?>"
+          <input type="password" id="passord" name="passord" required minlength="<?= PASSORD_MIN ?>" maxlength="<?= PASSORD_MAKS ?>"
                  placeholder="••••••••••••" class="felt">
         </div>
         <div>
           <label for="bekreftpassord" class="etikett">Bekreft nytt passord</label>
-          <input type="password" id="bekreftpassord" name="bekreftpassord" required minlength="8" maxlength="<?= PASSORD_MAKS ?>"
+          <input type="password" id="bekreftpassord" name="bekreftpassord" required minlength="<?= PASSORD_MIN ?>" maxlength="<?= PASSORD_MAKS ?>"
                  placeholder="••••••••••••" class="felt">
         </div>
         <button type="submit" class="knapp-hoved">Oppdater passord</button>

@@ -1,5 +1,3 @@
-<?php
-?>
 <div lang="<?= escape($sprak) ?>" class="space-y-10">
 
   <section class="kort p-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
