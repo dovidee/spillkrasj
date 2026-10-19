@@ -10,19 +10,35 @@ SpillKrasj er et ticketsystem hvor gamere kan laste opp .DMP-filer og skjermbild
 2. Lag `includes/config.local.php` (ligger ikke i git):
    ```php
    <?php
+   // ALDRI I GIT: Random 256-bit nøkkel som signerer reset linken med HMAC. Alle som har denne kan forge lenker.
    const HEMMELIG_NOKKEL = 'lim inn 64 tegn fra bin2hex(random_bytes(32))';
+   // Host header injeksjon kan la en angriper manipulere serverens logikk ved å generere falske lenker.
+   // Dette kan føre til passord reset forgiftning, kan bruke "Host: evil.no" til å få lenken.
+   // BASE_URL beskytter mot dette.
    const BASE_URL = 'http://localhost/spillkrasj/';
    ```
-3. Skjul serverversjonen i `xampp/apache/conf/extra/httpd-default.conf`:
+3. **Ikke nødvendig for lokal utvikling, bare i produksjon:** skjul serverversjonen i `xampp/apache/conf/extra/httpd-default.conf`:
    ```
    ServerTokens Prod
    ServerSignature Off
    ```
-   Da sier `Server`-headeren bare `Apache`, uten versjon. Filen brukes bare hvis `Include conf/extra/httpd-default.conf` i `httpd.conf` ikke har `#` foran.
+   Med `ServerTokens Full` (standard) står det `Apache/2.4.58 (Win64) OpenSSL/3.1.3`. Etter endringen sier `Server`-headeren bare `Apache`, uten versjon. Filen brukes bare hvis `Include conf/extra/httpd-default.conf` i `httpd.conf` ikke har `#` foran.
+
+   Skjul PHP-versjonen i `xampp/php/php.ini`:
+   ```
+   expose_php = Off
+   ```
+   Da forsvinner `X-Powered-By: PHP/8.2.12`. `ServerTokens` rører ikke denne headeren. Start Apache på nytt etterpå, PHP leser `php.ini` bare når Apache starter.
+
+   Dette er herding som gjør det vanskeligere å finne kjente sårbarheter, men erstatter ikke oppdatert programvare.
 4. Start Apache i XAMPP og åpne `http://localhost/spillkrasj/`.
 5. Logg inn med `admin@spillkrasj.no` / `admin`.
 
-**Tilbakestille passord:** be om ny lenke på `tilbakestillpassord.php`. Lenken skrives til XAMPP sin `apache/logs/error.log` i stedet for å sendes på e-post. Åpne den i samme nettleser.
+**Tilbakestille passord:** be om ny lenke på `tilbakestillpassord.php`. Lenken skrives til XAMPP sin `apache/logs/error.log` i stedet for å sendes på e-post, og varer i 60 sekunder. For å finne den raskt, åpne PowerShell og skriv:
+```powershell
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "nyttpassord" | Select-Object -Last 1
+```
+Åpne lenken i samme nettleser.
 
 ## Hvor ligger hva
 
