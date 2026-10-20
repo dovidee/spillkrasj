@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $feil[] = 'Skriv inn passordet ditt.';
     }
 
+
     if (empty($feil)) {
         $epostStemmer = strtolower($epost) === strtolower($bruker['epost']);
         $passordStemmer = riktigPassord($passord);
