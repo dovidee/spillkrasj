@@ -47,9 +47,9 @@ if (!isset($aktivSide)) {
       </nav>
 
       <?php if ($loggetinn): ?>
-        <a href="loggut.php" class="knapp-hoved knapp-liten">
+        <button type="button" class="knapp-hoved knapp-liten" data-apne-modal="loggut-modal">
           <i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Logg ut</span>
-        </a>
+        </button>
       <?php else: ?>
         <a href="login.php" class="knapp-hoved knapp-liten">
           <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Logg inn</span>

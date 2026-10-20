@@ -263,8 +263,10 @@ flowchart TB
 
     subgraph utlogging["🚪 Utlogging: loggut.php"]
         direction LR
-        loggut["loggut.php"] -->|"1"| loggUtFn["auth.php: loggUt()<br/>tømmer, beholder nytt passord"]
-        loggUtFn -->|"2"| loginUt["login.php?loggetut=1<br/>toast()"]
+        loggutModal["visning/loggut-modal.php<br/>Er du sikker?, csrfFelt()"] -->|"1. POST"| loggut["loggut.php<br/>GET går til index.php"]
+        loggut -->|"2"| csrfUt["oppsett.php: gyldigCsrf()<br/>logout CSRF"]
+        csrfUt -->|"3"| loggUtFn["auth.php: loggUt()<br/>tømmer, beholder nytt passord"]
+        loggUtFn -->|"4"| loginUt["login.php?loggetut=1<br/>toast()"]
     end
 
     registrering ~~~ innlogging ~~~ utlogging
@@ -272,10 +274,12 @@ flowchart TB
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
+    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
 
     class registrer,login,index,loggut,loginUt rot
-    class svakt,iBruk,krev,csrf,riktig,hent,loggInn,loggUtFn includes
+    class svakt,iBruk,krev,csrf,riktig,hent,loggInn,csrfUt,loggUtFn includes
     class errorLog ute
+    class loggutModal visningStil
 ```
 
 ### 4. Forside, profil og spill
