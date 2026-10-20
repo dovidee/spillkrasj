@@ -6,7 +6,7 @@ $sidetittel = 'Profil | SpillKrasj';
 $aktivSide = 'profil';
 
 $faner = [
-    'profil'  => 'Profil',
+    'profil' => 'Profil',
     'passord' => 'Passord',
     'varsler' => 'Varsler',
 ];
@@ -22,7 +22,7 @@ $feil = [];
 $toast = null;
 
 $varsler = [
-    'svar'    => ['tekst' => 'E-postvarsling ved svar på ticket', 'pa' => true],
+    'svar' => ['tekst' => 'E-postvarsling ved svar på ticket', 'pa' => true],
     'analyse' => ['tekst' => 'Varsle når krasjdump er analysert', 'pa' => true],
 ];
 
@@ -64,6 +64,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $feil[] = 'Passordet er for langt.';
         } elseif (svaktPassord($passord, $bruker['epost'])) {
             $feil[] = 'Passordet kan ikke inneholde e-posten din eller "spillkrasj".';
+        } elseif (trim($passord) === '') {
+            $feil[] = 'Passord kan ikke bare være mellomrom';
         }
         if ($passord !== $bekreftPassord) {
             $feil[] = 'Passordene er ikke like.';

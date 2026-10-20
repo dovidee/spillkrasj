@@ -24,7 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $feil[] = 'Passordet er for langt.';
     } elseif (svaktPassord($passord, $epost)) {
         $feil[] = 'Passordet kan ikke inneholde e-posten din eller "spillkrasj".';
+    } elseif (trim($passord) === '') {
+        $feil[] = 'Passord kan ikke bare være mellomrom';
     }
+
     if ($passord !== $bekreftPassord) {
         $feil[] = 'Passordene er ikke like.';
     }
