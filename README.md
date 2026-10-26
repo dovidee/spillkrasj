@@ -447,6 +447,7 @@ flowchart LR
 - [x] session_regenerate_id(true); for sesjonsfiksering, legg til etter login
 - [ ] Database (sprint 4): tickets, henvendelser, favorittspill og nytt passord huskes bare i `$_SESSION` til nettleseren lukkes. Kontoer og profil lagres ikke
 - [ ] Database: bruk `DATETIME`, ikke `TIMESTAMP`, for datoer som `opprettet`. `TIMESTAMP` slutter 2038-01-19 03:14:07 UTC (år 2038-problemet)
+- [ ] Database: `UNIQUE` på `epost` og en `_ci`-collation, så den ikke skiller mellom store og små bokstaver
 - [ ] Ekte e-post for tilbakestilling av passord (lenken skrives til `error.log` nå)
 - [ ] Sette utløpstiden på tilbakestillingslenken tilbake til 15 minutter (`900`, er `60` for testing)
 - [x] Innlogging sammenligner e-post med `===`, så store og små bokstaver teller
