@@ -16,7 +16,7 @@ if (!array_key_exists($aktivFane, $faner)) {
     $aktivFane = 'profil';
 }
 
-$initialer = strtoupper(substr($bruker['brukernavn'], 0, 2));
+$initialer = mb_strtoupper(mb_substr($bruker['brukernavn'], 0, 2));
 
 $feil = [];
 $toast = null;

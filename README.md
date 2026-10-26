@@ -34,9 +34,9 @@ SpillKrasj er et ticketsystem hvor gamere kan laste opp .DMP-filer og skjermbild
 4. Start Apache i XAMPP og åpne `http://localhost/spillkrasj/`.
 5. Logg inn med `admin@spillkrasj.no` / `admin`.
 
-**Tilbakestille passord:** be om ny lenke på `tilbakestillpassord.php`. Lenken skrives til XAMPP sin `apache/logs/error.log` i stedet for å sendes på e-post, og varer i 60 sekunder. For å finne den raskt, åpne PowerShell og skriv:
+**Tilbakestille passord:** be om ny lenke på `tilbakestillpassord.php`. Lenken skrives til XAMPP sin `apache/logs/error.log` i stedet for å sendes på e-post, og varer i 60 sekunder. For å se alle dummy-e-poster (registrering og tilbakestilling), åpne PowerShell og skriv:
 ```powershell
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "nyttpassord" | Select-Object -Last 1
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "DUMMY E-POST"
 ```
 Åpne lenken i samme nettleser.
 
@@ -435,7 +435,7 @@ flowchart LR
 | 1 | [`e1a6a08`](https://github.com/dovidee/ticketsystem/commit/e1a6a083ceac9def1d7a08e2e4c629bbef62e3ca) | Logo og favicon i `assets/`<br>Header og footer lastes med `require` fra `includes/`, testdata flyttet dit<br>`escape()` med `htmlspecialchars` i `funksjoner.php` for all utskrift ([PR #3](https://github.com/dovidee/ticketsystem/pull/3)) |
 | 1 | [`1e86930`](https://github.com/dovidee/ticketsystem/commit/1e86930c00ad7a68f4b370f1123aef85c5147787) | Logo i README, sentrert |
 | 2 | [`af80769`](https://github.com/dovidee/ticketsystem/commit/af80769cc4735b26baa6ad1c02b8fc2f12dcf958) | Midlertidig innlogging med cookie, registrering, tilbakestill passord og logg ut<br>Sider som krever innlogging sender deg til login<br>Profil med faner og valg av favorittspill (`data/spill.json`)<br>Kontaktskjema, henvendelser i innboksen for admin og support<br>Vilkår for bruk på norsk og engelsk<br>Nytt design på tickets og innboks ([PR #4](https://github.com/dovidee/ticketsystem/pull/4)) |
-| 2 | [`6979678`](https://github.com/dovidee/ticketsystem/commit/6979678153155ba6adb8c274689a244ae9d5c505) | Fast include-rekkefølge, så redirect alltid virker<br>Duplikater fjernet: `riktigPassord()`, felles meldingsboks og skjemalogo<br>Validering og makslengde på alle skjemafelt<br>Datafilene stengt for nettleseren og tatt ut av git |
+| 2 | [`6979678`](https://github.com/dovidee/ticketsystem/commit/6979678153155ba6adb8c274689a244ae9d5c505) | Fast include-rekkefølge, så redirect alltid virker<br>Duplikater fjernet: `riktigPassord()`, felles meldingsboks og skjemalogo<br>Validering og makslengde på alle skjemafelt |
 | 2 | *neste commit* | Nytt mørkt design med fargene fra `palette.info` i OKLCH, ny logo, favicon og 3D-hero på hovedsiden<br>Ren PHP i roten og `includes/`, HTML-en i `visning/`, CSS, JavaScript, bilder, `hero.html` og `navbar-logo.html` i `frontend/` (ingen PHP der)<br>Innlogging, ny ticket, henvendelser og favorittspill i `$_SESSION`, cookien og JSON-filene er fjernet<br>CSRF-token på alle skjemaer<br>Spillene er Rainbow Six Siege, RuneLite, Dead by Daylight og GTA 6 (låst til den er ute), minst ett spill<br>Lange meldinger i innboksen holder seg inne i boksen, Personvern markeres i menyen<br>3D-modellene krympet fra 55 MB til 2,7 MB |
 | 2 | *neste commit* | Passord lagres som Argon2id-hash (`password_hash()`, `password_verify()`), standardpassordet er fjernet<br>Passordregler etter NIST SP 800-63B-4: minst 15 tegn, maks 128 bytes, ingen krav om spesialtegn, blokkerer passord med e-posten eller "spillkrasj"<br>Registrering gir samme svar uansett om e-posten finnes (mot user enumeration)<br>Innlogging sjekker alltid passordet, så svartiden ikke avslører om e-posten finnes, og e-post sammenlignes uten store og små bokstaver<br>Nytt passord fra profilsiden lagres nå<br>Kontaktskjemaet viser egne feilmeldinger og beholder teksten, bruker Post/Redirect/Get, og innloggede sender alltid fra sin egen e-post<br>Tilbakestill passord med HMAC-signert lenke: utløper, slutter å virke når passordet endres, fast `BASE_URL` mot Host header injection, `Referrer-Policy: no-referrer`. Lenken skrives til `error.log` i stedet for e-post<br>`session_regenerate_id(true)` ved innlogging og utlogging, utlogging tømmer sesjonen<br>HttpOnly på sesjonscookien<br>`gyldigCsrf()` gjør CSRF-sjekken lettere å lese<br>E-post sammenlignes uten store og små bokstaver ved registrering<br>Typer på alle funksjoner i `funksjoner.php`<br>`INFO.md` slått sammen med README |
 
@@ -447,6 +447,7 @@ flowchart LR
 - [x] session_regenerate_id(true); for sesjonsfiksering, legg til etter login
 - [ ] Database (sprint 4): tickets, henvendelser, favorittspill og nytt passord huskes bare i `$_SESSION` til nettleseren lukkes. Kontoer og profil lagres ikke
 - [ ] Database: bruk `DATETIME`, ikke `TIMESTAMP`, for datoer som `opprettet`. `TIMESTAMP` slutter 2038-01-19 03:14:07 UTC (år 2038-problemet)
+- [ ] Database: `UNIQUE` på `epost` og en `_ci`-collation, så den ikke skiller mellom store og små bokstaver
 - [ ] Ekte e-post for tilbakestilling av passord (lenken skrives til `error.log` nå)
 - [ ] Sette utløpstiden på tilbakestillingslenken tilbake til 15 minutter (`900`, er `60` for testing)
 - [x] Innlogging sammenligner e-post med `===`, så store og små bokstaver teller
@@ -454,3 +455,4 @@ flowchart LR
 - [ ] Grense på antall henvendelser (spam)
 - [ ] Opplasting av .dmp og skjermbilder i Ny ticket
 - [ ] Lagre profil (e-post, bio) og varslingsvalg (nytt passord fra profilsiden lagres nå i `$_SESSION`)
+- [ ] Logge ut andre sesjoner når passordet endres eller tilbakestilles (`profil.php`, `nyttpassord.php`). Nå overlever de passordbyttet
