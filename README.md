@@ -471,6 +471,25 @@ flowchart LR
 
 > **Sjekk:** `.htaccess` virker bare hvis Apache tillater det (`AllowOverride`). Åpne `includes/functions.inc.php` og `views/header.inc.php` under siden i XAMPP og bekreft at du får 403 på begge.
 
+## Plan: krasjrapporter
+
+**Spill:** RuneLite og Rainbow Six Siege, med 6 kjente feilkoder til sammen.
+
+**Syntetiske data:** vi bruker syntetiske data i stedet for ekte minidumper, og appen leser aldri `.dmp`-filer. I ekte systemer gjør et eget verktøy utenfor nettsiden dumpen om til lesbar tekst (for eksempel `minidump_stackwalk` i Breakpad), og nettsiden leser bare resultatet. Vi skriver disse rapportene selv.
+
+1. **Utenfor appen:** en syntetisk krasjrapport som CSV:
+   ```
+   spill,feilkode,modul,sekunder_til_krasj
+   runelite,0xC0000005,jvm.dll,42
+   ```
+2. **Sprint 4:** en tabell med kjente feil (spill, feilkode, løsning), og status og nivå på saker (lukket, gjenåpnet, eskalert).
+3. **Sprint 5:** brukeren laster opp CSV-en i Ny ticket. PHP leser den med `fgetcsv()` og sjekker hvert felt: kjent spill, feilkode som `0x` og 8 heksadesimale tegn, og sekunder som tall.
+   - **Treff på spill og feilkode:** saken lukkes automatisk med løsningen, og brukeren kan åpne den igjen.
+   - **Ingen treff:** saken eskaleres.
+   - Hendelsene logges, og brukeren får e-post.
+
+Oppslaget ligger i en funksjon eller metode, så det er lett å forklare og endre.
+
 ## Gjenstår
 
 - [x] Hashede passord (`password_hash()`), og fjerne `$standardPassord`
