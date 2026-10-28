@@ -7,26 +7,26 @@ config:
 flowchart TB
     subgraph forside["🏠 Forsiden: index.php (låst)"]
         direction LR
-        index["index.php"] -->|"1"| hentT["hentTickets()<br/>siste 2 med array_slice()"]
-        hentT -->|"2"| uleste["antallUleste()<br/>X trenger oppmerksomhet"]
-        uleste -->|"3"| brukerSpill["hentBrukerensSpill()<br/>implode() spillnavn"]
-        brukerSpill -->|"4"| forsideVisning["visning/sider/index.php<br/>statusFarge(), alvorlighetsFarge(), escape()"]
+        index["index.php"] -->|"1"| hentT["TestSakKilde: saker<br/>siste 2 med array_slice()"]
+        hentT -->|"2"| uleste["TestSakKilde: antallUleste<br/>X trenger oppmerksomhet"]
+        uleste -->|"3"| brukerSpill["Spillkatalog: hentSpill()<br/>implode() spillnavn"]
+        brukerSpill -->|"4"| forsideVisning["views/pages/index.inc.php<br/>hentMerkeKlasse(), sikreTekst()"]
     end
 
-    subgraph velg["🎮 Velg spill: velgspill.php (låst)"]
+    subgraph velg["🎮 Velg spill: game-selection.php (låst)"]
         direction LR
-        velgspill["velgspill.php<br/>brukerensSpillIder()"] -->|"1. POST spill[]"| gyldige["gyldigeSpillIder()<br/>spillKanVelges(), is_string"]
-        gyldige -->|"2"| ikkeUtgitt["ikkeUtgitteSpill()<br/>GTA 6 gir feil"]
-        ikkeUtgitt -->|"3. Minst ett"| sesjonSpill[("$_SESSION['spill']")]
-        sesjonSpill -->|"4. Redirect"| profilLagret["profil.php?spill=lagret<br/>toast()"]
+        velgspill["game-selection.php<br/>Bruker: spillIder"] -->|"1. POST spill[]"| gyldige["Spillkatalog: filtrerGyldigeSpillIder()<br/>erValgbartSpill(), is_string"]
+        gyldige -->|"2"| ikkeUtgitt["erValgbartSpill() for hvert spill<br/>GTA 6 gir feil"]
+        ikkeUtgitt -->|"3. Minst ett"| sesjonSpill[("lagreBruker()<br/>$_SESSION['spill']")]
+        sesjonSpill -->|"4. Redirect"| profilLagret["profile.php?spill=lagret<br/>lagStatusmelding()"]
     end
 
-    subgraph profil["👤 Profil: profil.php (låst)"]
+    subgraph profil["👤 Profil: profile.php (låst)"]
         direction LR
-        profilSide["profil.php<br/>faner med ariaCurrent()"] -->|"passord"| profilPassord["riktigPassord(), svaktPassord()<br/>Argon2id"]
-        profilPassord --> sesjonPassord[("$_SESSION['passord']")]
-        profilSide -->|"fjern spill"| fjern["brukerensSpillIder()<br/>minst ett igjen"]
-        profilSide -->|"profil, varsler"| ikkeLagret["gyldigEpost(), BIO_MAKS<br/>lagres ikke ennå"]
+        profilSide["profile.php<br/>faner med markerGjeldendeSide()"] -->|"passord"| profilPassord["erRiktigPassord(), byttPassord()<br/>erSvaktPassord(), Argon2id"]
+        profilPassord --> sesjonPassord[("lagreBruker()<br/>$_SESSION['passord']")]
+        profilSide -->|"fjern spill"| fjern["Bruker: spillIder<br/>minst ett igjen"]
+        profilSide -->|"profil, varsler"| ikkeLagret["erGyldigEpost(), OM_MEG_MAKS<br/>lagres ikke ennå"]
     end
 
     forside ~~~ velg ~~~ profil

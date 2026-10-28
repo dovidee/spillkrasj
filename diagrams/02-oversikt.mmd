@@ -8,39 +8,41 @@ flowchart LR
     gamer(["👤 Gamer"])
 
     subgraph roten["🌐 Apache: roten /*.php"]
-        apneSider["Åpne sider<br/>login, registrer, loggut, kontaktoss,<br/>godkjentskjema, tilbakestillpassord,<br/>nyttpassord, vilkar"]
-        laasteSider["Låste sider<br/>index, tickets, innboks,<br/>profil, velgspill"]
+        apneSider["Åpne sider<br/>login, registration, logout, contact,<br/>confirmation, password-reset,<br/>new-password, terms"]
+        laasteSider["Låste sider<br/>index, tickets, inbox,<br/>profile, game-selection"]
     end
 
     subgraph includesBlokk["⚙️ includes/ 🔒 .htaccess"]
-        oppsett["oppsett.php<br/>session_start (HttpOnly), CSRF"]
-        config["🔐 config.local.php<br/>HEMMELIG_NOKKEL, BASE_URL"]
-        funksjoner["funksjoner.php<br/>escape, validering, spill, tickets"]
-        auth["auth.php<br/>innlogging, Argon2id, HMAC"]
-        krev["krev-innlogging.php"]
+        oppsett["setup.inc.php<br/>session_start (HttpOnly), CSRF"]
+        config["🔐 config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
+        feil["error-handling.inc.php<br/>ErrorException, generell feilside"]
+        funksjoner["functions.inc.php<br/>sikreTekst(), validering, visning"]
+        klasser["classes/*.lib.php<br/>Bruker, Innlogging, Csrf, Spillkatalog,<br/>Tilbakestillingslenke, BrukerKilde, SakKilde"]
+        krev["login-guard.inc.php"]
     end
 
     subgraph lagring["💾 Lagring"]
-        dataFiler["includes/data/<br/>bruker, spill, tickets,<br/>innboks, vilkar-tekster"]
+        dataFiler["includes/data/<br/>users, games, tickets,<br/>messages, terms"]
         sesjon[("$_SESSION")]
     end
 
-    subgraph visningBlokk["🎨 visning/ 🔒 .htaccess"]
-        header["header.php<br/>ariaCurrent(), logo, hero"]
-        sider["sider/*.php<br/>feilmeldinger, skjema-logo"]
-        footer["footer.php<br/>toast.php, ny-ticket-modal.php"]
+    subgraph visningBlokk["🎨 views/ 🔒 .htaccess"]
+        header["header.inc.php<br/>markerGjeldendeSide(), logo, hero"]
+        sider["pages/*.inc.php<br/>error-messages, form-logo"]
+        footer["footer.inc.php<br/>toast.inc.php, new-ticket-modal.inc.php"]
     end
 
     gamer -->|"forespørsel"| roten
     roten -->|"require_once"| oppsett
+    oppsett --> feil
     oppsett --> config
     oppsett --> funksjoner
-    oppsett --> auth
-    oppsett --> lagring
+    oppsett --> klasser
+    klasser --> lagring
     laasteSider -->|"require"| krev
     roten -->|"require til slutt"| header
     header --> sider --> footer
-    footer -->|"escape() (XSS)"| gamer
+    footer -->|"sikreTekst() (XSS)"| gamer
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
@@ -51,7 +53,7 @@ flowchart LR
 
     class gamer ute
     class apneSider,laasteSider rot
-    class oppsett,funksjoner,auth,krev includes
+    class oppsett,feil,funksjoner,klasser,krev includes
     class config hemmeligStil
     class dataFiler,sesjon lager
     class header,sider,footer visningStil

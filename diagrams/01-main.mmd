@@ -13,49 +13,50 @@ flowchart LR
     subgraph backend["⚙️ BACKEND: PHP på Apache (XAMPP)"]
         subgraph inngang["🚪 Inngang"]
             apache["Apache<br/>ServerTokens Prod"]
-            htaccess["🔒 .htaccess<br/>includes/ og visning/ gir 403"]
-            oppsett["oppsett.php, lastes av alle sider<br/>session_start (HttpOnly)"]
+            htaccess["🔒 .htaccess<br/>includes/ og views/ gir 403"]
+            oppsett["setup.inc.php, lastes av alle sider<br/>error-handling, session_start (HttpOnly)<br/>lager objektene"]
         end
 
         subgraph sikkerhet["🔐 Sikkerhet: includes/"]
-            csrf["CSRF<br/>csrfFelt(), gyldigCsrf()<br/>hash_equals (timing), engangs (replay)"]
-            authn["Autentisering: auth.php<br/>riktigPassord() Argon2id<br/>loggInn() regenerate_id (fixation)"]
-            authz["Autorisering<br/>krev-innlogging.php: innlogget?<br/>innboks.php: admin eller support?"]
-            hmac["Reset-lenke: auth.php<br/>tilbakestillingsHmac()<br/>🔐 config.local.php"]
+            csrf["CSRF: csrf.lib.php<br/>lagFelt(), erGyldigEngangskode()<br/>hash_equals (timing), engangs (replay)"]
+            authn["Autentisering: user.lib.php, auth.lib.php<br/>erRiktigPassord() Argon2id<br/>loggInn() regenerate_id (fixation)"]
+            authz["Autorisering<br/>login-guard.inc.php: innlogget?<br/>inbox.php: admin eller kundestøtte?"]
+            hmac["Reset-lenke: reset-link.lib.php<br/>lagLenke(), erGyldigLenke()<br/>🔐 config.local.inc.php"]
         end
 
         subgraph konto["👤 Konto"]
-            registrer["registrer.php<br/>svaktPassord(), samme svar"]
+            registrer["registration.php<br/>erSvaktPassord(), samme svar"]
             login["login.php"]
-            loggut["loggut.php<br/>loggUt()"]
+            loggut["logout.php<br/>loggUt()"]
         end
 
         subgraph forside["🏠 Forside, profil og spill"]
-            index["index.php<br/>hentTickets(), antallUleste()"]
-            profil["profil.php<br/>nytt passord, fjern spill"]
-            velgspill["velgspill.php<br/>gyldigeSpillIder()"]
+            index["index.php<br/>saker, antallUleste"]
+            profil["profile.php<br/>nytt passord, fjern spill"]
+            velgspill["game-selection.php<br/>filtrerGyldigeSpillIder()"]
         end
 
         subgraph ticketBlokk["🎫 Ticket, kontakt og vilkår"]
-            tickets["tickets.php<br/>spillKanVelges(), PRG"]
-            kontakt["kontaktoss.php<br/>godkjentskjema.php (PRG)"]
-            innboks["innboks.php"]
-            vilkar["vilkar.php"]
+            tickets["tickets.php<br/>erValgbartSpill(), PRG"]
+            kontakt["contact.php<br/>confirmation.php (PRG)"]
+            innboks["inbox.php"]
+            vilkar["terms.php"]
         end
 
         subgraph glemt["🔁 Glemt passord"]
-            reset["tilbakestillpassord.php"]
-            nytt["nyttpassord.php<br/>no-referrer, hash_equals"]
+            reset["password-reset.php"]
+            nytt["new-password.php<br/>no-referrer, hash_equals"]
         end
 
-        subgraph visning["🎨 visning/: maler"]
-            maler["header, sider, footer<br/>require til slutt fra alle sider<br/>escape() (XSS)"]
+        subgraph visning["🎨 views/: maler"]
+            maler["header, sider, footer<br/>require til slutt fra alle sider<br/>sikreTekst() (XSS)"]
         end
     end
 
     subgraph database["💾 DATABASE: midlertidig lagring"]
-        dataFiler["includes/data/<br/>bruker (Argon2id), spill,<br/>tickets, innboks, vilkar-tekster"]
-        sesjon[("$_SESSION<br/>loggetinn, csrf, spill,<br/>tickets, henvendelser, passord")]
+        kilder["classes/: TestBrukerKilde, TestSakKilde<br/>følger BrukerKilde og SakKilde"]
+        dataFiler["includes/data/<br/>users (Argon2id), games,<br/>tickets, messages, terms"]
+        sesjon[("$_SESSION<br/>loggetInn, csrf, spill,<br/>saker, henvendelser, passord")]
         errorLog["📝 error.log<br/>dummy e-post"]
         fremtid["Sprint 4: MySQL<br/>DATETIME, prepared statements"]
     end
@@ -71,11 +72,13 @@ flowchart LR
     forside --> authz
     ticketBlokk --> authz
     glemt --> hmac
-    authn --> dataFiler
+    authn --> kilder
+    ticketBlokk --> kilder
+    kilder --> dataFiler
+    kilder --> sesjon
     sikkerhet --> sesjon
-    ticketBlokk --> sesjon
     hmac --> errorLog
-    dataFiler -.->|"erstattes"| fremtid
+    kilder -.->|"erstattes av PDO-klasser"| fremtid
     maler -->|"ferdig HTML"| html
     html --> gamer
 
@@ -91,6 +94,6 @@ flowchart LR
     class registrer,login,loggut,index,profil,velgspill,tickets,kontakt,innboks,vilkar,reset,nytt rot
     class oppsett,csrf,authn,authz,hmac includes
     class htaccess laas
-    class dataFiler,sesjon lager
+    class kilder,dataFiler,sesjon lager
     class maler visningStil
     class fremtid fremtidStil

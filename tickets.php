@@ -1,56 +1,71 @@
 <?php
-require_once __DIR__ . '/includes/oppsett.php';
-require __DIR__ . '/includes/krev-innlogging.php';
+/**
+ * Listen over saker og skjemaet for ny sak.
+ *
+ * Nye saker lagres i $_SESSION til databasen kommer.
+ *
+ * @since 2.0.0
+ */
 
-$sidetittel = 'Tickets | SpillKrasj';
-$aktivSide = 'tickets';
+// ---------------------------------- OPPSETT ----------------------------------
+require_once __DIR__ . '/includes/setup.inc.php';
+require __DIR__ . '/includes/login-guard.inc.php';
 
+// ----------------------------- SIDEINNSTILLINGER -----------------------------
+$sideTittel = 'Saker | SpillKrasj';
+$aktivSide = 'saker';
+
+// ------------------------------- STARTVERDIER --------------------------------
 $feil = [];
-$toast = null;
+$statusmelding = null;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && tekst($_POST, 'handling') === 'ny') {
-    $spillId = tekst($_POST, 'spill');
-    $tittel = trim(tekst($_POST, 'tittel'));
-    $beskrivelse = trim(tekst($_POST, 'beskrivelse'));
+// ----------------------------- SKJEMABEHANDLING ------------------------------
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && hentTekst($_POST, 'handling') === 'ny'
+) {
+    $spillId = hentTekst($_POST, 'spill');
+    $tittel = mb_trim(hentTekst($_POST, 'tittel'));
+    $beskrivelse = mb_trim(hentTekst($_POST, 'beskrivelse'));
 
-    if (!spillKanVelges($spillId)) {
-        $feil[] = isset($spillKatalog[$spillId])
-            ? $spillKatalog[$spillId]['tittel'] . ' er ikke utgitt ennå, så det kan ikke få tickets.'
+    if (!$spillKatalog->erValgbartSpill($spillId)) {
+        $feil[] = isset($spillKatalog->spill[$spillId])
+            ? $spillKatalog->spill[$spillId]['tittel']
+                . ' er ikke utgitt ennå, så det kan ikke få saker.'
             : 'Velg et spill fra listen.';
     }
     if ($tittel === '' || mb_strlen($tittel) > TITTEL_MAKS) {
         $feil[] = 'Tittelen må være mellom 1 og ' . TITTEL_MAKS . ' tegn.';
     }
     if ($beskrivelse === '' || mb_strlen($beskrivelse) > MELDING_MAKS) {
-        $feil[] = 'Beskrivelsen må være mellom 1 og ' . MELDING_MAKS . ' tegn.';
+        $feil[] = 'Beskrivelsen må være mellom 1 og ' . MELDING_MAKS
+            . ' tegn.';
     }
 
     if (empty($feil)) {
-        $_SESSION['tickets'][] = [
-            'id'               => max(array_column(hentTickets(), 'id')) + 1,
-            'spill'            => $spillId,
-            'tittel'           => $tittel,
-            'beskrivelse'      => $beskrivelse,
-            'status'           => 'Åpen',
-            'opprettet'        => date('Y-m-d H:i:s'),
-            'alvorlighetsgrad' => 'Middels',
-            'ulest'            => false,
-            'vedleggDMP'       => [],
-            'vedleggBILDE'     => [],
-        ];
+        $sakKilde->leggTilSak($spillId, $tittel, $beskrivelse);
         header('Location: tickets.php?ny=lagret');
         exit;
     }
 
-    $toast = toast('Ticket ikke sendt', 'Se feilmeldingen øverst på siden.', 'feil');
+    $statusmelding = lagStatusmelding(
+        'Sak ikke sendt',
+        'Se feilmeldingen øverst på siden.',
+        'feil'
+    );
 }
 
-if (tekst($_GET, 'ny') === 'lagret') {
-    $toast = toast('Ticket opprettet!', 'Saken er sendt til support.');
+if (hentTekst($_GET, 'ny') === 'lagret') {
+    $statusmelding = lagStatusmelding(
+        'Sak opprettet!',
+        'Saken er sendt til kundestøtten.'
+    );
 }
 
-$tickets = hentTickets();
+// --------------------------------- SIDEDATA ----------------------------------
+$saker = $sakKilde->saker;
 
-require __DIR__ . '/visning/header.php';
-require __DIR__ . '/visning/sider/tickets.php';
-require __DIR__ . '/visning/footer.php';
+// ---------------------------------- VISNING ----------------------------------
+require __DIR__ . '/views/header.inc.php';
+require __DIR__ . '/views/pages/tickets.inc.php';
+require __DIR__ . '/views/footer.inc.php';

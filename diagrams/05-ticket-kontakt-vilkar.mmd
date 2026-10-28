@@ -7,22 +7,22 @@ config:
 flowchart TB
     subgraph ticket["🎫 Ny ticket: tickets.php (låst)"]
         direction LR
-        modal["visning/ny-ticket-modal.php<br/>csrfFelt() (replay)"] -->|"1. POST"| tickets["tickets.php<br/>tekst(), spillKanVelges()<br/>TITTEL_MAKS, MELDING_MAKS"]
-        tickets -->|"2. Lagres"| sesjonT[("$_SESSION['tickets']")]
-        sesjonT -->|"3. Redirect ?ny=lagret (PRG)"| hentT["hentTickets()<br/>+ tickets-data.php, nyeste først"]
-        hentT -->|"4"| liste["visning/sider/tickets.php<br/>statusFarge(), escape(), toast()"]
+        modal["views/new-ticket-modal.inc.php<br/>Csrf: lagFelt() (replay)"] -->|"1. POST"| tickets["tickets.php<br/>hentTekst(), erValgbartSpill()<br/>TITTEL_MAKS, MELDING_MAKS"]
+        tickets -->|"2. Lagres"| sesjonT[("TestSakKilde: leggTilSak()<br/>$_SESSION['saker']")]
+        sesjonT -->|"3. Redirect ?ny=lagret (PRG)"| hentT["TestSakKilde: saker<br/>+ tickets.inc.php, nyeste først"]
+        hentT -->|"4"| liste["views/pages/tickets.inc.php<br/>hentMerkeKlasse(), sikreTekst(), lagStatusmelding()"]
     end
 
-    subgraph kontakt["✉️ Kontakt: kontaktoss.php (åpen)"]
+    subgraph kontakt["✉️ Kontakt: contact.php (åpen)"]
         direction LR
-        kontaktSide["kontaktoss.php<br/>gyldigEpost(), EMNE_MAKS<br/>egen e-post hvis innlogget"] -->|"1. Lagres"| sesjonH[("$_SESSION['henvendelser']")]
-        sesjonH -->|"2. Redirect (PRG)"| godkjent["godkjentskjema.php<br/>toast: Melding sendt"]
-        godkjent -.->|"3. Leses av"| innboks["innboks.php<br/>bare admin og support<br/>+ innboks-data.php"]
+        kontaktSide["contact.php<br/>erGyldigEpost(), EMNE_MAKS<br/>egen e-post hvis innlogget"] -->|"1. Lagres"| sesjonH[("$_SESSION['henvendelser']")]
+        sesjonH -->|"2. Redirect (PRG)"| godkjent["confirmation.php<br/>toast: Melding sendt"]
+        godkjent -.->|"3. Leses av"| innboks["inbox.php<br/>bare admin og kundestøtte<br/>+ messages.inc.php"]
     end
 
-    subgraph vilkar["📜 Vilkår: vilkar.php (åpen)"]
+    subgraph vilkar["📜 Vilkår: terms.php (åpen)"]
         direction LR
-        vilkarSide["vilkar.php<br/>tekst(), språk: no eller en"] --> vilkarData["includes/data/vilkar-tekster.php"]
+        vilkarSide["terms.php<br/>hentTekst(), språk: no eller en"] --> vilkarData["includes/data/terms.inc.php"]
     end
 
     ticket ~~~ kontakt ~~~ vilkar

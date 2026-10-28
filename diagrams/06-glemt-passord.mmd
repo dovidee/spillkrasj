@@ -6,25 +6,25 @@ config:
 ---
 flowchart LR
     subgraph roten["🌐 Roten (åpne sider)"]
-        reset["tilbakestillpassord.php<br/>gyldigEpost()<br/>samme toast uansett"]
-        nyttPassord["nyttpassord.php<br/>no-referrer<br/>e-post, utløpstid, hash_equals"]
-        login["login.php?passord=endret<br/>toast()"]
+        reset["password-reset.php<br/>erGyldigEpost()<br/>samme toast uansett"]
+        nyttPassord["new-password.php<br/>no-referrer<br/>erGyldigLenke(), hash_equals"]
+        login["login.php?passord=endret<br/>lagStatusmelding()"]
     end
 
     subgraph includesBlokk["⚙️ includes/"]
-        hent["auth.php:<br/>hentNyttEllerTestPassordHash()"]
-        hmac["auth.php: tilbakestillingsHmac()<br/>json_encode, sha256"]
-        config["🔐 config.local.php<br/>HEMMELIG_NOKKEL, BASE_URL"]
-        svakt["funksjoner.php: svaktPassord()<br/>PASSORD_MIN 15"]
+        hent["Bruker: passordHashverdi<br/>fra TestBrukerKilde"]
+        hmac["Tilbakestillingslenke: lagLenke()<br/>lagHmac(), json_encode, sha256"]
+        config["🔐 config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
+        svakt["functions.inc.php: erSvaktPassord()<br/>PASSORD_MIN 15"]
     end
 
     errorLog["📝 error.log<br/>signert lenke"]
-    sesjon[("$_SESSION['passord']<br/>Argon2id")]
+    sesjon[("byttPassord(), lagreBruker()<br/>$_SESSION['passord'], Argon2id")]
 
     reset -->|"1. Riktig e-post"| hmac
     hent -.-> hmac
     config -.-> hmac
-    hmac -->|"2. Lenke med BASE_URL"| errorLog
+    hmac -->|"2. Lenke med NETTSTED_URL"| errorLog
     errorLog -->|"3. Åpnes"| nyttPassord
     nyttPassord -->|"4. Nytt passord"| svakt
     svakt -->|"5. Lagres"| sesjon

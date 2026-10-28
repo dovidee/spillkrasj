@@ -5,29 +5,29 @@ config:
     rankSpacing: 40
 ---
 flowchart TB
-    subgraph registrering["📝 Registrering: registrer.php"]
+    subgraph registrering["📝 Registrering: registration.php"]
         direction LR
-        registrer["registrer.php<br/>tekst(), gyldigEpost()"] -->|"1"| svakt["funksjoner.php: svaktPassord()<br/>PASSORD_MIN 15 (NIST)"]
-        svakt -->|"2"| iBruk["auth.php: epostErIBruk()<br/>strtolower()"]
+        registrer["registration.php<br/>hentTekst(), erGyldigEpost()"] -->|"1"| svakt["functions.inc.php: erSvaktPassord()<br/>PASSORD_MIN 15 (NIST)"]
+        svakt -->|"2"| iBruk["TestBrukerKilde: erEpostIBruk()<br/>harEpost(), strtolower()"]
         iBruk -->|"3. Samme svar (enumeration)"| errorLog["📝 error.log<br/>dummy e-post"]
     end
 
     subgraph innlogging["🔑 Innlogging: login.php"]
         direction LR
-        krev["krev-innlogging.php<br/>ikke innlogget"] -->|"1"| login["login.php"]
-        login -->|"2. POST"| csrf["oppsett.php: gyldigCsrf()<br/>hash_equals (timing)<br/>nytt token (replay)"]
-        csrf -->|"3"| riktig["auth.php: riktigPassord()<br/>Argon2id, alltid (timing)"]
-        riktig -->|"4"| hent["hentNyttEllerTestPassordHash()<br/>$_SESSION, ellers bruker-data.php"]
-        hent -->|"5. Riktig"| loggInn["auth.php: loggInn()<br/>regenerate_id (fixation)"]
+        krev["login-guard.inc.php<br/>ikke innlogget"] -->|"1"| login["login.php"]
+        login -->|"2. POST"| csrf["setup.inc.php: erGyldigEngangskode()<br/>hash_equals (timing)<br/>ny engangskode (replay)"]
+        csrf -->|"3"| riktig["Bruker: erRiktigPassord()<br/>Argon2id, alltid (timing)"]
+        riktig -->|"4"| hent["TestBrukerKilde: passordHashverdi<br/>$_SESSION, ellers users.inc.php"]
+        hent -->|"5. Riktig"| loggInn["Innlogging: loggInn()<br/>regenerate_id (fixation)"]
         loggInn -->|"6"| index["index.php"]
     end
 
-    subgraph utlogging["🚪 Utlogging: loggut.php"]
+    subgraph utlogging["🚪 Utlogging: logout.php"]
         direction LR
-        loggutModal["visning/loggut-modal.php<br/>Er du sikker?, csrfFelt()"] -->|"1. POST"| loggut["loggut.php<br/>GET går til index.php"]
-        loggut -->|"2"| csrfUt["oppsett.php: gyldigCsrf()<br/>logout CSRF"]
-        csrfUt -->|"3"| loggUtFn["auth.php: loggUt()<br/>tømmer, beholder nytt passord"]
-        loggUtFn -->|"4"| loginUt["login.php?loggetut=1<br/>toast()"]
+        loggutModal["views/logout-modal.inc.php<br/>Er du sikker?, Csrf: lagFelt()"] -->|"1. POST"| loggut["logout.php<br/>GET går til index.php"]
+        loggut -->|"2"| csrfUt["setup.inc.php: erGyldigEngangskode()<br/>logout CSRF"]
+        csrfUt -->|"3"| loggUtFn["Innlogging: loggUt()<br/>tømmer, beholder nytt passord"]
+        loggUtFn -->|"4"| loginUt["login.php?loggetut=1<br/>lagStatusmelding()"]
     end
 
     registrering ~~~ innlogging ~~~ utlogging
