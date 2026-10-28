@@ -2,7 +2,7 @@
 /**
  * Innboksen med meldinger, og henvendelser for admin og kundestøtte.
  *
- * @since 2.0.0
+ * @since 1.0.0
  */
 
 // ---------------------------------- OPPSETT ----------------------------------

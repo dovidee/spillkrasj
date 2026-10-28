@@ -13,7 +13,7 @@
  * 3. Sidedata (opprettet dato, slår sammen spillnavn)
  * 4. Visning (sandwich: topp, innhold, bunn)
  *
- * @since 2.0.0
+ * @since 1.0.0
  */
 
 // ---------------------------------- OPPSETT ----------------------------------

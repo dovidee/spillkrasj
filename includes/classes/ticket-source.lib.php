@@ -6,7 +6,7 @@
  * saker å gjøre, ikke må lage brukermetoder (prinsippet om å dele opp
  * grensesnitt).
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @see TestSakKilde
  * @link https://www.php.net/manual/en/language.oop5.interfaces.php
  */

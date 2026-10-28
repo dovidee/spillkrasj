@@ -4,7 +4,7 @@
  *
  * Erstattes av en PDO-klasse som også følger SakKilde i sprint 4.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @see TestBrukerKilde
  */
 class TestSakKilde implements SakKilde {

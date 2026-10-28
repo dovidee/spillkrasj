@@ -11,7 +11,7 @@
  * $adresse = $lenke->lagLenke($epost, $bruker->passordHashverdi);
  * ```
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @link https://www.php.net/manual/en/function.hash-hmac.php
  */
 class Tilbakestillingslenke {

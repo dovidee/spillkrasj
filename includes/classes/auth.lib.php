@@ -2,7 +2,7 @@
 /**
  * Innlogging og utlogging i sesjonen.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @link https://www.php.net/manual/en/language.references.pass.php
  */
 class Innlogging {

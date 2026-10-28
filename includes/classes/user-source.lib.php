@@ -6,7 +6,7 @@
  * TestBrukerKilde byttes med en PDO-klasse i sprint 4 uten å endre sidene,
  * så lenge den nye klassen gjør det samme (Liskovs substitusjonsprinsipp).
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @see TestBrukerKilde
  * @link https://www.php.net/manual/en/language.oop5.interfaces.php
  */

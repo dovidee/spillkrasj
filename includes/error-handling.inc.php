@@ -9,7 +9,7 @@
  *
  * Begrensning: set_error_handler() fanger ikke fatale feil og syntaksfeil.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @link https://www.php.net/manual/en/function.set-error-handler.php
  * @link https://www.php.net/manual/en/function.set-exception-handler.php
  * @link https://www.php.net/manual/en/class.errorexception.php

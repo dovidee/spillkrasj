@@ -16,7 +16,7 @@
  * Begrensning: bare passord og spill lagres. Siden det bare finnes en
  * testbruker, gjelder endringene i $_SESSION alle brukerne.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @link https://www.php.net/manual/en/language.references.pass.php
  */
 class TestBrukerKilde implements BrukerKilde {

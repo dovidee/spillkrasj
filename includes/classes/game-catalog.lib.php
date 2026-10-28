@@ -2,7 +2,7 @@
 /**
  * Alle spill som støttes, og sjekker av hvilke som kan velges.
  *
- * @since 2.0.0
+ * @since 3.0.0
  */
 class Spillkatalog {
     /**

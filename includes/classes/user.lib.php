@@ -16,7 +16,7 @@
  * endre den. Visningsrolle, medlemSiden og initialer er get-hooks, som
  * regnes ut hver gang de leses.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @link https://www.php.net/manual/en/language.oop5.property-hooks.php
  * @link https://www.php.net/manual/en/language.oop5.visibility.php
  */

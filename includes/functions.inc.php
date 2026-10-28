@@ -5,7 +5,7 @@
  * Validering, sikkerhet (XSS) og hjelp til visningen. Dette er funksjoner
  * uten egne data. Det som har data, ligger i classes/.
  *
- * @since 2.0.0
+ * @since 1.0.0
  */
 
 // -------------------------------- VALIDERING ---------------------------------
@@ -85,7 +85,7 @@ function erSvaktPassord(
  * RFC 5321 tillater at delen før @ skiller på store og små bokstaver, men de
  * fleste e-posttjenester gjør det ikke.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @return bool true hvis adressene er like uten store og små bokstaver,
  *     ellers false.
  */
@@ -101,7 +101,7 @@ function erSammeEpost(string $forsteEpost, string $andreEpost): bool {
  * Vi oppfyller ikke kravet om maksimum 100 forsøk per bruker, det trenger
  * database først.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @see erSvaktPassord()
  * @link https://pages.nist.gov/800-63-4/sp800-63b.html
  * @param string $epost E-posten passordet ikke får inneholde.
@@ -139,7 +139,7 @@ function finnPassordFeil(
  * nettleseren viser dem som tekst i stedet for å kjøre dem som kode.
  * Tall, som ID-en til en sak, gjøres automatisk om til tekst.
  *
- * @since 2.0.0
+ * @since 1.0.0
  * @link https://www.php.net/manual/en/function.htmlentities.php
  * @return string Teksten med < > " ' & gjort om til HTML-entiteter.
  */
@@ -166,7 +166,7 @@ function markerGjeldendeSide(bool $aktiv): string {
  *
  * strtotime() gir Unix-tidsstempel, date() viser det som 23.09.2026.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @link https://www.php.net/manual/en/function.date.php
  * @param string $dato For eksempel 2026-09-23.
  * @return string Datoen som dd.mm.åååå.
@@ -196,7 +196,7 @@ function lagStatusmelding(
  *
  * Status og grad har ulike verdier, så de kan dele en tabell.
  *
- * @since 2.0.0
+ * @since 3.0.0
  * @param string $verdi Status eller alvorlighetsgrad fra en sak.
  * @return string Fargeklassen til verdien, eller merke-noytral hvis verdien
  *     er ukjent.

@@ -5,7 +5,7 @@
  * Skjemaet sender handling, som bestemmer hva som endres: profil, passord,
  * fjernspill eller varsler.
  *
- * @since 2.0.0
+ * @since 1.0.0
  */
 
 // ---------------------------------- OPPSETT ----------------------------------

@@ -2,7 +2,7 @@
 /**
  * Toppen av hver side: HTML-hodet, meny og eventuelt toppbilde.
  *
- * @since 2.0.0
+ * @since 1.0.0
  * @var string $sideTittel Valgfri. Standard er SpillKrasj.
  * @var string $aktivSide Valgfri. Merker lenken i menyen.
  * @var Innlogging $innlogging

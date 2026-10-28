@@ -2,7 +2,7 @@
 /**
  * Testmeldinger i innboksen til databasen kommer.
  *
- * @since 2.0.0
+ * @since 1.0.0
  * @return array<int, array{fra: string, emne: string, melding: string}>
  */
 return [
