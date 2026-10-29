@@ -1,12 +1,5 @@
 <?php
-/**
- * Registreringsskjemaet.
- *
- * Kontoen lagres ikke før databasen kommer. Svaret er det samme uansett om
- * e-posten finnes, og selve meldingen skrives til error.log.
- *
- * @since 2.0.0
- */
+// Samme svar uansett om e-posten finnes. Kontoen lagres når databasen kommer.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -41,12 +34,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // bruker eksisterer. Ved å enumerere mulige brukere, kan de øke sjansen
     // av suksess i forsøk på å gjette passord.
     if (empty($feil)) {
+        if ($bruker->harEpost($epost)) {
+            $epostTekst = 'Du har allerede en konto. Logg inn eller '
+                . 'tilbakestill passordet.';
+        } else {
+            $epostTekst = 'Bekreft kontoen din. Kontoen lagres når '
+                . 'databasen kommer.';
+        }
         // Sendes til C:\xampp\apache\logs\error.log.
-        error_log('[TEST-E-POST] Til: ' . $epost . ' | '
-            . ($brukerKilde->erEpostIBruk($epost)
-                ? 'Du har allerede en konto. Logg inn eller tilbakestill '
-                    . 'passordet.'
-                : 'Bekreft kontoen din. Kontoen lagres når databasen kommer.'));
+        error_log('[TEST-E-POST] Til: ' . $epost . ' | ' . $epostTekst);
         // Å sende lik melding hver registrering gir angriperen lite
         // informasjon.
         $statusmelding = lagStatusmelding(

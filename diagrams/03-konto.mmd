@@ -5,39 +5,50 @@ config:
     rankSpacing: 40
 ---
 flowchart TB
-    subgraph registrering["📝 Registrering: registration.php"]
+    subgraph sesjonBlokk["Sesjon: setup.inc.php på hver side"]
         direction LR
-        registrer["registration.php<br/>hentTekst(), erGyldigEpost()"] -->|"1"| svakt["functions.inc.php: erSvaktPassord()<br/>PASSORD_MIN 15 (NIST)"]
-        svakt -->|"2"| iBruk["TestBrukerKilde: erEpostIBruk()<br/>harEpost(), strtolower()"]
-        iBruk -->|"3. Samme svar (enumeration)"| errorLog["📝 error.log<br/>dummy e-post"]
+        start["session_start()<br/>HttpOnly: JavaScript kan ikke lese cookien"] --> sjekk{"POST: hash_equals()<br/>mot $_SESSION['csrf']?"}
+        sjekk -->|"Nei"| nekt["403"]
+        sjekk -->|"Ja, eller GET"| nyKode["Ny engangskode<br/>random_bytes(32), mot replay"]
+        nyKode --> flagg["$loggetInn =<br/>isset($_SESSION['loggetInn'])"]
     end
 
-    subgraph innlogging["🔑 Innlogging: login.php"]
+    subgraph innloggingBlokk["Innlogging: login.php"]
         direction LR
-        krev["login-guard.inc.php<br/>ikke innlogget"] -->|"1"| login["login.php"]
-        login -->|"2. POST"| csrf["setup.inc.php: erGyldigEngangskode()<br/>hash_equals (timing)<br/>ny engangskode (replay)"]
-        csrf -->|"3"| riktig["Bruker: erRiktigPassord()<br/>Argon2id, alltid (timing)"]
-        riktig -->|"4"| hent["TestBrukerKilde: passordHashverdi<br/>$_SESSION, ellers users.inc.php"]
-        hent -->|"5. Riktig"| loggInn["Innlogging: loggInn()<br/>regenerate_id (fixation)"]
-        loggInn -->|"6"| index["index.php"]
+        loginSkjema["POST e-post og passord"] --> sjekkBegge["harEpost() og erRiktigPassord()<br/>begge kjøres alltid (timing)"]
+        sjekkBegge -->|"Feil"| feilmelding["Feil e-post eller passord"]
+        sjekkBegge -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
+        regenerer --> settFlagg["$_SESSION['loggetInn'] = true"] --> forside["index.php"]
     end
 
-    subgraph utlogging["🚪 Utlogging: logout.php"]
+    subgraph vaktBlokk["Låste sider: login-guard.inc.php"]
         direction LR
-        loggutModal["views/logout-modal.inc.php<br/>Er du sikker?, Csrf: lagFelt()"] -->|"1. POST"| loggut["logout.php<br/>GET går til index.php"]
-        loggut -->|"2"| csrfUt["setup.inc.php: erGyldigEngangskode()<br/>logout CSRF"]
-        csrfUt -->|"3"| loggUtFn["Innlogging: loggUt()<br/>tømmer, beholder nytt passord"]
-        loggUtFn -->|"4"| loginUt["login.php?loggetut=1<br/>lagStatusmelding()"]
+        vakt{"$loggetInn?"} -->|"Nei"| tilLogin["login.php"]
+        vakt -->|"Ja"| laastSide["Siden vises"]
     end
 
-    registrering ~~~ innlogging ~~~ utlogging
+    subgraph utloggingBlokk["Utlogging: logout.php, bare POST"]
+        direction LR
+        tomming["$_SESSION tømmes<br/>bare passord beholdes"] --> regenererUt["session_regenerate_id(true)"] --> loggetUt["login.php?loggetut=1"]
+    end
 
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    subgraph glemtBlokk["Glemt passord"]
+        direction LR
+        reset["password-reset.php<br/>samme svar uansett"] -->|"Bruker: lagLenke()"| errorLog["error.log<br/>HMAC-lenke, 60 sek"]
+        errorLog --> nyttPassord["new-password.php<br/>Bruker: erGyldigLenke()"]
+        nyttPassord -->|"byttPassord() Argon2id, lagre()"| endret["login.php?passord=endret"]
+    end
+
+    sesjonBlokk ~~~ innloggingBlokk ~~~ vaktBlokk ~~~ utloggingBlokk ~~~ glemtBlokk
+
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
+    classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class registrer,login,index,loggut,loginUt rot
-    class svakt,iBruk,krev,csrf,riktig,hent,loggInn,csrfUt,loggUtFn includes
+    class start,sjekk,nyKode,flagg,vakt includes
+    class loginSkjema,sjekkBegge,feilmelding,regenerer,forside,tilLogin,laastSide,loggetUt,reset,nyttPassord,endret rot
+    class settFlagg,tomming,regenererUt lager
     class errorLog ute
-    class loggutModal visningStil
+    class nekt laas

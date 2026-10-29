@@ -25,16 +25,6 @@
     }
   }
 
-  document.querySelectorAll('[data-toast-tekst]').forEach(function (el) {
-    el.addEventListener('click', function () {
-      visToast(el.dataset.toastTittel || 'Varsel', el.dataset.toastTekst, el.dataset.toastType || 'feil');
-    });
-  });
-
-  document.querySelectorAll('[data-send-ved-endring]').forEach(function (felt) {
-    felt.addEventListener('change', function () { felt.form.submit(); });
-  });
-
   const menyKnapp = document.querySelector('[data-meny-knapp]');
   const meny = document.getElementById('mobilmeny');
   if (menyKnapp && meny) {
@@ -74,13 +64,6 @@
     const modal = apneModal('ny-ticket-modal');
     if (!modal || !spillId) return;
     const valg = modal.querySelector('select[name="spill"] option[value="' + CSS.escape(spillId) + '"]');
-    if (!valg) return;
-    if (valg.disabled) {
-      visToast('Ikke utgitt ennå', valg.dataset.grunn || 'Dette spillet kan ikke velges ennå.', 'feil');
-    } else {
-      valg.selected = true;
-    }
+    if (valg) valg.selected = true;
   };
-
-  window.visToast = visToast;
 })();

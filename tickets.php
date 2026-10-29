@@ -1,11 +1,5 @@
 <?php
-/**
- * Listen over saker og skjemaet for ny sak.
- *
- * Nye saker lagres i $_SESSION til databasen kommer.
- *
- * @since 1.0.0
- */
+// Nye saker lagres i $_SESSION til databasen kommer.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -29,10 +23,7 @@ if (
     $beskrivelse = mb_trim(hentTekst($_POST, 'beskrivelse'));
 
     if (!$spillKatalog->erValgbartSpill($spillId)) {
-        $feil[] = isset($spillKatalog->spill[$spillId])
-            ? $spillKatalog->spill[$spillId]['tittel']
-                . ' er ikke utgitt ennå, så det kan ikke få saker.'
-            : 'Velg et spill fra listen.';
+        $feil[] = 'Velg et spill fra listen.';
     }
     if ($tittel === '' || mb_strlen($tittel) > TITTEL_MAKS) {
         $feil[] = 'Tittelen må være mellom 1 og ' . TITTEL_MAKS . ' tegn.';
@@ -44,7 +35,7 @@ if (
 
     if (empty($feil)) {
         $sakKilde->leggTilSak($spillId, $tittel, $beskrivelse);
-        header('Location: tickets.php?ny=lagret');
+        header('Location: tickets.php?spill=' . urlencode($spillId) . '&ny=lagret');
         exit;
     }
 
@@ -63,7 +54,18 @@ if (hentTekst($_GET, 'ny') === 'lagret') {
 }
 
 // --------------------------------- SIDEDATA ----------------------------------
-$saker = $sakKilde->saker;
+$valgtSpillId = hentTekst($_GET, 'spill');
+if ($spillKatalog->erValgbartSpill($valgtSpillId)) {
+    $valgtSpill = $spillKatalog->spill[$valgtSpillId];
+} else {
+    $valgtSpill = null;
+}
+$saker = [];
+foreach ($sakKilde->hentSaker() as $sak) {
+    if ($sak['spill'] === $valgtSpillId) {
+        $saker[] = $sak;
+    }
+}
 
 // ---------------------------------- VISNING ----------------------------------
 require __DIR__ . '/views/header.inc.php';

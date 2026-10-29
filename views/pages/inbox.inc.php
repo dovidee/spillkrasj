@@ -1,13 +1,3 @@
-<?php
-/**
- * HTML-en til inbox.php.
- *
- * @since 2.0.0
- * @var bool $seHenvendelser
- * @var array[] $henvendelser Nyeste først.
- * @var array[] $innboks
- */
-?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
     <h1 class="text-2xl font-black text-white">Innboks</h1>
@@ -24,7 +14,7 @@
       <?php if (empty($henvendelser)): ?>
         <div class="kort p-8 text-center space-y-4">
           <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-400/10 text-2xl text-yellow-400">
-            <i class="fa-solid fa-inbox" aria-hidden="true"></i>
+            <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#inbox"></use></svg>
           </div>
           <h3 class="text-lg font-bold text-white">Ingen henvendelser ennå</h3>
           <p class="text-sm dempet max-w-md mx-auto">Når noen sender inn skjemaet på Kontakt oss, finner du meldingen her.</p>
@@ -52,7 +42,7 @@
     <?php if (empty($innboks)): ?>
       <div class="kort p-8 text-center space-y-4">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-400/10 text-2xl text-yellow-400">
-          <i class="fa-solid fa-inbox" aria-hidden="true"></i>
+          <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#inbox"></use></svg>
         </div>
         <h3 class="text-lg font-bold text-white">Ingen nye meldinger</h3>
         <p class="text-sm dempet max-w-md mx-auto">Når kundestøtten svarer på dine krasj-rapporter eller oppdaterer saker, vil du finne samtalene her.</p>
@@ -61,8 +51,21 @@
       <ul class="space-y-4">
         <?php foreach ($innboks as $melding): ?>
           <li class="kort p-6 min-w-0">
-            <h3 class="font-bold text-white lang-tekst"><?= sikreTekst($melding['emne']) ?></h3>
-            <p class="mt-1 text-xs dempet">Fra: <?= sikreTekst($melding['fra']) ?></p>
+            <div class="flex items-start justify-between gap-4">
+              <h3 class="font-bold text-white lang-tekst"><?= sikreTekst($melding['emne']) ?></h3>
+              <form method="post" action="inbox.php" class="shrink-0">
+                <?= lagCsrfFelt() ?>
+                <input type="hidden" name="handling" value="skjul">
+                <input type="hidden" name="melding" value="<?= sikreTekst($melding['id']) ?>">
+                <button type="submit" class="tekstknapp text-xs" aria-label="Skjul meldingen <?= sikreTekst($melding['emne']) ?>">
+                  <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#xmark"></use></svg> Skjul
+                </button>
+              </form>
+            </div>
+            <p class="mt-1 text-xs dempet">
+              Fra: <?= sikreTekst($melding['fra']) ?>,
+              <time datetime="<?= sikreTekst($melding['opprettet']) ?>"><?= sikreTekst(formaterDato($melding['opprettet'])) ?></time>
+            </p>
             <p class="mt-3 text-sm text-gray-300 lang-tekst rullefelt"><?= sikreTekst($melding['melding']) ?></p>
           </li>
         <?php endforeach; ?>

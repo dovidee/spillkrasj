@@ -1,10 +1,4 @@
 <?php
-/**
- * Innloggingssiden.
- *
- * @since 2.0.0
- */
-
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
 
@@ -50,7 +44,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $epostStemmer = $bruker->harEpost($epost);
         $passordStemmer = $bruker->erRiktigPassord($passord);
         if ($epostStemmer && $passordStemmer) {
-            $innlogging->loggInn();
+            // Ny sesjons-ID mot sesjonsfiksering, så en plantet ID blir
+            // verdiløs.
+            session_regenerate_id(true);
+            $_SESSION['loggetInn'] = true;
             header('Location: index.php');
             exit;
         }

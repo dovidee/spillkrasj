@@ -2,58 +2,47 @@
 config:
   flowchart:
     nodeSpacing: 25
-    rankSpacing: 40
+    rankSpacing: 50
 ---
 flowchart LR
-    gamer(["👤 Gamer"])
-
-    subgraph roten["🌐 Apache: roten /*.php"]
-        apneSider["Åpne sider<br/>login, registration, logout, contact,<br/>confirmation, password-reset,<br/>new-password, terms"]
-        laasteSider["Låste sider<br/>index, tickets, inbox,<br/>profile, game-selection"]
+    subgraph data["Testdata, sesjon og nøkkel"]
+        brukerData["data/users.inc.php"]
+        sakData["data/tickets.inc.php"]
+        spillData["data/games.inc.php"]
+        sesjon[("$_SESSION<br/>passord, spill, saker")]
+        config["config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
     end
 
-    subgraph includesBlokk["⚙️ includes/ 🔒 .htaccess"]
-        oppsett["setup.inc.php<br/>session_start (HttpOnly), CSRF"]
-        config["🔐 config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
-        feil["error-handling.inc.php<br/>ErrorException, generell feilside"]
-        funksjoner["functions.inc.php<br/>sikreTekst(), validering, visning"]
-        klasser["classes/*.lib.php<br/>Bruker, Innlogging, Csrf, Spillkatalog,<br/>Tilbakestillingslenke, BrukerKilde, SakKilde"]
-        krev["login-guard.inc.php"]
+    setup["setup.inc.php<br/>new Bruker(...)<br/>new SakKilde(...)<br/>new Spillkatalog(...)"]
+
+    subgraph klasser["includes/classes/: de tre klassene"]
+        bruker["Bruker: user.lib.php<br/>brukernavn, epost, omMeg, rolle,<br/>opprettet, spillIder,<br/>private passordHashverdi<br/>harEpost(), erRiktigPassord(),<br/>byttPassord(), lagre(),<br/>lagLenke(), erGyldigLenke(),<br/>private lagHmac()"]
+        sakKilde["SakKilde: ticket-source.lib.php<br/>private testSaker<br/>hentSaker(), tellUleste(),<br/>leggTilSak()"]
+        spillkatalog["Spillkatalog: game-catalog.lib.php<br/>spill<br/>erValgbartSpill(), hentSpill()"]
     end
 
-    subgraph lagring["💾 Lagring"]
-        dataFiler["includes/data/<br/>users, games, tickets,<br/>messages, terms"]
-        sesjon[("$_SESSION")]
-    end
+    sider["Sidene i roten<br/>bruker objektene direkte"]
 
-    subgraph visningBlokk["🎨 views/ 🔒 .htaccess"]
-        header["header.inc.php<br/>markerGjeldendeSide(), logo, hero"]
-        sider["pages/*.inc.php<br/>error-messages, form-logo"]
-        footer["footer.inc.php<br/>toast.inc.php, new-ticket-modal.inc.php"]
-    end
+    brukerData --> setup
+    sakData --> setup
+    spillData --> setup
+    sesjon -->|"passord, spill"| setup
+    setup --> bruker
+    setup --> sakKilde
+    setup --> spillkatalog
+    bruker -->|"lagre()"| sesjon
+    sakKilde -->|"leggTilSak()"| sesjon
+    config -.->|"lagHmac(), lagLenke()"| bruker
+    bruker --> sider
+    sakKilde --> sider
+    spillkatalog --> sider
 
-    gamer -->|"forespørsel"| roten
-    roten -->|"require_once"| oppsett
-    oppsett --> feil
-    oppsett --> config
-    oppsett --> funksjoner
-    oppsett --> klasser
-    klasser --> lagring
-    laasteSider -->|"require"| krev
-    roten -->|"require til slutt"| header
-    header --> sider --> footer
-    footer -->|"sikreTekst() (XSS)"| gamer
-
-    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
-    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
     classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
+    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class gamer ute
-    class apneSider,laasteSider rot
-    class oppsett,feil,funksjoner,klasser,krev includes
+    class brukerData,sakData,spillData,sesjon lager
+    class setup,bruker,sakKilde,spillkatalog includes
+    class sider rot
     class config hemmeligStil
-    class dataFiler,sesjon lager
-    class header,sider,footer visningStil

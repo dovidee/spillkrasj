@@ -1,34 +1,44 @@
 <?php
-/**
- * Det sidene trenger fra der sakene lagres.
- *
- * Eget grensesnitt, adskilt fra BrukerKilde, så en klasse som bare har med
- * saker å gjøre, ikke må lage brukermetoder (prinsippet om å dele opp
- * grensesnitt).
- *
- * @since 3.0.0
- * @see TestSakKilde
- * @link https://www.php.net/manual/en/language.oop5.interfaces.php
- */
-interface SakKilde {
-    /**
-     * Alle saker, nyeste først.
-     *
-     * @var array[]
-     */
-    public array $saker { get; }
+// Erstattes av en PDO-klasse i sprint 4.
+class SakKilde {
+    public function __construct(private array $testSaker) {}
 
-    /**
-     * Antall saker der ulest er true, 0 hvis ingen.
-     */
-    public int $antallUleste { get; }
+    // Nye saker legges bakerst i $_SESSION, så de snus. Testdataene kommer
+    // alltid etter.
+    public function hentSaker(): array {
+        return array_merge(
+            array_reverse($_SESSION['saker'] ?? []),
+            $this->testSaker
+        );
+    }
 
-    /**
-     * Lagrer en ny åpen sak med neste ledige ID.
-     */
+    public function tellUleste(): int {
+        $antallUleste = 0;
+        foreach ($this->hentSaker() as $sak) {
+            if ($sak['ulest']) {
+                $antallUleste++;
+            }
+        }
+        return $antallUleste;
+    }
+
+    // Lagres som åpen sak, med neste ledige ID.
     public function leggTilSak(
         string $spillId,
         string $tittel,
         string $beskrivelse
-    ): void;
+    ): void {
+        $_SESSION['saker'][] = [
+            'id'               => max(array_column($this->hentSaker(), 'id')) + 1,
+            'spill'            => $spillId,
+            'tittel'           => $tittel,
+            'beskrivelse'      => $beskrivelse,
+            'status'           => 'Åpen',
+            'opprettet'        => date('Y-m-d H:i:s'),
+            'alvorlighetsgrad' => 'Middels',
+            'ulest'            => false,
+            'vedleggDMP'       => [],
+            'vedleggBILDE'     => [],
+        ];
+    }
 }

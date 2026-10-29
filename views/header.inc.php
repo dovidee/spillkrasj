@@ -1,29 +1,22 @@
 <?php
-/**
- * Toppen av hver side: HTML-hodet, meny og eventuelt toppbilde.
- *
- * @since 1.0.0
- * @var string $sideTittel Valgfri. Standard er SpillKrasj.
- * @var string $aktivSide Valgfri. Merker lenken i menyen.
- * @var Innlogging $innlogging
- * @var int $antallSaker
- * @var bool $visToppbilde Valgfri. Viser 3D-toppbildet.
- */
+// $sideTittel, $aktivSide og $visToppbilde er valgfrie.
 
-$aktivSide ??= '';
+if (!isset($aktivSide)) {
+    $aktivSide = '';
+}
 
 // Samme lenker brukes i menyen for store skjermer og i mobilmenyen. Nøkkelen
 // sammenlignes med $aktivSide.
 $hovedLenker = [
-    'hovedside' => ['index.php', 'Hovedside'],
-    'saker'     => ['tickets.php', 'Saker'],
-    'innboks'   => ['inbox.php', 'Innboks'],
-    'profil'    => ['profile.php', 'Profil'],
+    'hovedside' => ['adresse' => 'index.php', 'tekst' => 'Hovedside'],
+    'saker'     => ['adresse' => 'tickets.php', 'tekst' => 'Saker'],
+    'innboks'   => ['adresse' => 'inbox.php', 'tekst' => 'Innboks'],
+    'profil'    => ['adresse' => 'profile.php', 'tekst' => 'Profil'],
 ];
 $infoLenker = [
-    'vilkar'     => ['terms.php', 'Vilkår'],
-    'personvern' => ['terms.php?vis=personvern#personvern', 'Personvern'],
-    'kontakt'    => ['contact.php', 'Kontakt oss'],
+    'vilkar'     => ['adresse' => 'terms.php', 'tekst' => 'Vilkår'],
+    'personvern' => ['adresse' => 'terms.php#personvern', 'tekst' => 'Personvern'],
+    'kontakt'    => ['adresse' => 'contact.php', 'tekst' => 'Kontakt oss'],
 ];
 ?>
 <!DOCTYPE html>
@@ -37,9 +30,6 @@ $infoLenker = [
     <link rel="icon" href="frontend/favicon-32.png" type="image/png">
     <link rel="apple-touch-icon" href="frontend/apple-touch-icon.png">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="frontend/css/app.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -51,11 +41,11 @@ $infoLenker = [
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
     <?php require __DIR__ . '/../frontend/navbar-logo.html'; ?>
 
-    <?php if ($innlogging->loggetInn): ?>
+    <?php if ($loggetInn): ?>
       <nav class="hidden lg:flex items-center gap-6 text-sm font-medium" aria-label="Hovedmeny">
-        <?php foreach ($hovedLenker as $menySide => [$menyAdresse, $menyTekst]): ?>
-          <a href="<?= sikreTekst($menyAdresse) ?>" class="nav-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>>
-            <?= sikreTekst($menyTekst) ?><?php if ($menySide === 'saker'): ?> <span class="teller"><?= $antallSaker ?></span><?php endif; ?>
+        <?php foreach ($hovedLenker as $menySide => $lenke): ?>
+          <a href="<?= sikreTekst($lenke['adresse']) ?>" class="nav-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>>
+            <?= sikreTekst($lenke['tekst']) ?><?php if ($menySide === 'saker'): ?> <span class="teller"><?= $antallSaker ?></span><?php endif; ?>
           </a>
         <?php endforeach; ?>
       </nav>
@@ -63,36 +53,36 @@ $infoLenker = [
 
     <div class="flex items-center gap-4">
       <nav class="hidden md:flex items-center gap-4 text-sm" aria-label="Informasjon">
-        <?php foreach ($infoLenker as $menySide => [$menyAdresse, $menyTekst]): ?>
-          <a href="<?= sikreTekst($menyAdresse) ?>" class="info-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($menyTekst) ?></a>
+        <?php foreach ($infoLenker as $menySide => $lenke): ?>
+          <a href="<?= sikreTekst($lenke['adresse']) ?>" class="info-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($lenke['tekst']) ?></a>
         <?php endforeach; ?>
       </nav>
 
-      <?php if ($innlogging->loggetInn): ?>
+      <?php if ($loggetInn): ?>
         <button type="button" class="knapp-hoved knapp-liten" data-apne-modal="loggut-modal">
-          <i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Logg ut</span>
+          <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#user-shield"></use></svg><span>Logg ut</span>
         </button>
       <?php else: ?>
         <a href="login.php" class="knapp-hoved knapp-liten">
-          <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Logg inn</span>
+          <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#right-to-bracket"></use></svg><span>Logg inn</span>
         </a>
       <?php endif; ?>
 
       <button type="button" class="lg:hidden text-xl p-2 dempet hover:text-white" data-meny-knapp
               aria-controls="mobilmeny" aria-expanded="false" aria-label="Meny">
-        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#bars"></use></svg>
       </button>
     </div>
   </div>
 
   <nav id="mobilmeny" hidden class="lg:hidden panel border-t px-4 pt-2 pb-4 space-y-1 text-sm font-medium" aria-label="Meny">
-    <?php if ($innlogging->loggetInn): ?>
-      <?php foreach ($hovedLenker as $menySide => [$menyAdresse, $menyTekst]): ?>
-        <a href="<?= sikreTekst($menyAdresse) ?>" class="mobil-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($menyTekst) ?><?php if ($menySide === 'saker'): ?> (<?= $antallSaker ?>)<?php endif; ?></a>
+    <?php if ($loggetInn): ?>
+      <?php foreach ($hovedLenker as $menySide => $lenke): ?>
+        <a href="<?= sikreTekst($lenke['adresse']) ?>" class="mobil-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($lenke['tekst']) ?><?php if ($menySide === 'saker'): ?> (<?= $antallSaker ?>)<?php endif; ?></a>
       <?php endforeach; ?>
     <?php endif; ?>
-    <?php foreach ($infoLenker as $menySide => [$menyAdresse, $menyTekst]): ?>
-      <a href="<?= sikreTekst($menyAdresse) ?>" class="mobil-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($menyTekst) ?></a>
+    <?php foreach ($infoLenker as $menySide => $lenke): ?>
+      <a href="<?= sikreTekst($lenke['adresse']) ?>" class="mobil-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($lenke['tekst']) ?></a>
     <?php endforeach; ?>
   </nav>
 </header>

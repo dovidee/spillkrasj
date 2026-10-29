@@ -1,10 +1,5 @@
 <?php
-/**
- * Logger ut brukeren. Godtar bare POST, med CSRF-engangskode fra
- * setup.inc.php.
- *
- * @since 2.0.0
- */
+// Bare POST, så en lenke på en annen side ikke kan logge deg ut.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -15,6 +10,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$innlogging->loggUt();
+// Beholder nytt passord, som ellers ville forsvunnet fra $_SESSION.
+$passord = $_SESSION['passord'] ?? null;
+if ($passord === null) {
+    $_SESSION = [];
+} else {
+    $_SESSION = ['passord' => $passord];
+}
+session_regenerate_id(true);
 header('Location: login.php?loggetut=1');
 exit;

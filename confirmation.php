@@ -1,9 +1,5 @@
 <?php
-/**
- * Kvittering etter at kontaktskjemaet er sendt.
- *
- * @since 2.0.0
- */
+// Kvittering etter at kontaktskjemaet er sendt.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -20,7 +16,7 @@ if (!isset($_SESSION['sisteHenvendelse'])) {
 }
 
 $emne = $_SESSION['sisteHenvendelse'];
-$tilbake = $innlogging->loggetInn ? 'index.php' : 'login.php';
+$tilbake = $loggetInn ? 'index.php' : 'login.php';
 $statusmelding = lagStatusmelding(
     'Melding sendt',
     'Vi har mottatt henvendelsen din.'

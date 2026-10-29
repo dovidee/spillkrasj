@@ -1,12 +1,5 @@
 <?php
-/**
- * Profilsiden med fanene profil, passord og varsler.
- *
- * Skjemaet sender handling, som bestemmer hva som endres: profil, passord,
- * fjernspill eller varsler.
- *
- * @since 1.0.0
- */
+// Skjemafeltet handling bestemmer hva som lagres.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -85,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (empty($feil)) {
             $bruker->byttPassord($passord);
-            $brukerKilde->lagreBruker($bruker);
+            $bruker->lagre();
             $statusmelding = lagStatusmelding(
                 'Passord oppdatert!',
                 'Ditt passord har blitt endret.'
@@ -103,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bruker->spillIder = array_values(
                 array_diff($spillIder, [$fjernId])
             );
-            $brukerKilde->lagreBruker($bruker);
+            $bruker->lagre();
             $statusmelding = lagStatusmelding(
                 'Spill fjernet',
                 $spillKatalog->spill[$fjernId]['tittel']

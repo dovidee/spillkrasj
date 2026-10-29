@@ -1,12 +1,3 @@
-<?php
-/**
- * HTML-en til login.php.
- *
- * @since 2.0.0
- * @var string $epost
- * @var Csrf $csrf
- */
-?>
 <section class="mx-auto max-w-md py-8">
   <?php require __DIR__ . '/../form-logo.inc.php'; ?>
 
@@ -16,7 +7,7 @@
     <?php require __DIR__ . '/../error-messages.inc.php'; ?>
 
     <form method="post" action="login.php" class="space-y-5">
-      <?= $csrf->lagFelt() ?>
+      <?= lagCsrfFelt() ?>
       <div>
         <label for="epost" class="etikett">Din e-post</label>
         <input type="email" name="epost" id="epost" maxlength="<?= EPOST_MAKS ?>" value="<?= sikreTekst($epost) ?>"

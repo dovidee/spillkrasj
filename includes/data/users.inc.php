@@ -2,9 +2,8 @@
 /**
  * Testbrukeren til databasen kommer i sprint 4.
  *
- * @since 2.0.0
- * @return array<int, array{brukernavn: string, epost: string, passord: string,
- *     omMeg: string, rolle: string, opprettet: string, spill: string[]}>
+ * @return array Testbrukeren, med e-post, passordets hashverdi, rolle og
+ *     spill.
  */
 return [
     [

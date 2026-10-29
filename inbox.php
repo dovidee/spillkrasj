@@ -1,9 +1,5 @@
 <?php
-/**
- * Innboksen med meldinger, og henvendelser for admin og kundestøtte.
- *
- * @since 1.0.0
- */
+// Henvendelsene fra Kontakt oss vises bare for admin og kundestøtte.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -14,7 +10,26 @@ $sideTittel = 'Innboks | SpillKrasj';
 $aktivSide = 'innboks';
 
 // --------------------------------- SIDEDATA ----------------------------------
-$innboks = require __DIR__ . '/includes/data/messages.inc.php';
+$meldinger = require __DIR__ . '/includes/data/messages.inc.php';
+
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && hentTekst($_POST, 'handling') === 'skjul'
+) {
+    $meldingId = (int) hentTekst($_POST, 'melding');
+    if (in_array($meldingId, array_column($meldinger, 'id'), true)) {
+        $_SESSION['meldingAktiv'][$meldingId] = false;
+    }
+    header('Location: inbox.php');
+    exit;
+}
+
+$innboks = [];
+foreach ($meldinger as $melding) {
+    if ($_SESSION['meldingAktiv'][$melding['id']] ?? $melding['aktiv']) {
+        $innboks[] = $melding;
+    }
+}
 $seHenvendelser = in_array($bruker->rolle, ['admin', 'kundestotte'], true);
 $henvendelser = [];
 if ($seHenvendelser && isset($_SESSION['henvendelser'])) {

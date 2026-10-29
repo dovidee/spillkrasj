@@ -1,16 +1,5 @@
 <?php
-/**
- * Sender lenken for å tilbakestille passordet.
- *
- * Gir samme melding uansett om e-posten finnes, så ingen kan finne ut
- * hvilke e-poster som er registrert. Lenken skrives til error.log i stedet
- * for å sendes på e-post.
- *
- * Begrensning: bare testbrukeren kan tilbakestille, og lenken varer bare
- * 60 sekunder mens vi tester.
- *
- * @since 2.0.0
- */
+// Samme melding uansett om e-posten finnes, mot user enumeration.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
@@ -29,16 +18,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!erGyldigEpost($epost)) {
         $feil[] = 'Skriv inn en gyldig e-postadresse.';
-    } else {
-        if ($bruker->harEpost($epost)) {
-            $lenke = $tilbakestillingslenke->lagLenke(
-                $epost,
-                $bruker->passordHashverdi
-            );
-            // Havner i C:\xampp\apache\logs\error.log i stedet for e-post.
-            error_log('[TEST-E-POST] Til: ' . $epost . ' | ' . $lenke);
-        }
-        // Samme svar uansett, så svaret ikke avslører om e-posten finnes.
+    }
+
+    if (empty($feil) && $bruker->harEpost($epost)) {
+        $lenke = $bruker->lagLenke();
+        // Havner i C:\xampp\apache\logs\error.log i stedet for e-post.
+        error_log('[TEST-E-POST] Til: ' . $epost . ' | ' . $lenke);
+    }
+
+    // Samme svar uansett, så svaret ikke avslører om e-posten finnes.
+    if (empty($feil)) {
         $statusmelding = lagStatusmelding(
             'Sjekk e-posten din',
             'Hvis e-posten finnes, får du en lenke for å tilbakestille '

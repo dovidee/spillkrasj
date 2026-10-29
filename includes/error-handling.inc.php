@@ -1,19 +1,6 @@
 <?php
-/**
- * Gjør PHP-feil om til unntak og viser en generell feilside.
- *
- * Lastes først i setup.inc.php, så den gjelder all kode etter den.
- * Brukeren ser bare en generell melding. Detaljene skrives til
- * error.log, uten sporingen (trace), fordi den kan inneholde argumenter som
- * passord, for eksempel til PDO når databasen kommer i sprint 4.
- *
- * Begrensning: set_error_handler() fanger ikke fatale feil og syntaksfeil.
- *
- * @since 3.0.0
- * @link https://www.php.net/manual/en/function.set-error-handler.php
- * @link https://www.php.net/manual/en/function.set-exception-handler.php
- * @link https://www.php.net/manual/en/class.errorexception.php
- */
+// Sporingen logges ikke, fordi den kan inneholde passord.
+// Fanger ikke fatale feil og syntaksfeil.
 
 // ----------------------------------- FEIL ------------------------------------
 // Advarsler som "Undefined array key" blir unntak, så de stopper siden i

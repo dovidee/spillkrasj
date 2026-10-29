@@ -6,7 +6,7 @@ SpillKrasj er et ticketsystem hvor gamere kan laste opp .DMP-filer og skjermbild
 
 ## Kjøre siden
 
-**Krav:** XAMPP med PHP 8.4 eller nyere. Property hooks og `private(set)` i `includes/classes/` krever 8.4, og eldre versjoner gir en syntaksfeil. `mbstring` må være på (`mb_trim()`, `mb_strlen()`).
+**Krav:** XAMPP med PHP 8.4 eller nyere, fordi `mb_trim()` kom i 8.4. `mbstring` må være på (`mb_trim()`, `mb_strlen()`).
 
 1. Legg mappen i `C:\xampp\htdocs\spillkrasj\`.
 2. Lag `includes/config.local.inc.php` (ligger ikke i git):
@@ -60,8 +60,8 @@ PHP og frontend er skilt: `frontend/` har ingen PHP, bare CSS, JavaScript og bil
 |---|---|---|
 | `/` (rot) | Sidene man åpner i nettleseren, f.eks. `profile.php`. **Bare PHP**: leser skjemaet, sjekker det, husker det i `$_SESSION`, og tar til slutt med `views/header.inc.php`, `views/pages/<samme navn>.inc.php` og `views/footer.inc.php` | `.php` |
 | `includes/` | Felles PHP for alle sidene: `setup.inc.php` (lastes først på hver side og lager objektene), `error-handling.inc.php` (gjør PHP-feil om til unntak og viser en generell feilside), `config.local.inc.php` (hemmelig nøkkel og `NETTSTED_URL`, ikke i git), `functions.inc.php` (konstanter, sikreTekst(), validering), `login-guard.inc.php` | `.inc.php` |
-| `includes/classes/` | En klasse per fil: `Bruker` (user), `Innlogging` (auth), `Csrf`, `Spillkatalog` (game-catalog), `Tilbakestillingslenke` (reset-link), grensesnittene `BrukerKilde` og `SakKilde` (user-source, ticket-source) og testklassene `TestBrukerKilde` og `TestSakKilde` | `.lib.php` |
-| `includes/data/` | Testdata til databasen kommer: bruker, tickets, spill, innboks, vilkårtekst | `.inc.php` |
+| `includes/classes/` | Tre klasser, en per fil: `Bruker` (user), `SakKilde` (ticket-source) og `Spillkatalog` (game-catalog) | `.lib.php` |
+| `includes/data/` | Testdata til databasen kommer: bruker, tickets, spill, innboks | `.inc.php` |
 | `views/` | PHP-filer som skriver ut HTML-en, med `<?= ?>`, `foreach` og `if` (som gangetabellen i kapittel 4): `header.inc.php`, `footer.inc.php`, `error-messages.inc.php`, `toast.inc.php`, `form-logo.inc.php`, `new-ticket-modal.inc.php` | `.inc.php` |
 | `views/pages/` | HTML-en for hver side, samme navn som siden i roten | `.inc.php` |
 | `frontend/` | **Ingen PHP.** `hero.html` (3D-heroen), `navbar-logo.html` (logoen), `css/`, `js/`, logo, favicon, `covers/` (spillbilder), `models/` (3D-modeller til heroen) | CSS, JS, bilder |
@@ -70,11 +70,11 @@ PHP og frontend er skilt: `frontend/` har ingen PHP, bare CSS, JavaScript og bil
 
 **Farger:** paletten i `palette.info` står som OKLCH øverst i `frontend/css/app.css`. Bright (gul/oransje) er hovedfargene, Opposite (rosa/fuchsia) brukes til feil og det som haster, Rare (grønn/lime) til det som gikk bra. Tailwind v4 bruker de samme OKLCH-verdiene i klasser som `text-yellow-400`.
 
-**Klasser:** objektene lages bare i `setup.inc.php` og får dataene gjennom konstruktøren, ingen `global`. Sidene bruker grensesnittene `BrukerKilde` og `SakKilde`, ikke testklassene direkte. I sprint 4 lager vi PDO-klasser som følger de samme grensesnittene, og bare linjene under `OBJEKTER` i `setup.inc.php` må endres (SOLID: ett ansvar per klasse, utvidbart uten å endre sidene, utbyttbare klasser, små grensesnitt, avhengig av grensesnitt og ikke av lagringen).
+**Klasser:** tre klasser for det som har data: `Bruker` (konto, passord og tilbakestillingslenke), `SakKilde` (saker) og `Spillkatalog` (spill). Objektene lages i `setup.inc.php` med testdataene fra `includes/data/`. `$_SESSION` brukes direkte, uten egne klasser rundt. I sprint 4 bytter vi testdataene med PDO-spørringer i de samme klassene.
 
-**Spill:** Rainbow Six Siege, RuneLite, Dead by Daylight og GTA 6, fra `includes/data/games.inc.php`. Samme liste brukes ved registrering og i Ny ticket. GTA 6 vises, men kan ikke velges før det er utgitt. Brukeren må ha minst ett spill.
+**Spill:** Rainbow Six Siege, RuneLite og Dead by Daylight, fra `includes/data/games.inc.php`. Samme liste brukes ved registrering og i Ny ticket. Brukeren må ha minst ett spill.
 
-**3D-modeller (CC BY, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/`, `lucia/` og `dead_by_daylight_-_demogorgon/`. Skaper og lisens står i `license.txt` i hver mappe. Finnes ikke en modell, vises coverbildet i stedet.
+**3D-modeller (CC BY, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` og `dead_by_daylight_-_demogorgon/`. Skaper og lisens står i `license.txt` i hver mappe. Finnes ikke en modell, vises coverbildet i stedet.
 
 ## Navngivning
 
@@ -90,181 +90,132 @@ Hvorfor: når tabeller og kolonner heter det samme som klassene og egenskapene i
 
 Kildene ligger i `diagrams/`.
 
-### 1. Hele systemet
+### 1. En forespørsel
 
-Brukeren ser bare nettleseren, PHP-koden på serveren gjør jobben, og alt lagres i testdata og sesjonen. Innlogging sjekker hvem du er, og låste sider sjekker hva du får lov til.
+Hver side går i samme rekkefølge: oppsett, logikk og visning. Sesjonen startes og dataene lastes i oppsettet, før siden gjør noe.
 
 ```mermaid
 ---
 config:
   flowchart:
     nodeSpacing: 25
-    rankSpacing: 45
+    rankSpacing: 40
 ---
-flowchart LR
-    subgraph frontend["🖥️ FRONTEND: nettleseren"]
-        gamer(["👤 Gamer"])
-        html["HTML, CSS og JS<br/>app.js viser toast og modal"]
-    end
+flowchart TB
+    nettleser(["Nettleser"])
 
-    subgraph backend["⚙️ BACKEND: PHP på Apache (XAMPP)"]
-        subgraph inngang["🚪 Inngang"]
-            apache["Apache<br/>ServerTokens Prod"]
-            htaccess["🔒 .htaccess<br/>includes/ og views/ gir 403"]
-            oppsett["setup.inc.php, lastes av alle sider<br/>error-handling, session_start (HttpOnly)<br/>lager objektene"]
+    subgraph siden["Siden i roten, f.eks. tickets.php"]
+        direction TB
+
+        subgraph oppsett["1. OPPSETT: includes/setup.inc.php"]
+            direction LR
+            feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"]
+            sesjonStart["session_start()<br/>HttpOnly-cookie"]
+            filer["config.local, functions,<br/>de tre klassene"]
+            objekter["$bruker, $sakKilde, $spillKatalog<br/>fra data/ og $_SESSION"]
+            csrfSjekk{"POST: gyldig<br/>engangskode?"}
+            nyKode["Ny engangskode<br/>$_SESSION['csrf']"]
+            menyData["$loggetInn, $antallSaker"]
+            feilhandtering --> sesjonStart --> filer --> objekter --> csrfSjekk
+            csrfSjekk -->|"Ja, eller GET"| nyKode --> menyData
         end
 
-        subgraph sikkerhet["🔐 Sikkerhet: includes/"]
-            csrf["CSRF: csrf.lib.php<br/>lagFelt(), erGyldigEngangskode()<br/>hash_equals (timing), engangs (replay)"]
-            authn["Autentisering: user.lib.php, auth.lib.php<br/>erRiktigPassord() Argon2id<br/>loggInn() regenerate_id (fixation)"]
-            authz["Autorisering<br/>login-guard.inc.php: innlogget?<br/>inbox.php: admin eller kundestøtte?"]
-            hmac["Reset-lenke: reset-link.lib.php<br/>lagLenke(), erGyldigLenke()<br/>🔐 config.local.inc.php"]
+        subgraph logikk["2. LOGIKK: resten av siden"]
+            direction LR
+            vakt{"login-guard.inc.php<br/>innlogget?"}
+            skjema["SKJEMABEHANDLING<br/>hentTekst(), validering, $feil"]
+            lagring["Lagre i $_SESSION<br/>header('Location: ...'), exit"]
+            sidedata["SIDEDATA<br/>variabler til visningen"]
+            vakt -->|"Ja, eller åpen side"| skjema
+            skjema -->|"Ingen feil"| lagring
+            skjema -->|"Feil, eller GET"| sidedata
         end
 
-        subgraph konto["👤 Konto"]
-            registrer["registration.php<br/>erSvaktPassord(), samme svar"]
-            login["login.php"]
-            loggut["logout.php<br/>loggUt()"]
-        end
-
-        subgraph forside["🏠 Forside, profil og spill"]
-            index["index.php<br/>saker, antallUleste"]
-            profil["profile.php<br/>nytt passord, fjern spill"]
-            velgspill["game-selection.php<br/>filtrerGyldigeSpillIder()"]
-        end
-
-        subgraph ticketBlokk["🎫 Ticket, kontakt og vilkår"]
-            tickets["tickets.php<br/>erValgbartSpill(), PRG"]
-            kontakt["contact.php<br/>confirmation.php (PRG)"]
-            innboks["inbox.php"]
-            vilkar["terms.php"]
-        end
-
-        subgraph glemt["🔁 Glemt passord"]
-            reset["password-reset.php"]
-            nytt["new-password.php<br/>no-referrer, hash_equals"]
-        end
-
-        subgraph visning["🎨 views/: maler"]
-            maler["header, sider, footer<br/>require til slutt fra alle sider<br/>sikreTekst() (XSS)"]
+        subgraph visning["3. VISNING: views/"]
+            direction LR
+            header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>sikreTekst() mot XSS"] --> footer["footer.inc.php"]
         end
     end
 
-    subgraph database["💾 DATABASE: midlertidig lagring"]
-        kilder["classes/: TestBrukerKilde, TestSakKilde<br/>følger BrukerKilde og SakKilde"]
-        dataFiler["includes/data/<br/>users (Argon2id), games,<br/>tickets, messages, terms"]
-        sesjon[("$_SESSION<br/>loggetInn, csrf, spill,<br/>saker, henvendelser, passord")]
-        errorLog["📝 error.log<br/>dummy e-post"]
-        fremtid["Sprint 4: MySQL<br/>DATETIME, prepared statements"]
-    end
-
-    gamer -->|"forespørsel"| apache
-    apache -.->|"direkte tilgang"| htaccess
-    apache --> konto
-    apache --> forside
-    apache --> ticketBlokk
-    apache --> glemt
-    oppsett -->|"hver POST"| csrf
-    konto --> authn
-    forside --> authz
-    ticketBlokk --> authz
-    glemt --> hmac
-    authn --> kilder
-    ticketBlokk --> kilder
-    kilder --> dataFiler
-    kilder --> sesjon
-    sikkerhet --> sesjon
-    hmac --> errorLog
-    kilder -.->|"erstattes av PDO-klasser"| fremtid
-    maler -->|"ferdig HTML"| html
-    html --> gamer
+    nettleser -->|"forespørsel"| feilhandtering
+    csrfSjekk -->|"Nei"| stopp["403 og exit"]
+    menyData --> vakt
+    vakt -->|"Nei"| tilLogin["login.php"]
+    sidedata --> header
+    footer -->|"ferdig HTML"| nettleser
+    lagring -->|"ny GET (PRG)"| nettleser
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
     classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
-    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
-    classDef fremtidStil fill:#F5F5F5,stroke:#999,stroke-width:1px,stroke-dasharray:4 3,color:#333
 
-    class gamer,html,apache,errorLog ute
-    class registrer,login,loggut,index,profil,velgspill,tickets,kontakt,innboks,vilkar,reset,nytt rot
-    class oppsett,csrf,authn,authz,hmac includes
-    class htaccess laas
-    class kilder,dataFiler,sesjon lager
-    class maler visningStil
-    class fremtid fremtidStil
+    class nettleser ute
+    class feilhandtering,sesjonStart,filer,objekter,csrfSjekk,nyKode,menyData includes
+    class vakt,skjema,lagring,sidedata,tilLogin rot
+    class header,sideMal,footer visningStil
+    class stopp laas
 ```
 
-### 2. Oversikt
+### 2. De tre klassene
 
-Hver side starter med `setup.inc.php` og slutter med `views/`. Brukeren kan aldri åpne `includes/` eller `views/` direkte, de er låst med `.htaccess`.
+`Bruker`, `SakKilde` og `Spillkatalog` lages i `setup.inc.php` med testdataene. `Bruker` og `SakKilde` skriver endringer rett til `$_SESSION`.
 
 ```mermaid
 ---
 config:
   flowchart:
     nodeSpacing: 25
-    rankSpacing: 40
+    rankSpacing: 50
 ---
 flowchart LR
-    gamer(["👤 Gamer"])
-
-    subgraph roten["🌐 Apache: roten /*.php"]
-        apneSider["Åpne sider<br/>login, registration, logout, contact,<br/>confirmation, password-reset,<br/>new-password, terms"]
-        laasteSider["Låste sider<br/>index, tickets, inbox,<br/>profile, game-selection"]
+    subgraph data["Testdata, sesjon og nøkkel"]
+        brukerData["data/users.inc.php"]
+        sakData["data/tickets.inc.php"]
+        spillData["data/games.inc.php"]
+        sesjon[("$_SESSION<br/>passord, spill, saker")]
+        config["config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
     end
 
-    subgraph includesBlokk["⚙️ includes/ 🔒 .htaccess"]
-        oppsett["setup.inc.php<br/>session_start (HttpOnly), CSRF"]
-        config["🔐 config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
-        feil["error-handling.inc.php<br/>ErrorException, generell feilside"]
-        funksjoner["functions.inc.php<br/>sikreTekst(), validering, visning"]
-        klasser["classes/*.lib.php<br/>Bruker, Innlogging, Csrf, Spillkatalog,<br/>Tilbakestillingslenke, BrukerKilde, SakKilde"]
-        krev["login-guard.inc.php"]
+    setup["setup.inc.php<br/>new Bruker(...)<br/>new SakKilde(...)<br/>new Spillkatalog(...)"]
+
+    subgraph klasser["includes/classes/: de tre klassene"]
+        bruker["Bruker: user.lib.php<br/>brukernavn, epost, omMeg, rolle,<br/>opprettet, spillIder,<br/>private passordHashverdi<br/>harEpost(), erRiktigPassord(),<br/>byttPassord(), lagre(),<br/>lagLenke(), erGyldigLenke(),<br/>private lagHmac()"]
+        sakKilde["SakKilde: ticket-source.lib.php<br/>private testSaker<br/>hentSaker(), tellUleste(),<br/>leggTilSak()"]
+        spillkatalog["Spillkatalog: game-catalog.lib.php<br/>spill<br/>erValgbartSpill(), hentSpill()"]
     end
 
-    subgraph lagring["💾 Lagring"]
-        dataFiler["includes/data/<br/>users, games, tickets,<br/>messages, terms"]
-        sesjon[("$_SESSION")]
-    end
+    sider["Sidene i roten<br/>bruker objektene direkte"]
 
-    subgraph visningBlokk["🎨 views/ 🔒 .htaccess"]
-        header["header.inc.php<br/>markerGjeldendeSide(), logo, hero"]
-        sider["pages/*.inc.php<br/>error-messages, form-logo"]
-        footer["footer.inc.php<br/>toast.inc.php, new-ticket-modal.inc.php"]
-    end
+    brukerData --> setup
+    sakData --> setup
+    spillData --> setup
+    sesjon -->|"passord, spill"| setup
+    setup --> bruker
+    setup --> sakKilde
+    setup --> spillkatalog
+    bruker -->|"lagre()"| sesjon
+    sakKilde -->|"leggTilSak()"| sesjon
+    config -.->|"lagHmac(), lagLenke()"| bruker
+    bruker --> sider
+    sakKilde --> sider
+    spillkatalog --> sider
 
-    gamer -->|"forespørsel"| roten
-    roten -->|"require_once"| oppsett
-    oppsett --> feil
-    oppsett --> config
-    oppsett --> funksjoner
-    oppsett --> klasser
-    klasser --> lagring
-    laasteSider -->|"require"| krev
-    roten -->|"require til slutt"| header
-    header --> sider --> footer
-    footer -->|"sikreTekst() (XSS)"| gamer
-
-    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
-    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
 
-    class gamer ute
-    class apneSider,laasteSider rot
-    class oppsett,feil,funksjoner,klasser,krev includes
+    class brukerData,sakData,spillData,sesjon lager
+    class setup,bruker,sakKilde,spillkatalog includes
+    class sider rot
     class config hemmeligStil
-    class dataFiler,sesjon lager
-    class header,sider,footer visningStil
 ```
 
-### 3. Konto
+### 3. Sesjon og innlogging
 
-Brukeren registrerer seg, logger inn og logger ut. Passordet sjekkes med Argon2id, og man får ny sesjons-ID hver gang man logger inn.
+Innloggingen er bare `$_SESSION['loggetInn']`. Ny sesjons-ID ved inn- og utlogging, ny CSRF-engangskode etter hver POST, og tilbakestillingslenken er signert med HMAC.
 
 ```mermaid
 ---
@@ -274,186 +225,53 @@ config:
     rankSpacing: 40
 ---
 flowchart TB
-    subgraph registrering["📝 Registrering: registration.php"]
+    subgraph sesjonBlokk["Sesjon: setup.inc.php på hver side"]
         direction LR
-        registrer["registration.php<br/>hentTekst(), erGyldigEpost()"] -->|"1"| svakt["functions.inc.php: erSvaktPassord()<br/>PASSORD_MIN 15 (NIST)"]
-        svakt -->|"2"| iBruk["TestBrukerKilde: erEpostIBruk()<br/>harEpost(), strtolower()"]
-        iBruk -->|"3. Samme svar (enumeration)"| errorLog["📝 error.log<br/>dummy e-post"]
+        start["session_start()<br/>HttpOnly: JavaScript kan ikke lese cookien"] --> sjekk{"POST: hash_equals()<br/>mot $_SESSION['csrf']?"}
+        sjekk -->|"Nei"| nekt["403"]
+        sjekk -->|"Ja, eller GET"| nyKode["Ny engangskode<br/>random_bytes(32), mot replay"]
+        nyKode --> flagg["$loggetInn =<br/>isset($_SESSION['loggetInn'])"]
     end
 
-    subgraph innlogging["🔑 Innlogging: login.php"]
+    subgraph innloggingBlokk["Innlogging: login.php"]
         direction LR
-        krev["login-guard.inc.php<br/>ikke innlogget"] -->|"1"| login["login.php"]
-        login -->|"2. POST"| csrf["setup.inc.php: erGyldigEngangskode()<br/>hash_equals (timing)<br/>ny engangskode (replay)"]
-        csrf -->|"3"| riktig["Bruker: erRiktigPassord()<br/>Argon2id, alltid (timing)"]
-        riktig -->|"4"| hent["TestBrukerKilde: passordHashverdi<br/>$_SESSION, ellers users.inc.php"]
-        hent -->|"5. Riktig"| loggInn["Innlogging: loggInn()<br/>regenerate_id (fixation)"]
-        loggInn -->|"6"| index["index.php"]
+        loginSkjema["POST e-post og passord"] --> sjekkBegge["harEpost() og erRiktigPassord()<br/>begge kjøres alltid (timing)"]
+        sjekkBegge -->|"Feil"| feilmelding["Feil e-post eller passord"]
+        sjekkBegge -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
+        regenerer --> settFlagg["$_SESSION['loggetInn'] = true"] --> forside["index.php"]
     end
 
-    subgraph utlogging["🚪 Utlogging: logout.php"]
+    subgraph vaktBlokk["Låste sider: login-guard.inc.php"]
         direction LR
-        loggutModal["views/logout-modal.inc.php<br/>Er du sikker?, Csrf: lagFelt()"] -->|"1. POST"| loggut["logout.php<br/>GET går til index.php"]
-        loggut -->|"2"| csrfUt["setup.inc.php: erGyldigEngangskode()<br/>logout CSRF"]
-        csrfUt -->|"3"| loggUtFn["Innlogging: loggUt()<br/>tømmer, beholder nytt passord"]
-        loggUtFn -->|"4"| loginUt["login.php?loggetut=1<br/>lagStatusmelding()"]
+        vakt{"$loggetInn?"} -->|"Nei"| tilLogin["login.php"]
+        vakt -->|"Ja"| laastSide["Siden vises"]
     end
 
-    registrering ~~~ innlogging ~~~ utlogging
+    subgraph utloggingBlokk["Utlogging: logout.php, bare POST"]
+        direction LR
+        tomming["$_SESSION tømmes<br/>bare passord beholdes"] --> regenererUt["session_regenerate_id(true)"] --> loggetUt["login.php?loggetut=1"]
+    end
 
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    subgraph glemtBlokk["Glemt passord"]
+        direction LR
+        reset["password-reset.php<br/>samme svar uansett"] -->|"Bruker: lagLenke()"| errorLog["error.log<br/>HMAC-lenke, 60 sek"]
+        errorLog --> nyttPassord["new-password.php<br/>Bruker: erGyldigLenke()"]
+        nyttPassord -->|"byttPassord() Argon2id, lagre()"| endret["login.php?passord=endret"]
+    end
+
+    sesjonBlokk ~~~ innloggingBlokk ~~~ vaktBlokk ~~~ utloggingBlokk ~~~ glemtBlokk
+
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
-
-    class registrer,login,index,loggut,loginUt rot
-    class svakt,iBruk,krev,csrf,riktig,hent,loggInn,csrfUt,loggUtFn includes
-    class errorLog ute
-    class loggutModal visningStil
-```
-
-### 4. Forside, profil og spill
-
-Forsiden viser de siste ticketene og spillene dine. Du kan bare velge spill som er ute, og nytt passord fra profilen lagres i sesjonen.
-
-```mermaid
----
-config:
-  flowchart:
-    nodeSpacing: 25
-    rankSpacing: 40
----
-flowchart TB
-    subgraph forside["🏠 Forsiden: index.php (låst)"]
-        direction LR
-        index["index.php"] -->|"1"| hentT["TestSakKilde: saker<br/>siste 2 med array_slice()"]
-        hentT -->|"2"| uleste["TestSakKilde: antallUleste<br/>X trenger oppmerksomhet"]
-        uleste -->|"3"| brukerSpill["Spillkatalog: hentSpill()<br/>implode() spillnavn"]
-        brukerSpill -->|"4"| forsideVisning["views/pages/index.inc.php<br/>hentMerkeKlasse(), sikreTekst()"]
-    end
-
-    subgraph velg["🎮 Velg spill: game-selection.php (låst)"]
-        direction LR
-        velgspill["game-selection.php<br/>Bruker: spillIder"] -->|"1. POST spill[]"| gyldige["Spillkatalog: filtrerGyldigeSpillIder()<br/>erValgbartSpill(), is_string"]
-        gyldige -->|"2"| ikkeUtgitt["erValgbartSpill() for hvert spill<br/>GTA 6 gir feil"]
-        ikkeUtgitt -->|"3. Minst ett"| sesjonSpill[("lagreBruker()<br/>$_SESSION['spill']")]
-        sesjonSpill -->|"4. Redirect"| profilLagret["profile.php?spill=lagret<br/>lagStatusmelding()"]
-    end
-
-    subgraph profil["👤 Profil: profile.php (låst)"]
-        direction LR
-        profilSide["profile.php<br/>faner med markerGjeldendeSide()"] -->|"passord"| profilPassord["erRiktigPassord(), byttPassord()<br/>erSvaktPassord(), Argon2id"]
-        profilPassord --> sesjonPassord[("lagreBruker()<br/>$_SESSION['passord']")]
-        profilSide -->|"fjern spill"| fjern["Bruker: spillIder<br/>minst ett igjen"]
-        profilSide -->|"profil, varsler"| ikkeLagret["erGyldigEpost(), OM_MEG_MAKS<br/>lagres ikke ennå"]
-    end
-
-    forside ~~~ velg ~~~ profil
-
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
-    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
-
-    class index,velgspill,profilSide,profilLagret rot
-    class hentT,uleste,brukerSpill,gyldige,ikkeUtgitt,profilPassord,fjern,ikkeLagret includes
-    class sesjonSpill,sesjonPassord lager
-    class forsideVisning visningStil
-```
-
-### 5. Ticket, kontakt og vilkår
-
-Brukeren sender en ticket, og den dukker opp i listen. Hvem som helst kan bruke kontaktskjemaet, men bare admin og kundestøtte ser innboksen.
-
-```mermaid
----
-config:
-  flowchart:
-    nodeSpacing: 25
-    rankSpacing: 40
----
-flowchart TB
-    subgraph ticket["🎫 Ny ticket: tickets.php (låst)"]
-        direction LR
-        modal["views/new-ticket-modal.inc.php<br/>Csrf: lagFelt() (replay)"] -->|"1. POST"| tickets["tickets.php<br/>hentTekst(), erValgbartSpill()<br/>TITTEL_MAKS, MELDING_MAKS"]
-        tickets -->|"2. Lagres"| sesjonT[("TestSakKilde: leggTilSak()<br/>$_SESSION['saker']")]
-        sesjonT -->|"3. Redirect ?ny=lagret (PRG)"| hentT["TestSakKilde: saker<br/>+ tickets.inc.php, nyeste først"]
-        hentT -->|"4"| liste["views/pages/tickets.inc.php<br/>hentMerkeKlasse(), sikreTekst(), lagStatusmelding()"]
-    end
-
-    subgraph kontakt["✉️ Kontakt: contact.php (åpen)"]
-        direction LR
-        kontaktSide["contact.php<br/>erGyldigEpost(), EMNE_MAKS<br/>egen e-post hvis innlogget"] -->|"1. Lagres"| sesjonH[("$_SESSION['henvendelser']")]
-        sesjonH -->|"2. Redirect (PRG)"| godkjent["confirmation.php<br/>toast: Melding sendt"]
-        godkjent -.->|"3. Leses av"| innboks["inbox.php<br/>bare admin og kundestøtte<br/>+ messages.inc.php"]
-    end
-
-    subgraph vilkar["📜 Vilkår: terms.php (åpen)"]
-        direction LR
-        vilkarSide["terms.php<br/>hentTekst(), språk: no eller en"] --> vilkarData["includes/data/terms.inc.php"]
-    end
-
-    ticket ~~~ kontakt ~~~ vilkar
-
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
-    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
-
-    class tickets,kontaktSide,godkjent,innboks,vilkarSide rot
-    class hentT includes
-    class sesjonT,sesjonH,vilkarData lager
-    class modal,liste visningStil
-```
-
-### 6. Glemt passord
-
-Brukeren glemmer passordet og får en signert lenke, som havner i `error.log` i stedet for på e-post. Lenken virker bare en gang og bare en kort stund, og det nye passordet lagres i sesjonen.
-
-```mermaid
----
-config:
-  flowchart:
-    nodeSpacing: 25
-    rankSpacing: 40
----
-flowchart LR
-    subgraph roten["🌐 Roten (åpne sider)"]
-        reset["password-reset.php<br/>erGyldigEpost()<br/>samme toast uansett"]
-        nyttPassord["new-password.php<br/>no-referrer<br/>erGyldigLenke(), hash_equals"]
-        login["login.php?passord=endret<br/>lagStatusmelding()"]
-    end
-
-    subgraph includesBlokk["⚙️ includes/"]
-        hent["Bruker: passordHashverdi<br/>fra TestBrukerKilde"]
-        hmac["Tilbakestillingslenke: lagLenke()<br/>lagHmac(), json_encode, sha256"]
-        config["🔐 config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
-        svakt["functions.inc.php: erSvaktPassord()<br/>PASSORD_MIN 15"]
-    end
-
-    errorLog["📝 error.log<br/>signert lenke"]
-    sesjon[("byttPassord(), lagreBruker()<br/>$_SESSION['passord'], Argon2id")]
-
-    reset -->|"1. Riktig e-post"| hmac
-    hent -.-> hmac
-    config -.-> hmac
-    hmac -->|"2. Lenke med NETTSTED_URL"| errorLog
-    errorLog -->|"3. Åpnes"| nyttPassord
-    nyttPassord -->|"4. Nytt passord"| svakt
-    svakt -->|"5. Lagres"| sesjon
-    sesjon -->|"6. Redirect"| login
-
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
-    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
     classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
+    classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class reset,nyttPassord,login rot
-    class hent,hmac,svakt includes
-    class config hemmeligStil
-    class sesjon lager
+    class start,sjekk,nyKode,flagg,vakt includes
+    class loginSkjema,sjekkBegge,feilmelding,regenerer,forside,tilLogin,laastSide,loggetUt,reset,nyttPassord,endret rot
+    class settFlagg,tomming,regenererUt lager
     class errorLog ute
+    class nekt laas
 ```
 
 ## Sprinter

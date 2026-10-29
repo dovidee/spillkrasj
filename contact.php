@@ -1,9 +1,5 @@
 <?php
-/**
- * Kontaktskjemaet. Henvendelsen lagres i $_SESSION.
- *
- * @since 2.0.0
- */
+// Henvendelsen lagres i $_SESSION til databasen kommer.
 
 // ---------------------------------- OPPSETT ----------------------------------
 // Åpen side, så login-guard.inc.php lastes ikke.
@@ -16,13 +12,13 @@ $aktivSide = 'kontakt';
 // ------------------------------- STARTVERDIER --------------------------------
 $feil = [];
 $statusmelding = null;
-$epost = $innlogging->loggetInn ? $bruker->epost : '';
+$epost = $loggetInn ? $bruker->epost : '';
 $emne = '';
 $melding = '';
 
 // ----------------------------- SKJEMABEHANDLING ------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$innlogging->loggetInn) {
+    if (!$loggetInn) {
         $epost = mb_trim(hentTekst($_POST, 'epost'));
     }
     $emne = mb_trim(hentTekst($_POST, 'emne'));

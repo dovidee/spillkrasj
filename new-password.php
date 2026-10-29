@@ -1,15 +1,6 @@
 <?php
-/**
- * Setter nytt passord fra den signerte lenken.
- *
- * Lenken er bare gyldig hvis e-posten stemmer, den ikke har utløpt og
- * HMAC-en stemmer. Det nye passordet lagres som Argon2id-hashverdi.
- *
- * Begrensning: passordet ligger bare i $_SESSION til databasen kommer, og
- * andre sesjoner logges ikke ut når passordet endres.
- *
- * @since 2.0.0
- */
+// Lenken må ha riktig e-post, ikke ha utløpt og ha gyldig HMAC.
+// Andre sesjoner logges ikke ut når passordet endres.
 
 // ---------------------------------- OPPSETT ----------------------------------
 // Må lastes først, fordi den starter sesjonen.
@@ -34,13 +25,7 @@ $hmac = hentTekst($_GET, 'hmac');
 
 // Hashverdien til gjeldende passord er med i HMAC-en, så lenken slutter
 // å virke etter at passordet er endret en gang.
-$gyldigLenke = $bruker->harEpost($epost)
-    && $tilbakestillingslenke->erGyldigLenke(
-        $epost,
-        $utloper,
-        $hmac,
-        $bruker->passordHashverdi
-    );
+$gyldigLenke = $bruker->erGyldigLenke($epost, $utloper, $hmac);
 
 // ----------------------------- SKJEMABEHANDLING ------------------------------
 if ($gyldigLenke && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -51,7 +36,7 @@ if ($gyldigLenke && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($feil)) {
         $bruker->byttPassord($passord);
-        $brukerKilde->lagreBruker($bruker);
+        $bruker->lagre();
         header('Location: login.php?passord=endret');
         exit;
     }

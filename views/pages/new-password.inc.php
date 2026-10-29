@@ -1,17 +1,5 @@
 <?php
-/**
- * HTML-en til new-password.php.
- *
- * Verdiene fra lenken sendes med i action, så POST-en sjekker lenken på
- * nytt.
- *
- * @since 2.0.0
- * @var bool $gyldigLenke
- * @var string $epost
- * @var int $utloper
- * @var string $hmac
- * @var Csrf $csrf
- */
+// Verdiene fra lenken sendes med i action, så POST-en sjekker lenken på nytt.
 ?>
 <section class="mx-auto max-w-md py-8">
   <?php require __DIR__ . '/../form-logo.inc.php'; ?>
@@ -26,7 +14,7 @@
       <?php require __DIR__ . '/../error-messages.inc.php'; ?>
 
       <form method="post" action="new-password.php?<?= sikreTekst(http_build_query(['epost' => $epost, 'utloper' => $utloper, 'hmac' => $hmac])) ?>" class="space-y-5">
-        <?= $csrf->lagFelt() ?>
+        <?= lagCsrfFelt() ?>
         <div>
           <label for="passord" class="etikett">Nytt passord</label>
           <input type="password" name="passord" id="passord" minlength="<?= PASSORD_MIN ?>" maxlength="<?= PASSORD_MAKS ?>"

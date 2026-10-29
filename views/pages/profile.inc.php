@@ -1,16 +1,3 @@
-<?php
-/**
- * HTML-en til profile.php.
- *
- * @since 2.0.0
- * @var array<string, string> $faner
- * @var string $aktivFane
- * @var Bruker $bruker
- * @var array<string, array> $spill
- * @var array<string, array{tekst: string, pa: bool}> $varsler
- * @var Csrf $csrf
- */
-?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
     <h1 class="text-2xl font-black text-white">Brukerprofil</h1>
@@ -32,14 +19,14 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
       <form method="post" action="profile.php?fane=profil" class="kort lg:col-span-2 p-6 space-y-6">
-        <?= $csrf->lagFelt() ?>
+        <?= lagCsrfFelt() ?>
         <input type="hidden" name="handling" value="profil">
         <h2 class="text-sm font-bold uppercase tracking-wider dempet">Grunnleggende informasjon</h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center border-b skillelinje pb-6">
           <div class="flex items-center gap-4">
             <div class="flex h-16 w-16 items-center justify-center rounded-full bg-linear-to-tr from-yellow-400 to-orange-600 text-xl font-black text-neutral-950 shadow-lg">
-              <?= sikreTekst($bruker->initialer) ?>
+              <?= sikreTekst(mb_strtoupper(mb_substr($bruker->brukernavn, 0, 2))) ?>
             </div>
           </div>
           <div class="sm:col-span-2">
@@ -62,7 +49,7 @@
 
         <div class="flex justify-end pt-2">
           <button type="submit" class="knapp-hoved">
-            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Lagre endringer</span>
+            <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#floppy-disk"></use></svg><span>Lagre endringer</span>
           </button>
         </div>
       </form>
@@ -73,11 +60,11 @@
           <dl class="text-sm">
             <div class="flex items-center justify-between py-2 border-b skillelinje">
               <dt class="text-gray-300">Rolle</dt>
-              <dd class="font-bold text-yellow-400"><?= sikreTekst($bruker->visningsrolle) ?></dd>
+              <dd class="font-bold text-yellow-400"><?= sikreTekst(ucfirst($bruker->rolle)) ?></dd>
             </div>
             <div class="flex items-center justify-between py-2">
               <dt class="text-gray-300">Medlem siden</dt>
-              <dd class="font-mono dempet"><?= sikreTekst($bruker->medlemSiden) ?></dd>
+              <dd class="font-mono dempet"><?= sikreTekst(formaterDato($bruker->opprettet)) ?></dd>
             </div>
           </dl>
         </div>
@@ -98,7 +85,7 @@
                   <span class="flex-1"><?= sikreTekst($favoritt['tittel']) ?></span>
                   <?php if (count($spill) > 1): ?>
                     <form method="post" action="profile.php?fane=profil">
-                      <?= $csrf->lagFelt() ?>
+                      <?= lagCsrfFelt() ?>
                       <input type="hidden" name="handling" value="fjernspill">
                       <input type="hidden" name="spillid" value="<?= sikreTekst($spillId) ?>">
                       <button type="submit" class="px-2 text-lg leading-none dempet hover:text-rose-400"
@@ -121,7 +108,7 @@
 
   <?php elseif ($aktivFane === 'passord'): ?>
     <form method="post" action="profile.php?fane=passord" class="kort max-w-xl p-6 space-y-6">
-      <?= $csrf->lagFelt() ?>
+      <?= lagCsrfFelt() ?>
       <input type="hidden" name="handling" value="passord">
       <h2 class="text-lg font-bold text-white">Endre passord</h2>
       <div class="space-y-4">
@@ -146,7 +133,7 @@
 
   <?php elseif ($aktivFane === 'varsler'): ?>
     <form method="post" action="profile.php?fane=varsler" class="kort max-w-xl p-6 space-y-6">
-      <?= $csrf->lagFelt() ?>
+      <?= lagCsrfFelt() ?>
       <input type="hidden" name="handling" value="varsler">
       <h2 class="text-lg font-bold text-white">Varslingsinnstillinger</h2>
       <div class="space-y-4">

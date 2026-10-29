@@ -2,98 +2,60 @@
 config:
   flowchart:
     nodeSpacing: 25
-    rankSpacing: 45
+    rankSpacing: 40
 ---
-flowchart LR
-    subgraph frontend["🖥️ FRONTEND: nettleseren"]
-        gamer(["👤 Gamer"])
-        html["HTML, CSS og JS<br/>app.js viser toast og modal"]
-    end
+flowchart TB
+    nettleser(["Nettleser"])
 
-    subgraph backend["⚙️ BACKEND: PHP på Apache (XAMPP)"]
-        subgraph inngang["🚪 Inngang"]
-            apache["Apache<br/>ServerTokens Prod"]
-            htaccess["🔒 .htaccess<br/>includes/ og views/ gir 403"]
-            oppsett["setup.inc.php, lastes av alle sider<br/>error-handling, session_start (HttpOnly)<br/>lager objektene"]
+    subgraph siden["Siden i roten, f.eks. tickets.php"]
+        direction TB
+
+        subgraph oppsett["1. OPPSETT: includes/setup.inc.php"]
+            direction LR
+            feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"]
+            sesjonStart["session_start()<br/>HttpOnly-cookie"]
+            filer["config.local, functions,<br/>de tre klassene"]
+            objekter["$bruker, $sakKilde, $spillKatalog<br/>fra data/ og $_SESSION"]
+            csrfSjekk{"POST: gyldig<br/>engangskode?"}
+            nyKode["Ny engangskode<br/>$_SESSION['csrf']"]
+            menyData["$loggetInn, $antallSaker"]
+            feilhandtering --> sesjonStart --> filer --> objekter --> csrfSjekk
+            csrfSjekk -->|"Ja, eller GET"| nyKode --> menyData
         end
 
-        subgraph sikkerhet["🔐 Sikkerhet: includes/"]
-            csrf["CSRF: csrf.lib.php<br/>lagFelt(), erGyldigEngangskode()<br/>hash_equals (timing), engangs (replay)"]
-            authn["Autentisering: user.lib.php, auth.lib.php<br/>erRiktigPassord() Argon2id<br/>loggInn() regenerate_id (fixation)"]
-            authz["Autorisering<br/>login-guard.inc.php: innlogget?<br/>inbox.php: admin eller kundestøtte?"]
-            hmac["Reset-lenke: reset-link.lib.php<br/>lagLenke(), erGyldigLenke()<br/>🔐 config.local.inc.php"]
+        subgraph logikk["2. LOGIKK: resten av siden"]
+            direction LR
+            vakt{"login-guard.inc.php<br/>innlogget?"}
+            skjema["SKJEMABEHANDLING<br/>hentTekst(), validering, $feil"]
+            lagring["Lagre i $_SESSION<br/>header('Location: ...'), exit"]
+            sidedata["SIDEDATA<br/>variabler til visningen"]
+            vakt -->|"Ja, eller åpen side"| skjema
+            skjema -->|"Ingen feil"| lagring
+            skjema -->|"Feil, eller GET"| sidedata
         end
 
-        subgraph konto["👤 Konto"]
-            registrer["registration.php<br/>erSvaktPassord(), samme svar"]
-            login["login.php"]
-            loggut["logout.php<br/>loggUt()"]
-        end
-
-        subgraph forside["🏠 Forside, profil og spill"]
-            index["index.php<br/>saker, antallUleste"]
-            profil["profile.php<br/>nytt passord, fjern spill"]
-            velgspill["game-selection.php<br/>filtrerGyldigeSpillIder()"]
-        end
-
-        subgraph ticketBlokk["🎫 Ticket, kontakt og vilkår"]
-            tickets["tickets.php<br/>erValgbartSpill(), PRG"]
-            kontakt["contact.php<br/>confirmation.php (PRG)"]
-            innboks["inbox.php"]
-            vilkar["terms.php"]
-        end
-
-        subgraph glemt["🔁 Glemt passord"]
-            reset["password-reset.php"]
-            nytt["new-password.php<br/>no-referrer, hash_equals"]
-        end
-
-        subgraph visning["🎨 views/: maler"]
-            maler["header, sider, footer<br/>require til slutt fra alle sider<br/>sikreTekst() (XSS)"]
+        subgraph visning["3. VISNING: views/"]
+            direction LR
+            header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>sikreTekst() mot XSS"] --> footer["footer.inc.php"]
         end
     end
 
-    subgraph database["💾 DATABASE: midlertidig lagring"]
-        kilder["classes/: TestBrukerKilde, TestSakKilde<br/>følger BrukerKilde og SakKilde"]
-        dataFiler["includes/data/<br/>users (Argon2id), games,<br/>tickets, messages, terms"]
-        sesjon[("$_SESSION<br/>loggetInn, csrf, spill,<br/>saker, henvendelser, passord")]
-        errorLog["📝 error.log<br/>dummy e-post"]
-        fremtid["Sprint 4: MySQL<br/>DATETIME, prepared statements"]
-    end
-
-    gamer -->|"forespørsel"| apache
-    apache -.->|"direkte tilgang"| htaccess
-    apache --> konto
-    apache --> forside
-    apache --> ticketBlokk
-    apache --> glemt
-    oppsett -->|"hver POST"| csrf
-    konto --> authn
-    forside --> authz
-    ticketBlokk --> authz
-    glemt --> hmac
-    authn --> kilder
-    ticketBlokk --> kilder
-    kilder --> dataFiler
-    kilder --> sesjon
-    sikkerhet --> sesjon
-    hmac --> errorLog
-    kilder -.->|"erstattes av PDO-klasser"| fremtid
-    maler -->|"ferdig HTML"| html
-    html --> gamer
+    nettleser -->|"forespørsel"| feilhandtering
+    csrfSjekk -->|"Nei"| stopp["403 og exit"]
+    menyData --> vakt
+    vakt -->|"Nei"| tilLogin["login.php"]
+    sidedata --> header
+    footer -->|"ferdig HTML"| nettleser
+    lagring -->|"ny GET (PRG)"| nettleser
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
-    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
-    classDef fremtidStil fill:#F5F5F5,stroke:#999,stroke-width:1px,stroke-dasharray:4 3,color:#333
+    classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class gamer,html,apache,errorLog ute
-    class registrer,login,loggut,index,profil,velgspill,tickets,kontakt,innboks,vilkar,reset,nytt rot
-    class oppsett,csrf,authn,authz,hmac includes
-    class htaccess laas
-    class kilder,dataFiler,sesjon lager
-    class maler visningStil
-    class fremtid fremtidStil
+    class nettleser ute
+    class feilhandtering,sesjonStart,filer,objekter,csrfSjekk,nyKode,menyData includes
+    class vakt,skjema,lagring,sidedata,tilLogin rot
+    class header,sideMal,footer visningStil
+    class stopp laas

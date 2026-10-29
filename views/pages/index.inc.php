@@ -1,17 +1,3 @@
-<?php
-/**
- * HTML-en til index.php.
- *
- * @since 2.0.0
- * @var Bruker $bruker
- * @var array[] $saker
- * @var array[] $sisteSaker De to nyeste.
- * @var int $antallUleste
- * @var array<string, array> $spill
- * @var string $spillNavn
- * @var int $antallBrukere
- */
-?>
 <div class="space-y-8">
 
   <section class="kort relative overflow-hidden p-8 sm:p-12">
@@ -20,7 +6,7 @@
 
     <div class="relative z-10 max-w-2xl space-y-4">
       <p class="merke merke-oransje inline-flex items-center gap-2 rounded-full px-3 py-1">
-        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#triangle-exclamation"></use></svg>
         <span>KRASJ-RAPPORT PORTAL</span>
       </p>
       <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
@@ -32,12 +18,12 @@
       </p>
       <div class="pt-4 flex flex-wrap gap-4">
         <button type="button" class="knapp-hoved" data-apne-modal="ny-ticket-modal">
-          <i class="fa-solid fa-circle-plus text-lg" aria-hidden="true"></i>
+          <svg class="ikon text-lg" aria-hidden="true"><use href="frontend/ikoner.svg#circle-plus"></use></svg>
           <span>Opprett ny sak</span>
         </button>
         <a href="tickets.php" class="knapp-sekundar">
-          <i class="fa-solid fa-list text-yellow-400" aria-hidden="true"></i>
-          <span>Se aktive saker (<?= count($saker) ?>)</span>
+          <svg class="ikon text-yellow-400" aria-hidden="true"><use href="frontend/ikoner.svg#list"></use></svg>
+          <span>Se aktive saker (<?= $antallSaker ?>)</span>
         </a>
       </div>
     </div>
@@ -48,12 +34,12 @@
       <div class="flex items-center justify-between">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider dempet">Aktive saker</p>
-          <p class="text-3xl font-black text-white mt-1"><?= count($saker) ?></p>
+          <p class="text-3xl font-black text-white mt-1"><?= $antallSaker ?></p>
         </div>
-        <span class="ikonboks merke-gul"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+        <span class="ikonboks merke-gul"><svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#ticket"></use></svg></span>
       </div>
       <p class="mt-4 text-xs text-yellow-400">
-        <i class="fa-solid fa-arrow-up mr-1" aria-hidden="true"></i><?= $antallUleste ?> trenger oppmerksomhet
+        <svg class="ikon mr-1" aria-hidden="true"><use href="frontend/ikoner.svg#arrow-up"></use></svg><?= $antallUleste ?> trenger oppmerksomhet
       </p>
     </div>
 
@@ -61,11 +47,11 @@
       <div class="flex items-center justify-between">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider dempet">Kontorolle</p>
-          <p class="text-2xl font-black gradient-tekst mt-1"><?= sikreTekst($bruker->visningsrolle) ?></p>
+          <p class="text-2xl font-black gradient-tekst mt-1"><?= sikreTekst(ucfirst($bruker->rolle)) ?></p>
         </div>
-        <span class="ikonboks merke-oransje"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+        <span class="ikonboks merke-oransje"><svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#shield-halved"></use></svg></span>
       </div>
-      <p class="mt-4 text-xs dempet">Medlem siden <?= sikreTekst($bruker->medlemSiden) ?></p>
+      <p class="mt-4 text-xs dempet">Medlem siden <?= sikreTekst(formaterDato($bruker->opprettet)) ?></p>
     </div>
 
     <div class="kort kort-hover p-6">
@@ -74,13 +60,13 @@
           <p class="text-xs font-semibold uppercase tracking-wider dempet">Registrerte spill</p>
           <p class="text-3xl font-black text-white mt-1"><?= count($spill) ?></p>
         </div>
-        <span class="ikonboks merke-gronn"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></span>
+        <span class="ikonboks merke-gronn"><svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#gamepad"></use></svg></span>
       </div>
       <p class="mt-4 text-xs text-green-400 lang-tekst">
         <?php if (empty($spill)): ?>
           <a href="game-selection.php" class="hover:underline">Ingen valgt ennå, velg spill</a>
         <?php else: ?>
-          <i class="fa-solid fa-check mr-1" aria-hidden="true"></i><?= sikreTekst($spillNavn) ?>
+          <svg class="ikon mr-1" aria-hidden="true"><use href="frontend/ikoner.svg#check"></use></svg><?= sikreTekst($spillNavn) ?>
         <?php endif; ?>
       </p>
     </div>
@@ -91,7 +77,7 @@
           <p class="text-xs font-semibold uppercase tracking-wider dempet">Brukere</p>
           <p class="text-3xl font-black text-white mt-1"><?= $antallBrukere ?></p>
         </div>
-        <span class="ikonboks merke-gul"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+        <span class="ikonboks merke-gul"><svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#users"></use></svg></span>
       </div>
       <p class="mt-4 text-xs dempet">Registrerte kontoer på SpillKrasj</p>
     </div>
@@ -102,7 +88,7 @@
     <section class="kort lg:col-span-2 p-6 space-y-6">
       <div class="flex items-center justify-between border-b skillelinje pb-4">
         <h2 class="text-lg font-bold text-white flex items-center gap-2">
-          <i class="fa-solid fa-bolt text-yellow-400" aria-hidden="true"></i>
+          <svg class="ikon text-yellow-400" aria-hidden="true"><use href="frontend/ikoner.svg#bolt"></use></svg>
           <span>Siste krasj-rapporter</span>
         </h2>
         <a href="tickets.php" class="tekstknapp text-xs">Se alle</a>
@@ -114,7 +100,7 @@
         <ul class="space-y-4">
           <?php foreach ($sisteSaker as $sak): ?>
             <li>
-              <a href="tickets.php#ticket-<?= sikreTekst($sak['id']) ?>" class="innfelt kort-hover block p-4">
+              <a href="tickets.php?spill=<?= sikreTekst(urlencode($sak['spill'])) ?>#ticket-<?= sikreTekst($sak['id']) ?>" class="innfelt kort-hover block p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <span class="text-sm font-bold text-white lang-tekst"><?= sikreTekst($sak['tittel']) ?></span>
                   <span class="text-xs font-mono dempet"><?= sikreTekst(substr($sak['opprettet'], 0, 16)) ?></span>
@@ -134,7 +120,7 @@
     <section class="kort p-6 flex flex-col justify-between gap-6">
       <div>
         <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
-          <i class="fa-solid fa-gamepad text-orange-600" aria-hidden="true"></i>
+          <svg class="ikon text-orange-600" aria-hidden="true"><use href="frontend/ikoner.svg#gamepad"></use></svg>
           <span>Dine spill</span>
         </h2>
         <?php if (empty($spill)): ?>

@@ -5,11 +5,8 @@
  * Det andre bildevedlegget i den første saken er en XSS-test, som skal
  * vises som tekst.
  *
- * @since 1.0.0
- * @return array<int, array{id: int, spill: string, tittel: string,
- *     beskrivelse: string, status: string, opprettet: string,
- *     alvorlighetsgrad: string, ulest: bool, vedleggDMP: string[],
- *     vedleggBILDE: string[]}>
+ * @return array Sakene, hver med spill, tittel, beskrivelse, status, dato
+ *     og vedlegg.
  */
 return [
     [

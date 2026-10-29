@@ -55,7 +55,7 @@ function skhStart() {
     hud.replaceChildren(label + ' ', b, ' · ' + rest); hud.classList.toggle('is-crash', crash);
   }
   $('skh-report').addEventListener('click', () => { if (typeof window.openNewTicketModal === 'function') window.openNewTicketModal(games[current].id); });
-  $('skh-cases').addEventListener('click', () => { location.href = 'tickets.php'; });
+  $('skh-cases').addEventListener('click', () => { location.href = 'tickets.php?spill=' + encodeURIComponent(games[current].id); });
   for (const el of [card, dots]) {
     el.addEventListener('pointerenter', () => { held = true; });
     el.addEventListener('pointerleave', () => { held = false; });
@@ -252,7 +252,7 @@ function skhStart() {
     } else {
       const gr = x.createLinearGradient(0, 58, 0, TH - 82); gr.addColorStop(0, rgbStr(g.farge, 0.9)); gr.addColorStop(1, 'rgba(20,10,8,0.95)');
       x.fillStyle = gr; x.fillRect(0, 0, TW, TH);
-      if (!hasModel) { x.fillStyle = '#fff'; x.font = '900 46px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; wrapText(x, g.navn, TW / 2, 58 + (TH - 140) / 2, TW - 80, 50); }
+      if (!hasModel) { x.fillStyle = '#fff'; x.font = '900 46px system-ui, "Segoe UI", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; wrapText(x, g.navn, TW / 2, 58 + (TH - 140) / 2, TW - 80, 50); }
     }
     if (hasModel) {
       const rg = x.createRadialGradient(TW / 2, TH / 2 - 20, 10, TW / 2, TH / 2 - 20, 190); rg.addColorStop(0, rgbStr(g.farge, 0.55)); rg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -263,7 +263,7 @@ function skhStart() {
     x.font = '700 22px ui-monospace, Consolas, monospace'; x.fillStyle = rgbStr(g.farge); x.fillText(`#${i + 1} TRENDER`, 24, 42);
     x.textAlign = 'right'; x.fillStyle = g.endring >= 0 ? rgbStr('rose') : rgbStr('green');
     x.fillText(`${g.endring >= 0 ? '▲' : '▼'}${Math.abs(g.endring)}%`, TW - 24, 42);
-    x.textAlign = 'center'; x.font = '800 30px Inter, system-ui, sans-serif'; x.fillStyle = 'rgba(248,246,242,0.95)';
+    x.textAlign = 'center'; x.font = '800 30px system-ui, "Segoe UI", sans-serif'; x.fillStyle = 'rgba(248,246,242,0.95)';
     const name = g.navn.length > 22 ? g.navn.slice(0, 21) + '…' : g.navn;
     x.fillText(name, TW / 2, TH - 38);
     roundRect(x, 6, 6, TW - 12, TH - 12, 28);

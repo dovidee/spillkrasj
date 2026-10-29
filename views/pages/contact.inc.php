@@ -1,15 +1,3 @@
-<?php
-/**
- * HTML-en til contact.php.
- *
- * @since 2.0.0
- * @var Innlogging $innlogging
- * @var string $epost
- * @var string $emne
- * @var string $melding
- * @var Csrf $csrf
- */
-?>
 <div class="mx-auto max-w-3xl space-y-8">
   <div class="border-b skillelinje pb-6">
     <h1 class="text-3xl font-black text-white">Kontakt oss</h1>
@@ -22,11 +10,11 @@
   <?php require __DIR__ . '/../error-messages.inc.php'; ?>
 
   <form method="post" action="contact.php" class="kort p-6 sm:p-8 space-y-6">
-    <?= $csrf->lagFelt() ?>
+    <?= lagCsrfFelt() ?>
     <div>
       <label for="epost" class="etikett">Din e-post</label>
       <input type="email" name="epost" id="epost" maxlength="<?= EPOST_MAKS ?>" value="<?= sikreTekst($epost) ?>"
-             class="felt" placeholder="navn@eksempel.no" required <?= $innlogging->loggetInn ? 'readonly' : '' ?>>
+             class="felt" placeholder="navn@eksempel.no" required <?= $loggetInn ? 'readonly' : '' ?>>
     </div>
     <div>
       <label for="emne" class="etikett">Emne</label>
@@ -40,7 +28,7 @@
     </div>
     <div class="flex justify-end">
       <button type="submit" class="knapp-hoved">
-        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Send melding</span>
+        <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#paper-plane"></use></svg><span>Send melding</span>
       </button>
     </div>
   </form>
