@@ -5,9 +5,10 @@
  * Det andre bildevedlegget i den første saken er en XSS-test, som skal
  * vises som tekst.
  *
- * @return array Sakene, hver med spill, tittel, beskrivelse, status, dato
- *     og vedlegg.
+ * @return array Sakene, hver med id, spill, tittel, beskrivelse, status,
+ *     dato, alvorlighetsgrad, om den er ulest og vedlegg.
  */
+
 return [
     [
         'id'               => 1,

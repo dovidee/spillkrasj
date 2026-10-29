@@ -5,6 +5,7 @@
  * @return array Testbrukeren, med e-post, passordets hashverdi, rolle og
  *     spill.
  */
+
 return [
     [
         'brukernavn' => 'test',

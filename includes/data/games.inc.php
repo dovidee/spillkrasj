@@ -4,6 +4,7 @@
  *
  * @return array Spillene, hvert med tittel og bilde.
  */
+
 return [
     'r6s' => [
         'tittel' => 'Rainbow Six Siege',

@@ -1,4 +1,6 @@
 <?php
+// Klassen sjekker om et spill kan velges, og henter spill med ID.
+
 class Spillkatalog {
     // $spill er fra data/games.inc.php, med spill-ID som nøkkel.
     public function __construct(public array $spill) {}

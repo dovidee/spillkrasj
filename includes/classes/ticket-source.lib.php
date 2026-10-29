@@ -1,5 +1,6 @@
 <?php
-// Erstattes av en PDO-klasse i sprint 4.
+// Klassen henter saker, teller uleste saker, og legger til sak.
+
 class SakKilde {
     public function __construct(private array $testSaker) {}
 

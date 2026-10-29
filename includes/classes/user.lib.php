@@ -1,5 +1,6 @@
 <?php
-// Erstattes av PDO i sprint 4. Bare passord og spill lagres i $_SESSION.
+// Klassen har ansvar for brukerens epost, passord, og tilbakestillingslenker. 
+
 class Bruker {
     // $passordHashverdi er Argon2id-hashverdien, aldri selve passordet.
     // $rolle er admin, kundestotte eller bruker.
@@ -18,8 +19,8 @@ class Bruker {
     }
 
     // #[\SensitiveParameter] skjuler passordet i sporingen hvis det oppstår
-    // et unntak. It doesnt protect variables in memory, database entries,
-    // or strings sent to error_log.
+    // et unntak. Den beskytter ikke variabler i minnet, data i databasen
+    // eller tekst sendt til error_log.
     public function erRiktigPassord(
         #[\SensitiveParameter] string $passord
     ): bool {

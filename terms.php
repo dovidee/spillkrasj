@@ -1,4 +1,6 @@
 <?php
+// Vilkår for bruk. Bare tekst, ingen skjemabehandling.
+
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
 
