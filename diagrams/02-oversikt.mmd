@@ -2,56 +2,47 @@
 config:
   flowchart:
     nodeSpacing: 25
-    rankSpacing: 40
+    rankSpacing: 50
 ---
 flowchart LR
-    gamer(["👤 Gamer"])
-
-    subgraph roten["🌐 Apache: roten /*.php"]
-        apneSider["Åpne sider<br/>login, registrer, loggut, kontaktoss,<br/>godkjentskjema, tilbakestillpassord,<br/>nyttpassord, vilkar"]
-        laasteSider["Låste sider<br/>index, tickets, innboks,<br/>profil, velgspill"]
+    subgraph data["Testdata, sesjon og nøkkel"]
+        brukerData["data/users.inc.php"]
+        sakData["data/tickets.inc.php"]
+        spillData["data/games.inc.php"]
+        sesjon[("$_SESSION<br/>passord, spill, saker")]
+        config["config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
     end
 
-    subgraph includesBlokk["⚙️ includes/ 🔒 .htaccess"]
-        oppsett["oppsett.php<br/>session_start (HttpOnly), CSRF"]
-        config["🔐 config.local.php<br/>HEMMELIG_NOKKEL, BASE_URL"]
-        funksjoner["funksjoner.php<br/>escape, validering, spill, tickets"]
-        auth["auth.php<br/>innlogging, Argon2id, HMAC"]
-        krev["krev-innlogging.php"]
+    setup["setup.inc.php<br/>new Bruker(...)<br/>new SakKilde(...)<br/>new Spillkatalog(...)"]
+
+    subgraph klasser["includes/classes/: de tre klassene"]
+        bruker["Bruker: user.lib.php<br/>brukernavn, epost, omMeg, rolle,<br/>opprettet, spillIder,<br/>private passordHashverdi<br/>harEpost(), erRiktigPassord(),<br/>byttPassord(), lagre(),<br/>lagLenke(), erGyldigLenke(),<br/>private lagHmac()"]
+        sakKilde["SakKilde: ticket-source.lib.php<br/>private testSaker<br/>hentSaker(), tellUleste(),<br/>leggTilSak()"]
+        spillkatalog["Spillkatalog: game-catalog.lib.php<br/>spill<br/>erValgbartSpill(), hentSpill()"]
     end
 
-    subgraph lagring["💾 Lagring"]
-        dataFiler["includes/data/<br/>bruker, spill, tickets,<br/>innboks, vilkar-tekster"]
-        sesjon[("$_SESSION")]
-    end
+    sider["Sidene i roten<br/>bruker objektene direkte"]
 
-    subgraph visningBlokk["🎨 visning/ 🔒 .htaccess"]
-        header["header.php<br/>ariaCurrent(), logo, hero"]
-        sider["sider/*.php<br/>feilmeldinger, skjema-logo"]
-        footer["footer.php<br/>toast.php, ny-ticket-modal.php"]
-    end
+    brukerData --> setup
+    sakData --> setup
+    spillData --> setup
+    sesjon -->|"passord, spill"| setup
+    setup --> bruker
+    setup --> sakKilde
+    setup --> spillkatalog
+    bruker -->|"lagre()"| sesjon
+    sakKilde -->|"leggTilSak()"| sesjon
+    config -.->|"lagHmac(), lagLenke()"| bruker
+    bruker --> sider
+    sakKilde --> sider
+    spillkatalog --> sider
 
-    gamer -->|"forespørsel"| roten
-    roten -->|"require_once"| oppsett
-    oppsett --> config
-    oppsett --> funksjoner
-    oppsett --> auth
-    oppsett --> lagring
-    laasteSider -->|"require"| krev
-    roten -->|"require til slutt"| header
-    header --> sider --> footer
-    footer -->|"escape() (XSS)"| gamer
-
-    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
-    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
     classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
-    classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
+    classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
+    classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class gamer ute
-    class apneSider,laasteSider rot
-    class oppsett,funksjoner,auth,krev includes
+    class brukerData,sakData,spillData,sesjon lager
+    class setup,bruker,sakKilde,spillkatalog includes
+    class sider rot
     class config hemmeligStil
-    class dataFiler,sesjon lager
-    class header,sider,footer visningStil

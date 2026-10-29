@@ -7,14 +7,14 @@ function skhStart() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const IDLE = 3.0, WARN = 2.2;
   const assets = root.dataset.assets || '';
-  const logo = window.SKLogo || null;
 
-  const bus = (cls, on) => { root.classList.toggle(cls, on); if (logo) logo.state(cls, on); };
+  const bus = (cls, on) => { root.classList.toggle(cls, on); };
   let lastHeat = '';
-  const setHeat = v => { const s = (+v).toFixed(2); if (s === lastHeat) return; lastHeat = s; root.style.setProperty('--skh-heat', s); if (logo) logo.heat(s); };
+  const setHeat = v => { const s = (+v).toFixed(2); if (s === lastHeat) return; lastHeat = s; root.style.setProperty('--skh-heat', s); };
 
   const OK = { yellow: [0.852, 0.199, 91.9], orange: [0.646, 0.222, 41.1], rose: [0.712, 0.194, 13.4],
-               fuchsia: [0.591, 0.293, 322.9], green: [0.792, 0.209, 151.7], lime: [0.768, 0.233, 130.9] };
+               fuchsia: [0.591, 0.293, 322.9], green: [0.792, 0.209, 151.7], lime: [0.768, 0.233, 130.9],
+               red: [0.577, 0.245, 27.3] };
   function lin([L, C, h]) {
     const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
     const l = (L + 0.3963377774*a + 0.2158037573*b) ** 3, m = (L - 0.1055613458*a - 0.0638541728*b) ** 3, s = (L - 0.0894841775*a - 1.2914855480*b) ** 3;
@@ -55,7 +55,7 @@ function skhStart() {
     hud.replaceChildren(label + ' ', b, ' · ' + rest); hud.classList.toggle('is-crash', crash);
   }
   $('skh-report').addEventListener('click', () => { if (typeof window.openNewTicketModal === 'function') window.openNewTicketModal(games[current].id); });
-  $('skh-cases').addEventListener('click', () => { location.href = 'tickets.php'; });
+  $('skh-cases').addEventListener('click', () => { location.href = 'tickets.php?spill=' + encodeURIComponent(games[current].id); });
   for (const el of [card, dots]) {
     el.addEventListener('pointerenter', () => { held = true; });
     el.addEventListener('pointerleave', () => { held = false; });
@@ -125,12 +125,14 @@ function skhStart() {
   if (!window.THREE || !THREE.EffectComposer) { cssCrashLoop(); return; }
   const canvas = $('skh-gl');
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { cssCrashLoop(); return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { cssCrashLoop(); return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.outputEncoding = THREE.sRGBEncoding;
 
   const C = k => new THREE.Color(...lin(OK[k] || OK.orange));
+  const COL = {};
+  for (const k in OK) COL[k] = C(k);
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const scene = new THREE.Scene();
@@ -161,10 +163,9 @@ function skhStart() {
   const candy = new THREE.MeshPhysicalMaterial({
     color: C('orange'), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05,
     sheen: 0.7, sheenColor: C('yellow'), sheenRoughness: 0.3,
-    transmission: 0.15, thickness: 1.4, attenuationColor: C('orange'), attenuationDistance: 0.9,
     emissive: C('orange'), emissiveIntensity: 0.12
   });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), candy);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), candy);
   body.add(ball);
   const glowRing = new THREE.Mesh(new THREE.RingGeometry(R * 1.0, R * 1.09, 96),
     new THREE.MeshBasicMaterial({ color: C('yellow').multiplyScalar(1.6), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -188,6 +189,13 @@ function skhStart() {
   mouthCore.rotation.copy(mouth.rotation); mouthCore.position.set(0, -0.55, 0.77); body.add(mouthCore);
   const mouthTip = new THREE.Vector3(0, -0.36, 0.9);
 
+  const hatRed = new THREE.MeshPhysicalMaterial({ color: C('red'), roughness: 0.7, sheen: 1, sheenColor: C('rose'), sheenRoughness: 0.5 });
+  const hatFur = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.8, 0.8, 0.8), roughness: 1 });
+  const hat = new THREE.Group(); hat.rotation.set(-0.12, 0, -0.28); body.add(hat);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.1, 12, 48), hatFur); brim.rotation.x = Math.PI / 2; brim.position.y = 0.74; hat.add(brim);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.95, 32), hatRed); cone.position.y = 0.74 + 0.95 / 2; hat.add(cone);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), hatFur); pom.position.y = 0.74 + 0.95; hat.add(pom);
+
   const beams = [];
   const UP = new THREE.Vector3(0, 1, 0);
   eyes.forEach((eye, i) => {
@@ -209,11 +217,12 @@ function skhStart() {
       void main(){ vec2 g = vW.xz*0.9 + vec2(0., uTime*1.1); vec2 f = abs(fract(g)-.5)/fwidth(g);
         float line = 1.-min(min(f.x,f.y),1.); float d = length(vW.xz - vec2(uCx,0.));
         float fade = smoothstep(24.,1.5,d);
+        if (fade <= 0.) discard;
         float ring = uPulse * smoothstep(1.1,0.,abs(d-(1.-uPulse)*8.));
         vec3 col = mix(uFar,uNear,smoothstep(12.,0.,d))*(1.3+ring*3.5);
         gl_FragColor = vec4(col,(line*0.75+ring*0.7)*fade); }`
   });
-  const grid = new THREE.Mesh(new THREE.PlaneGeometry(80, 50), gridMat);
+  const grid = new THREE.Mesh(new THREE.PlaneGeometry(60, 50), gridMat);
   grid.rotation.x = -Math.PI / 2; grid.position.y = FLOOR; scene.add(grid);
   function radial(inner) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -229,7 +238,7 @@ function skhStart() {
   const DUST = 260, dustGeo = new THREE.BufferGeometry(), dp = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i++) { dp[i*3] = rand(-14, 12); dp[i*3+1] = rand(FLOOR, 4); dp[i*3+2] = rand(-8, 2); }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: C('yellow').multiplyScalar(1.5), size: 0.04, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })));
+  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(1.2), map: radial('rgba(255,255,255,1)'), size: 0.09, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   const TW = 400, TH = 520, PW = 1.25, PH = PW * TH / TW;
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -252,7 +261,7 @@ function skhStart() {
     } else {
       const gr = x.createLinearGradient(0, 58, 0, TH - 82); gr.addColorStop(0, rgbStr(g.farge, 0.9)); gr.addColorStop(1, 'rgba(20,10,8,0.95)');
       x.fillStyle = gr; x.fillRect(0, 0, TW, TH);
-      if (!hasModel) { x.fillStyle = '#fff'; x.font = '900 46px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; wrapText(x, g.navn, TW / 2, 58 + (TH - 140) / 2, TW - 80, 50); }
+      if (!hasModel) { x.fillStyle = '#fff'; x.font = '900 46px system-ui, "Segoe UI", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; wrapText(x, g.navn, TW / 2, 58 + (TH - 140) / 2, TW - 80, 50); }
     }
     if (hasModel) {
       const rg = x.createRadialGradient(TW / 2, TH / 2 - 20, 10, TW / 2, TH / 2 - 20, 190); rg.addColorStop(0, rgbStr(g.farge, 0.55)); rg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -263,7 +272,7 @@ function skhStart() {
     x.font = '700 22px ui-monospace, Consolas, monospace'; x.fillStyle = rgbStr(g.farge); x.fillText(`#${i + 1} TRENDER`, 24, 42);
     x.textAlign = 'right'; x.fillStyle = g.endring >= 0 ? rgbStr('rose') : rgbStr('green');
     x.fillText(`${g.endring >= 0 ? '▲' : '▼'}${Math.abs(g.endring)}%`, TW - 24, 42);
-    x.textAlign = 'center'; x.font = '800 30px Inter, system-ui, sans-serif'; x.fillStyle = 'rgba(248,246,242,0.95)';
+    x.textAlign = 'center'; x.font = '800 30px system-ui, "Segoe UI", sans-serif'; x.fillStyle = 'rgba(248,246,242,0.95)';
     const name = g.navn.length > 22 ? g.navn.slice(0, 21) + '…' : g.navn;
     x.fillText(name, TW / 2, TH - 38);
     roundRect(x, 6, 6, TW - 12, TH - 12, 28);
@@ -412,6 +421,7 @@ function skhStart() {
   function resize() {
     const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); composer.setSize(w, h);
+    bloom.setSize(w * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     halfH = CAM.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); halfW = halfH * camera.aspect;
     narrow = w < 768;
@@ -644,15 +654,15 @@ function skhStart() {
 
     const hurt = state === 'glitch' || state === 'fall' || state === 'impact';
     const flick = state === 'warn' && Math.random() < heat * 0.35;
-    if (hurt || flick) eyeGlow.color.copy(C('fuchsia')).multiplyScalar(2.8 + Math.random() * 1.6);
+    if (hurt || flick) eyeGlow.color.copy(COL.fuchsia).multiplyScalar(2.8 + Math.random() * 1.6);
     else eyeGlow.color.setRGB(1, 1, 1).multiplyScalar(1.8 + Math.sin(t * 5) * 0.3);
-    candy.emissive.copy(C('orange')).lerp(C('rose'), heat);
+    candy.emissive.copy(COL.orange).lerp(COL.rose, heat);
     candy.emissiveIntensity = 0.12 + heat * (0.45 + Math.sin(t * 18) * 0.15);
-    glowRing.material.color.copy(C('yellow')).lerp(C('rose'), heat).multiplyScalar(1.6 + heat * 1.5);
+    glowRing.material.color.copy(COL.yellow).lerp(COL.rose, heat).multiplyScalar(1.6 + heat * 1.5);
     glowRing.material.opacity = 0.55 + heat * 0.35 * (0.6 + Math.sin(t * 22) * 0.4);
     glowRing.visible = !hurt;
     mouthFlash = Math.max(0, mouthFlash - dt);
-    mouthGlow.color.copy(C('rose')).multiplyScalar(2.2 + mouthFlash * 3);
+    mouthGlow.color.copy(COL.rose).multiplyScalar(2.2 + mouthFlash * 3);
     rimA.position.set(head.position.x + 2.4, head.position.y + 1.2, -1.6);
     rimB.position.set(head.position.x - 2.6, head.position.y - 0.4, -1.4);
     rimA.intensity = hurt ? 90 + Math.random() * 60 : 55 + heat * (60 + Math.sin(t * 16) * 30);
@@ -677,7 +687,10 @@ function skhStart() {
     bloom.strength = hurt ? 1.25 : 0.8 + heat * 0.35;
 
     const pos = dustGeo.attributes.position;
-    for (let i = 0; i < DUST; i++) { let y = pos.getY(i) + dt * 0.25; if (y > 4) y = FLOOR; pos.setY(i, y); }
+    for (let i = 0; i < DUST; i++) {
+      let y = pos.getY(i) - dt * 0.35; if (y < FLOOR) y = 4;
+      pos.setY(i, y); pos.setX(i, pos.getX(i) + Math.sin(t * 0.8 + i) * dt * 0.12);
+    }
     pos.needsUpdate = true;
 
     if (!down || down.mode !== 'ring' || !down.drag) ringAngle += (ringTarget - ringAngle) * Math.min(1, dt * 3.4);
@@ -716,9 +729,10 @@ function skhStart() {
   }
 
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - last < 12.5) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (visible && !document.hidden && !root.hidden && root.clientWidth) { update(dt); composer.render(); }
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }

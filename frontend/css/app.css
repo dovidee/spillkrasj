@@ -22,14 +22,25 @@
   body {
     background: var(--side);
     color: var(--tekst);
-    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
   ::selection { background: var(--oransje); color: white; }
 
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
   ::-webkit-scrollbar-track { background: var(--side); }
-  ::-webkit-scrollbar-thumb { background: var(--linje); border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--oransje); }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(in oklch 90deg, color-mix(in oklch, var(--oransje) 55%, var(--gul)), var(--oransje));
+    border: 2px solid color-mix(in oklch, var(--oransje) 55%, black);
+    border-radius: 6px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(in oklch 90deg, var(--gul), color-mix(in oklch, var(--oransje) 55%, var(--gul)));
+  }
+  ::-webkit-scrollbar-corner { background: var(--side); }
+
+  @supports not selector(::-webkit-scrollbar) {
+    html { scrollbar-color: var(--oransje) var(--side); }
+  }
 }
 
 @layer components {
@@ -145,6 +156,11 @@
   .merke-lime    { --c: var(--lime); }
   .merke-noytral { --c: var(--dempet); }
 
+  .ikon {
+    display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -0.125em;
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
   .ikonboks {
     display: flex; align-items: center; justify-content: center; flex: none;
     width: 3rem; height: 3rem; border-radius: 0.75rem; font-size: 1.25rem;
@@ -201,7 +217,6 @@
     border: 4px solid var(--linje); background: var(--panel);
     transition: border-color 0.15s;
   }
-  .cover-ikke-utgitt img { filter: grayscale(1) brightness(0.55); }
 
   .merknad {
     overflow: hidden; border-radius: 0.375rem;

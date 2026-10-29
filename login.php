@@ -1,38 +1,53 @@
 <?php
-require_once __DIR__ . '/includes/oppsett.php';
+// ---------------------------------- OPPSETT ----------------------------------
+require_once __DIR__ . '/includes/setup.inc.php';
 
-$sidetittel = 'Login | SpillKrasj';
+// ----------------------------- SIDEINNSTILLINGER -----------------------------
+$sideTittel = 'Logg inn | SpillKrasj';
 
+// ------------------------------- STARTVERDIER --------------------------------
 $feil = [];
-$toast = null;
+$statusmelding = null;
 $epost = '';
 
 if (isset($_GET['loggetut'])) {
-    $toast = toast('Logget ut', 'Du har blitt logget ut av systemet.', 'info');
+    $statusmelding = lagStatusmelding(
+        'Logget ut',
+        'Du har blitt logget ut av systemet.',
+        'info'
+    );
 }
 
-// Mer info i tilbakestillpassord.php
-if (tekst($_GET, 'passord') === 'endret') {
-    $toast = toast('Passord endret', 'Logg inn med det nye passordet ditt.');
+// Mer info i new-password.php
+if (hentTekst($_GET, 'passord') === 'endret') {
+    $statusmelding = lagStatusmelding(
+        'Passord endret',
+        'Logg inn med det nye passordet ditt.'
+    );
 }
 
+// ----------------------------- SKJEMABEHANDLING ------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $epost = trim(tekst($_POST, 'epost'));
-    $passord = tekst($_POST, 'passord');
+    $epost = mb_trim(hentTekst($_POST, 'epost'));
+    $passord = hentTekst($_POST, 'passord');
 
-    if (!gyldigEpost($epost)) {
+    if (!erGyldigEpost($epost)) {
         $feil[] = 'Skriv inn en gyldig e-postadresse.';
     }
     if ($passord === '') {
         $feil[] = 'Skriv inn passordet ditt.';
     }
 
-
     if (empty($feil)) {
-        $epostStemmer = strtolower($epost) === strtolower($bruker['epost']);
-        $passordStemmer = riktigPassord($passord);
+        // erRiktigPassord() kjøres alltid, også når e-posten er feil, så
+        // svartiden ikke avslører om e-posten finnes.
+        $epostStemmer = $bruker->harEpost($epost);
+        $passordStemmer = $bruker->erRiktigPassord($passord);
         if ($epostStemmer && $passordStemmer) {
-            loggInn();
+            // Ny sesjons-ID mot sesjonsfiksering, så en plantet ID blir
+            // verdiløs.
+            session_regenerate_id(true);
+            $_SESSION['loggetInn'] = true;
             header('Location: index.php');
             exit;
         }
@@ -41,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require __DIR__ . '/visning/header.php';
-require __DIR__ . '/visning/sider/login.php';
-require __DIR__ . '/visning/footer.php';
+// ---------------------------------- VISNING ----------------------------------
+require __DIR__ . '/views/header.inc.php';
+require __DIR__ . '/views/pages/login.inc.php';
+require __DIR__ . '/views/footer.inc.php';

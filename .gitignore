@@ -9,6 +9,7 @@ config.local.php
 .vscode/
 *.code-workspace
 .history/
+.impeccable/
 
 *.log
 access_log
@@ -21,3 +22,4 @@ uploads/temp/
 *~
 
 *:Zone.Identifier
+config.local.inc.php

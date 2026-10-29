@@ -2,95 +2,52 @@
 config:
   flowchart:
     nodeSpacing: 25
-    rankSpacing: 45
+    rankSpacing: 40
 ---
-flowchart LR
-    subgraph frontend["🖥️ FRONTEND: nettleseren"]
-        gamer(["👤 Gamer"])
-        html["HTML, CSS og JS<br/>app.js viser toast og modal"]
+flowchart TB
+    nettleser(["Nettleser"])
+
+    subgraph oppsett["1. OPPSETT: includes/setup.inc.php"]
+        direction LR
+        feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"] --> sesjonStart["session_start()<br/>HttpOnly-cookie"] --> filer["config.local, functions,<br/>de tre klassene"] --> objekter["$bruker, $sakKilde, $spillKatalog<br/>fra data/ og $_SESSION"]
     end
 
-    subgraph backend["⚙️ BACKEND: PHP på Apache (XAMPP)"]
-        subgraph inngang["🚪 Inngang"]
-            apache["Apache<br/>ServerTokens Prod"]
-            htaccess["🔒 .htaccess<br/>includes/ og visning/ gir 403"]
-            oppsett["oppsett.php, lastes av alle sider<br/>session_start (HttpOnly)"]
-        end
-
-        subgraph sikkerhet["🔐 Sikkerhet: includes/"]
-            csrf["CSRF<br/>csrfFelt(), gyldigCsrf()<br/>hash_equals (timing), engangs (replay)"]
-            authn["Autentisering: auth.php<br/>riktigPassord() Argon2id<br/>loggInn() regenerate_id (fixation)"]
-            authz["Autorisering<br/>krev-innlogging.php: innlogget?<br/>innboks.php: admin eller support?"]
-            hmac["Reset-lenke: auth.php<br/>tilbakestillingsHmac()<br/>🔐 config.local.php"]
-        end
-
-        subgraph konto["👤 Konto"]
-            registrer["registrer.php<br/>svaktPassord(), samme svar"]
-            login["login.php"]
-            loggut["loggut.php<br/>loggUt()"]
-        end
-
-        subgraph forside["🏠 Forside, profil og spill"]
-            index["index.php<br/>hentTickets(), antallUleste()"]
-            profil["profil.php<br/>nytt passord, fjern spill"]
-            velgspill["velgspill.php<br/>gyldigeSpillIder()"]
-        end
-
-        subgraph ticketBlokk["🎫 Ticket, kontakt og vilkår"]
-            tickets["tickets.php<br/>spillKanVelges(), PRG"]
-            kontakt["kontaktoss.php<br/>godkjentskjema.php (PRG)"]
-            innboks["innboks.php"]
-            vilkar["vilkar.php"]
-        end
-
-        subgraph glemt["🔁 Glemt passord"]
-            reset["tilbakestillpassord.php"]
-            nytt["nyttpassord.php<br/>no-referrer, hash_equals"]
-        end
-
-        subgraph visning["🎨 visning/: maler"]
-            maler["header, sider, footer<br/>require til slutt fra alle sider<br/>escape() (XSS)"]
-        end
+    subgraph csrfBlokk["2. CSRF: setup.inc.php"]
+        direction LR
+        csrfSjekk{"POST: gyldig<br/>engangskode?"} -->|"Nei"| stopp["403 og exit"]
+        csrfSjekk -->|"Ja, eller GET"| nyKode["Ny engangskode<br/>$_SESSION['csrf']"] --> menyData["$loggetInn, $antallSaker"]
     end
 
-    subgraph database["💾 DATABASE: midlertidig lagring"]
-        dataFiler["includes/data/<br/>bruker (Argon2id), spill,<br/>tickets, innboks, vilkar-tekster"]
-        sesjon[("$_SESSION<br/>loggetinn, csrf, spill,<br/>tickets, henvendelser, passord")]
-        errorLog["📝 error.log<br/>dummy e-post"]
-        fremtid["Sprint 4: MySQL<br/>DATETIME, prepared statements"]
+    subgraph vaktBlokk["3. VAKT: login-guard.inc.php"]
+        direction LR
+        vakt{"innlogget?"} -->|"Nei"| tilLogin["login.php"]
     end
 
-    gamer -->|"forespørsel"| apache
-    apache -.->|"direkte tilgang"| htaccess
-    apache --> konto
-    apache --> forside
-    apache --> ticketBlokk
-    apache --> glemt
-    oppsett -->|"hver POST"| csrf
-    konto --> authn
-    forside --> authz
-    ticketBlokk --> authz
-    glemt --> hmac
-    authn --> dataFiler
-    sikkerhet --> sesjon
-    ticketBlokk --> sesjon
-    hmac --> errorLog
-    dataFiler -.->|"erstattes"| fremtid
-    maler -->|"ferdig HTML"| html
-    html --> gamer
+    subgraph logikk["4. LOGIKK: siden i roten, f.eks. tickets.php"]
+        direction LR
+        skjema["SKJEMABEHANDLING<br/>hentTekst(), validering, $feil"] -->|"Ingen feil"| lagring["Lagre i $_SESSION<br/>header('Location: ...'), exit"] --> prg["Ny GET (PRG)"]
+        skjema -->|"Feil, eller GET"| sidedata["SIDEDATA<br/>variabler til visningen"]
+    end
+
+    subgraph visning["5. VISNING: views/"]
+        direction LR
+        header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>sikreTekst() mot XSS"] --> footer["footer.inc.php"] --> ferdig["Ferdig HTML<br/>til nettleseren"]
+    end
+
+    nettleser -->|"forespørsel"| oppsett
+    oppsett --> csrfBlokk
+    csrfBlokk -->|"Ja, eller GET"| vaktBlokk
+    vaktBlokk -->|"Ja, eller åpen side"| logikk
+    logikk -->|"Feil, eller GET"| visning
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
-    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
-    classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
-    classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
+    classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef visningStil fill:#FFE4B5,stroke:#333,stroke-width:2px,color:black
-    classDef fremtidStil fill:#F5F5F5,stroke:#999,stroke-width:1px,stroke-dasharray:4 3,color:#333
+    classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class gamer,html,apache,errorLog ute
-    class registrer,login,loggut,index,profil,velgspill,tickets,kontakt,innboks,vilkar,reset,nytt rot
-    class oppsett,csrf,authn,authz,hmac includes
-    class htaccess laas
-    class dataFiler,sesjon lager
-    class maler visningStil
-    class fremtid fremtidStil
+    class nettleser ute
+    class feilhandtering,sesjonStart,filer,objekter,csrfSjekk,nyKode,menyData includes
+    class vakt,skjema,lagring,sidedata,tilLogin,prg rot
+    class header,sideMal,footer,ferdig visningStil
+    class stopp laas
