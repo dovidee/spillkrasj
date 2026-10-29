@@ -13,7 +13,8 @@ function skhStart() {
   const setHeat = v => { const s = (+v).toFixed(2); if (s === lastHeat) return; lastHeat = s; root.style.setProperty('--skh-heat', s); };
 
   const OK = { yellow: [0.852, 0.199, 91.9], orange: [0.646, 0.222, 41.1], rose: [0.712, 0.194, 13.4],
-               fuchsia: [0.591, 0.293, 322.9], green: [0.792, 0.209, 151.7], lime: [0.768, 0.233, 130.9] };
+               fuchsia: [0.591, 0.293, 322.9], green: [0.792, 0.209, 151.7], lime: [0.768, 0.233, 130.9],
+               red: [0.577, 0.245, 27.3] };
   function lin([L, C, h]) {
     const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
     const l = (L + 0.3963377774*a + 0.2158037573*b) ** 3, m = (L - 0.1055613458*a - 0.0638541728*b) ** 3, s = (L - 0.0894841775*a - 1.2914855480*b) ** 3;
@@ -24,48 +25,43 @@ function skhStart() {
   const cssOf = k => { const [L, C, h] = OK[k] || OK.orange; return `oklch(${L * 100}% ${C} ${h})`; };
   const rgbStr = (k, a = 1) => { const [r, g, b] = lin(OK[k] || OK.orange).map(v => Math.round(toSrgb(v) * 255)); return `rgba(${r},${g},${b},${a})`; };
 
-  const feed = $('skh-feed'), log = $('skh-log'), hud = $('skh-hud');
+  const card = $('skh-card'), dots = $('skh-dots'), hud = $('skh-hud');
   let current = 0, held = false;
-  const loadedAt = Date.now();
-  games.forEach((g, i) => { g.crashedAt = loadedAt - i * 4 * 60000; });
-  const clock = ms => new Date(ms).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
-  function cell(tag, cls, text) {
-    const el = document.createElement(tag); el.className = cls; el.textContent = text; return el;
+  games.forEach((g, i) => {
+    const d = document.createElement('button');
+    d.type = 'button'; d.className = 'skh-dot'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', g.navn);
+    d.addEventListener('click', () => goTo(i, true));
+    dots.appendChild(d);
+  });
+  function fillCard(i) {
+    const g = games[i];
+    root.style.setProperty('--skh-accent', cssOf(g.farge));
+    $('skh-rank').textContent = `Trender #${i + 1} av ${N}`;
+    $('skh-status').textContent = g.status;
+    $('skh-game').textContent = g.navn;
+    const up = g.endring >= 0, strong = document.createElement('strong'), em = document.createElement('em');
+    strong.textContent = g.rapporter; em.className = up ? 'up' : 'down';
+    em.textContent = `${up ? '▲' : '▼'} ${Math.abs(g.endring)} %`;
+    $('skh-meta').replaceChildren(strong, ' krasj-rapporter denne uka · ', em);
+    $('skh-code').textContent = g.kode; $('skh-err').textContent = g.feil;
+    [...dots.children].forEach((d, k) => { d.classList.toggle('is-on', k === i); d.setAttribute('aria-selected', String(k === i)); });
   }
-  function logRow(k, active) {
-    const g = games[k], li = document.createElement('li'), row = document.createElement('button');
-    row.type = 'button'; row.className = 'skh-row'; row.setAttribute('aria-pressed', String(active));
-    row.style.setProperty('--c', cssOf(g.farge));
-    const time = cell('time', 'skh-row-time', clock(g.crashedAt)); time.dateTime = new Date(g.crashedAt).toISOString();
-    const sig = cell('span', 'skh-row-sig', ''); sig.append(cell('code', 'skh-row-code', g.kode), ' ', g.feil);
-    const change = `${g.endring >= 0 ? '+' : '-'}${Math.abs(g.endring)} %`;
-    row.append(time, cell('span', 'skh-row-game', g.navn), cell('span', 'skh-row-status', g.status), sig,
-      cell('span', 'skh-row-trend', `${g.rapporter} rapporter denne uka, ${change}`));
-    row.addEventListener('click', () => goTo(k, true));
-    li.append(row); return li;
+  function swapCard(i) {
+    card.classList.add('skh-out');
+    setTimeout(() => { fillCard(i); card.classList.remove('skh-out'); }, reduce ? 0 : 280);
   }
-  function fillLog(i) {
-    root.style.setProperty('--skh-accent', cssOf(games[i].farge));
-    const hadFocus = log.contains(document.activeElement);
-    const order = [];
-    for (let k = 0; k < N; k++) order.push(k);
-    order.sort((a, b) => games[b].crashedAt - games[a].crashedAt);
-    const rows = [];
-    for (const k of order) rows.push(logRow(k, k === i));
-    log.replaceChildren(...rows);
-    if (hadFocus) log.querySelector('[aria-pressed="true"]').focus();
-  }
-  function logCrash(i) { games[i].crashedAt = Date.now(); fillLog(i); }
   function setHud(label, code, rest, crash) {
     const b = document.createElement('b'); b.textContent = code;
     hud.replaceChildren(label + ' ', b, ' · ' + rest); hud.classList.toggle('is-crash', crash);
   }
   $('skh-report').addEventListener('click', () => { if (typeof window.openNewTicketModal === 'function') window.openNewTicketModal(games[current].id); });
   $('skh-cases').addEventListener('click', () => { location.href = 'tickets.php?spill=' + encodeURIComponent(games[current].id); });
-  feed.addEventListener('pointerenter', () => { held = true; });
-  feed.addEventListener('pointerleave', () => { held = false; });
-  feed.addEventListener('focusin', () => { held = true; });
-  feed.addEventListener('focusout', e => { if (!feed.contains(e.relatedTarget)) held = false; });
+  for (const el of [card, dots]) {
+    el.addEventListener('pointerenter', () => { held = true; });
+    el.addEventListener('pointerleave', () => { held = false; });
+    el.addEventListener('focusin', () => { held = true; });
+    el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) held = false; });
+  }
 
 
   const nav = document.querySelector('[data-skh-nav]');
@@ -100,9 +96,9 @@ function skhStart() {
   let scene3d = null;
   function goTo(i, byUser) {
     if (scene3d) scene3d.show(i, byUser);
-    else { current = i; fillLog(i); }
+    else { current = i; swapCard(i); }
   }
-  fillLog(0);
+  fillCard(0);
 
   function cssCrashLoop() {
     const cycle = () => {
@@ -114,7 +110,7 @@ function skhStart() {
         const next = (current + 1) % N, g = games[next]; setHud('FATAL', g.kode, g.feil, true);
         setTimeout(() => {
           bus('is-glitch', false); bus('is-impact', true); bus('is-dazed', true);
-          current = next; logCrash(next); setHud('DUMP', 'written', `${g.id}.dmp`, true);
+          current = next; swapCard(next); setHud('DUMP', 'written', `${g.id}.dmp`, true);
           setTimeout(() => bus('is-impact', false), 110);
           setTimeout(() => {
             bus('is-crashing', false); bus('is-dazed', false); setHeat(0);
@@ -140,20 +136,16 @@ function skhStart() {
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const scene = new THREE.Scene();
-  const backdrop = document.createElement('canvas');
-  function paintBackdrop(w, h, pr) {
-    backdrop.width = w; backdrop.height = h; const x = backdrop.getContext('2d');
-    x.fillStyle = '#15110e'; x.fillRect(0, 0, w, h);
-    const glow = x.createRadialGradient(w * 0.28, h * 0.62, 0, w * 0.28, h * 0.62, Math.max(w, h) * 0.55);
-    glow.addColorStop(0, 'rgba(245,73,0,0.16)'); glow.addColorStop(1, 'rgba(245,73,0,0)');
-    x.fillStyle = glow; x.fillRect(0, 0, w, h);
-    const step = 22 * pr, dot = Math.max(1, Math.round(1.25 * pr));
-    x.fillStyle = 'rgba(255,236,214,0.08)';
-    for (let y = step / 2; y < h; y += step) {
-      for (let dx = step / 2; dx < w; dx += step) x.fillRect(Math.round(dx), Math.round(y), dot, dot);
+  {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+    const lg = x.createLinearGradient(0, 0, 512, 0);
+    lg.addColorStop(0, '#3a1a08'); lg.addColorStop(0.45, '#2a120a'); lg.addColorStop(1, '#1a0d0c');
+    x.fillStyle = lg; x.fillRect(0, 0, 512, 256);
+    for (const [cx, cy, r, col] of [[360, 130, 300, 'rgba(245,110,20,0.30)'], [110, 150, 260, 'rgba(253,199,0,0.14)'], [250, 250, 320, 'rgba(200,0,222,0.10)']]) {
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 512, 256);
     }
-    if (scene.background) scene.background.dispose();
-    const t = new THREE.CanvasTexture(backdrop); t.encoding = THREE.sRGBEncoding; scene.background = t;
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; scene.background = t;
   }
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
@@ -162,8 +154,8 @@ function skhStart() {
   const CAM = new THREE.Vector3(0, 0.3, 9);
   camera.position.copy(CAM);
   const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-3, 4, 5); scene.add(key);
-  const rimA = new THREE.PointLight(C('yellow'), 55, 12); scene.add(rimA);
-  const rimB = new THREE.PointLight(C('orange'), 35, 12); scene.add(rimB);
+  const rimA = new THREE.PointLight(C('fuchsia'), 55, 12); scene.add(rimA);
+  const rimB = new THREE.PointLight(C('green'), 35, 12); scene.add(rimB);
 
   const R = 0.95;
   const head = new THREE.Group(); scene.add(head);
@@ -197,11 +189,18 @@ function skhStart() {
   mouthCore.rotation.copy(mouth.rotation); mouthCore.position.set(0, -0.55, 0.77); body.add(mouthCore);
   const mouthTip = new THREE.Vector3(0, -0.36, 0.9);
 
+  const hatRed = new THREE.MeshPhysicalMaterial({ color: C('red'), roughness: 0.7, sheen: 1, sheenColor: C('rose'), sheenRoughness: 0.5 });
+  const hatFur = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.8, 0.8, 0.8), roughness: 1 });
+  const hat = new THREE.Group(); hat.rotation.set(-0.12, 0, -0.28); body.add(hat);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.1, 12, 48), hatFur); brim.rotation.x = Math.PI / 2; brim.position.y = 0.74; hat.add(brim);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.95, 32), hatRed); cone.position.y = 0.74 + 0.95 / 2; hat.add(cone);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), hatFur); pom.position.y = 0.74 + 0.95; hat.add(pom);
+
   const beams = [];
   const UP = new THREE.Vector3(0, 1, 0);
   eyes.forEach((eye, i) => {
     const sx = i === 0 ? -1 : 1;
-    for (const [k, w, off] of [['orange', 0.016, 0.07], ['yellow', 0.02, 0], ['orange', 0.016, -0.07]]) {
+    for (const [k, w, off] of [['fuchsia', 0.016, 0.07], ['yellow', 0.02, 0], ['green', 0.016, -0.07]]) {
       const len = 9, geo = new THREE.CylinderGeometry(w, w * 0.35, len, 8, 1, true); geo.translate(0, len / 2, 0);
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: C(k).multiplyScalar(2.6), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
       m.userData = { eye, dir: new THREE.Vector3(sx, -0.36 + off, 0.25).normalize() };
@@ -210,6 +209,21 @@ function skhStart() {
   });
 
   const FLOOR = -1.6;
+  const gridMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, extensions: { derivatives: true },
+    uniforms: { uTime: { value: 0 }, uNear: { value: C('orange') }, uFar: { value: C('fuchsia') }, uPulse: { value: 0 }, uCx: { value: 0 } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uTime,uPulse,uCx; uniform vec3 uNear,uFar; varying vec3 vW;
+      void main(){ vec2 g = vW.xz*0.9 + vec2(0., uTime*1.1); vec2 f = abs(fract(g)-.5)/fwidth(g);
+        float line = 1.-min(min(f.x,f.y),1.); float d = length(vW.xz - vec2(uCx,0.));
+        float fade = smoothstep(24.,1.5,d);
+        if (fade <= 0.) discard;
+        float ring = uPulse * smoothstep(1.1,0.,abs(d-(1.-uPulse)*8.));
+        vec3 col = mix(uFar,uNear,smoothstep(12.,0.,d))*(1.3+ring*3.5);
+        gl_FragColor = vec4(col,(line*0.75+ring*0.7)*fade); }`
+  });
+  const grid = new THREE.Mesh(new THREE.PlaneGeometry(60, 50), gridMat);
+  grid.rotation.x = -Math.PI / 2; grid.position.y = FLOOR; scene.add(grid);
   function radial(inner) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
     const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -224,7 +238,7 @@ function skhStart() {
   const DUST = 260, dustGeo = new THREE.BufferGeometry(), dp = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i++) { dp[i*3] = rand(-14, 12); dp[i*3+1] = rand(FLOOR, 4); dp[i*3+2] = rand(-8, 2); }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: C('yellow').multiplyScalar(1.5), size: 0.04, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })));
+  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(1.2), map: radial('rgba(255,255,255,1)'), size: 0.09, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   const TW = 400, TH = 520, PW = 1.25, PH = PW * TH / TW;
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -337,7 +351,7 @@ function skhStart() {
   const STACK_MAX = 10, SLOT_H = 0.16, WORD_W = 0.95;
   const stacks = [
     { side: -1, tints: ['green', 'lime'],    items: [], pushT: 0,   fireT: 1.4 },
-    { side: 1,  tints: ['yellow', 'orange'],  items: [], pushT: 0.3, fireT: 2.3 }
+    { side: 1,  tints: ['rose', 'fuchsia'],  items: [], pushT: 0.3, fireT: 2.3 }
   ];
   const shots = [];
   const stackX = s => base.x + s.side * 1.55 * head.scale.x;
@@ -407,15 +421,13 @@ function skhStart() {
   function resize() {
     const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); composer.setSize(w, h);
-    const pr = renderer.getPixelRatio();
-    bloom.setSize(w * pr / 2, h * pr / 2);
-    paintBackdrop(Math.round(w * pr), Math.round(h * pr), pr);
+    bloom.setSize(w * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     halfH = CAM.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); halfW = halfH * camera.aspect;
     narrow = w < 768;
     const sc = narrow ? 0.62 : 1;
     head.scale.setScalar(sc);
-    base.set(narrow ? 0 : Math.max(-halfW * 0.42, -halfW + RX + 0.9), narrow ? halfH * 0.38 : -0.45, 0);
+    base.set(narrow ? 0 : Math.min(halfW * 0.4, halfW - (RX + 0.9)), narrow ? halfH * 0.38 : 0.05, 0);
   }
   new ResizeObserver(resize).observe(root); resize();
 
@@ -434,7 +446,7 @@ function skhStart() {
 
   scene3d = {
     show(i) {
-      current = i; ringTarget = nearest(-i * SLOT); fillLog(i);
+      current = i; ringTarget = nearest(-i * SLOT); swapCard(i);
       spit(games[i], 12); idleT = 0;
     }
   };
@@ -470,7 +482,7 @@ function skhStart() {
       if (head.position.y <= floorY) {
         head.position.y = floorY; go('impact');
         const g = games[pending];
-        current = pending; ringTarget = nearest(-pending * SLOT); logCrash(pending); heat = 0;
+        current = pending; ringTarget = nearest(-pending * SLOT); swapCard(pending); heat = 0;
         shake = reduce ? 0 : 0.5; shockAge = 0; splatter(g); flash('is-impact', 110); bus('is-dazed', true);
         setHud('DUMP', 'written', `${g.id}.dmp`, true);
       }
@@ -527,7 +539,7 @@ function skhStart() {
   const zPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   let down = null, hovered = -1;
   const samples = [];
-  const isUi = e => !!e.target.closest('.skh-feed, button, a');
+  const isUi = e => !!e.target.closest('.skh-card, .skh-dots, .skh-swap, button, a');
   function toNdc(e) { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); }
   function pointerWorld() { ray.setFromCamera(ndc, camera); const p = new THREE.Vector3(); return ray.ray.intersectPlane(zPlane, p) ? p : null; }
   function tileIndexOf(o) { while (o) { if (o.userData && Number.isInteger(o.userData.index)) return o.userData.index; o = o.parent; } return -1; }
@@ -654,7 +666,6 @@ function skhStart() {
     rimA.position.set(head.position.x + 2.4, head.position.y + 1.2, -1.6);
     rimB.position.set(head.position.x - 2.6, head.position.y - 0.4, -1.4);
     rimA.intensity = hurt ? 90 + Math.random() * 60 : 55 + heat * (60 + Math.sin(t * 16) * 30);
-    rimA.color.copy(hurt ? COL.fuchsia : COL.yellow);
 
     head.updateMatrixWorld(true);
     for (const b of beams) {
@@ -663,19 +674,23 @@ function skhStart() {
       b.material.opacity = 0.5 + Math.sin(t * 9 + b.id) * 0.25 + heat * 0.3;
     }
 
+    gridMat.uniforms.uTime.value = t; gridMat.uniforms.uCx.value = head.position.x;
     const hNorm = Math.min(1, Math.max(0, (head.position.y - FLOOR - R * sc) / 1.8));
     shadow.position.x = head.position.x; shadow.scale.setScalar(sc * (1.2 - hNorm * 0.45));
     shadow.material.opacity = 1 - hNorm * 0.45;
     shock.position.x = head.position.x;
     if (shockAge >= 0) {
       shockAge += dt; const k = shockAge / 1.1;
-      shock.scale.setScalar(1 + k * 6); shock.material.opacity = Math.max(0, 1 - k);
-      if (k >= 1) shockAge = -1;
+      shock.scale.setScalar(1 + k * 6); shock.material.opacity = Math.max(0, 1 - k); gridMat.uniforms.uPulse.value = Math.max(0, 1 - k);
+      if (k >= 1) { shockAge = -1; gridMat.uniforms.uPulse.value = 0; }
     }
     bloom.strength = hurt ? 1.25 : 0.8 + heat * 0.35;
 
     const pos = dustGeo.attributes.position;
-    for (let i = 0; i < DUST; i++) { let y = pos.getY(i) + dt * 0.25; if (y > 4) y = FLOOR; pos.setY(i, y); }
+    for (let i = 0; i < DUST; i++) {
+      let y = pos.getY(i) - dt * 0.35; if (y < FLOOR) y = 4;
+      pos.setY(i, y); pos.setX(i, pos.getX(i) + Math.sin(t * 0.8 + i) * dt * 0.12);
+    }
     pos.needsUpdate = true;
 
     if (!down || down.mode !== 'ring' || !down.drag) ringAngle += (ringTarget - ringAngle) * Math.min(1, dt * 3.4);
@@ -714,9 +729,10 @@ function skhStart() {
   }
 
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - last < 12.5) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (visible && !document.hidden && !root.hidden && root.clientWidth) { update(dt); composer.render(); }
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }

@@ -9,6 +9,7 @@ config.local.php
 .vscode/
 *.code-workspace
 .history/
+.impeccable/
 
 *.log
 access_log
