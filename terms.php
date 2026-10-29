@@ -1,5 +1,5 @@
 <?php
-// Vilkår for bruk. Bare tekst, ingen skjemabehandling.
+// Viser vilkårene for bruk, uten skjemabehandling.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';

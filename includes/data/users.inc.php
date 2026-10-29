@@ -2,8 +2,8 @@
 /**
  * Testbrukeren til databasen kommer i sprint 4.
  *
- * @return array Testbrukeren, med e-post, passordets hashverdi, rolle og
- *     spill.
+ * @return array Testbrukeren, med brukernavn, e-post, passordets hashverdi,
+ *     om meg, rolle, dato og spill.
  */
 
 return [

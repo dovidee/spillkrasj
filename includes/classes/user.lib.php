@@ -1,5 +1,5 @@
 <?php
-// Klassen har ansvar for brukerens epost, passord, og tilbakestillingslenker. 
+// Klassen har ansvar for brukerens epost, passord, og tilbakestillingslenker.
 
 class Bruker {
     // $passordHashverdi er Argon2id-hashverdien, aldri selve passordet.
