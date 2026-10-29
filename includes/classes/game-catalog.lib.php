@@ -8,7 +8,15 @@ class Spillkatalog {
         return is_string($spillId) && isset($this->spill[$spillId]);
     }
 
-    // Forutsetter at alle ID-ene finnes i katalogen.
+    /**
+     * Henter spillene med de gitte ID-ene.
+     *
+     * Forutsetter at alle ID-ene finnes i katalogen, ellers stopper siden med
+     * et unntak.
+     *
+     * @return array Spillene med spill-ID som nøkkel, hvert med tittel og
+     *     bilde.
+     */
     public function hentSpill(array $spillIder): array {
         $valgteSpill = [];
         foreach ($spillIder as $spillId) {

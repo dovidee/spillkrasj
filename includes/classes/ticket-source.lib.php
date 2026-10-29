@@ -3,8 +3,15 @@
 class SakKilde {
     public function __construct(private array $testSaker) {}
 
-    // Nye saker legges bakerst i $_SESSION, så de snus. Testdataene kommer
-    // alltid etter.
+    /**
+     * Alle saker, nyeste først.
+     *
+     * Nye saker legges bakerst i $_SESSION, så de snus. Testdataene kommer
+     * alltid etter.
+     *
+     * @return array Sakene, hver med id, spill, tittel, beskrivelse, status,
+     *     dato, alvorlighetsgrad, om den er ulest og vedlegg.
+     */
     public function hentSaker(): array {
         return array_merge(
             array_reverse($_SESSION['saker'] ?? []),

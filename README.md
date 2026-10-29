@@ -62,7 +62,7 @@ PHP og frontend er skilt: `frontend/` har ingen PHP, bare CSS, JavaScript og bil
 | `includes/` | Felles PHP for alle sidene: `setup.inc.php` (lastes først på hver side og lager objektene), `error-handling.inc.php` (gjør PHP-feil om til unntak og viser en generell feilside), `config.local.inc.php` (hemmelig nøkkel og `NETTSTED_URL`, ikke i git), `functions.inc.php` (konstanter, sikreTekst(), validering), `login-guard.inc.php` | `.inc.php` |
 | `includes/classes/` | Tre klasser, en per fil: `Bruker` (user), `SakKilde` (ticket-source) og `Spillkatalog` (game-catalog) | `.lib.php` |
 | `includes/data/` | Testdata til databasen kommer: bruker, tickets, spill, innboks | `.inc.php` |
-| `views/` | PHP-filer som skriver ut HTML-en, med `<?= ?>`, `foreach` og `if` (som gangetabellen i kapittel 4): `header.inc.php`, `footer.inc.php`, `error-messages.inc.php`, `toast.inc.php`, `form-logo.inc.php`, `new-ticket-modal.inc.php` | `.inc.php` |
+| `views/` | PHP-filer som skriver ut HTML-en, med `<?= ?>`, `foreach` og `if` (som gangetabellen i kapittel 4): `header.inc.php`, `footer.inc.php`, `form-errors.inc.php`, `status-popup.inc.php`, `form-logo.inc.php`, `new-ticket-popup.inc.php` | `.inc.php` |
 | `views/pages/` | HTML-en for hver side, samme navn som siden i roten | `.inc.php` |
 | `frontend/` | **Ingen PHP.** `hero.html` (3D-heroen), `navbar-logo.html` (logoen), `css/`, `js/`, logo, favicon, `covers/` (spillbilder), `models/` (3D-modeller til heroen) | CSS, JS, bilder |
 

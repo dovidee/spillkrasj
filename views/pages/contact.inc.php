@@ -7,7 +7,7 @@
     </p>
   </div>
 
-  <?php require __DIR__ . '/../error-messages.inc.php'; ?>
+  <?php require __DIR__ . '/../form-errors.inc.php'; ?>
 
   <form method="post" action="contact.php" class="kort p-6 sm:p-8 space-y-6">
     <?= lagCsrfFelt() ?>

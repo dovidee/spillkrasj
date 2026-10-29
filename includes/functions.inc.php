@@ -26,7 +26,17 @@ function erGyldigEpost(string $epost): bool {
         && filter_var($epost, FILTER_VALIDATE_EMAIL) !== false;
 }
 
-// NIST SP 800-63B-4. Grensen på 100 forsøk per bruker trenger database.
+/**
+ * Sjekker et nytt passord etter NIST SP 800-63B-4.
+ *
+ * Reglene, i rekkefølge: minst PASSORD_MIN tegn, maks PASSORD_MAKS byte,
+ * ingen "spillkrasj" eller e-posten, og ikke bare mellomrom. Ingen krav om
+ * tall eller spesialtegn, fordi NIST forbyr slike regler. Grensen på 100
+ * forsøk per bruker trenger database.
+ *
+ * @link https://pages.nist.gov/800-63-4/sp800-63b.html
+ * @return array Feilmeldingene, tom hvis passordet er godkjent.
+ */
 function finnPassordFeil(
     #[\SensitiveParameter] string $passord,
     #[\SensitiveParameter] string $bekreftPassord,
@@ -75,7 +85,15 @@ function lagCsrfFelt(): string {
         . sikreTekst($_SESSION['csrf']) . '">';
 }
 
-// hash_equals() mot tidsangrep, med den kjente verdien først.
+/**
+ * Sjekker CSRF-engangskoden fra skjemaet mot den i sesjonen.
+ *
+ * hash_equals() mot tidsangrep, med den kjente verdien først. Uten kode i
+ * sesjonen er svaret alltid false, så en tom kode fra skjemaet godtas aldri.
+ *
+ * @link https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+ * @return bool true bare når kodene er like.
+ */
 function erGyldigEngangskode(string $innsendtEngangskode): bool {
     $engangskode = $_SESSION['csrf'] ?? '';
     return $engangskode !== ''
@@ -92,7 +110,7 @@ function formaterDato(string $dato): string {
     return date('d.m.Y', strtotime($dato));
 }
 
-// $type er ok, feil eller info. Vises av views/toast.inc.php.
+// $type er ok, feil eller info. Vises av views/status-popup.inc.php.
 function lagStatusmelding(
     string $tittel,
     string $tekst,

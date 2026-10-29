@@ -36,8 +36,16 @@ class Bruker {
         $_SESSION['spill'] = $this->spillIder;
     }
 
-    // HMAC: ingen koder må lagres, og lenken dør når passordet endres.
-    // NETTSTED_URL i stedet for Host-feltet, mot forfalskede lenker.
+    /**
+     * Lager en signert lenke for å tilbakestille passordet.
+     *
+     * HMAC: ingen koder må lagres, og lenken dør når passordet endres, fordi
+     * hashverdien til passordet er med i signaturen. NETTSTED_URL i stedet
+     * for Host-feltet, mot forfalskede lenker.
+     *
+     * @link https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+     * @return string Hele lenken, med e-post, utløpstid og HMAC.
+     */
     public function lagLenke(): string {
         // 60 sek for testing, skal være 900.
         $utloper = time() + 60;
@@ -48,7 +56,14 @@ class Bruker {
         ]);
     }
 
-    // hash_equals() mot tidsangrep, som i erGyldigEngangskode().
+    /**
+     * Sjekker en lenke fra lagLenke().
+     *
+     * Lenken må ha riktig e-post, ikke ha utløpt og ha riktig HMAC.
+     * hash_equals() mot tidsangrep, som i erGyldigEngangskode().
+     *
+     * @return bool true bare når alle tre stemmer.
+     */
     public function erGyldigLenke(
         string $epost,
         int $utloper,

@@ -4,7 +4,7 @@
   <div class="kort p-6 sm:p-8 space-y-6">
     <h1 class="text-xl md:text-2xl font-bold text-white">Tilbakestill passord</h1>
 
-    <?php require __DIR__ . '/../error-messages.inc.php'; ?>
+    <?php require __DIR__ . '/../form-errors.inc.php'; ?>
 
     <form method="post" action="password-reset.php" class="space-y-5">
       <?= lagCsrfFelt() ?>

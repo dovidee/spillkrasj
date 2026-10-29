@@ -6,7 +6,7 @@
 
   <?php
   $feilKlasse = 'max-w-xl';
-  require __DIR__ . '/../error-messages.inc.php';
+  require __DIR__ . '/../form-errors.inc.php';
   ?>
 
   <form method="post" action="game-selection.php" class="space-y-8">
