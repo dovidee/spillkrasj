@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bruker->omMeg = $omMeg;
 
         if (empty($feil)) {
+            $bruker->lagre();
             $statusmelding = lagStatusmelding(
                 'Endringer lagret!',
                 'Profilen er oppdatert.'

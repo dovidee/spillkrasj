@@ -26,10 +26,21 @@
   }
   ::selection { background: var(--oransje); color: white; }
 
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
   ::-webkit-scrollbar-track { background: var(--side); }
-  ::-webkit-scrollbar-thumb { background: var(--linje); border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--oransje); }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(in oklch 90deg, color-mix(in oklch, var(--oransje) 55%, var(--gul)), var(--oransje));
+    border: 2px solid color-mix(in oklch, var(--oransje) 55%, black);
+    border-radius: 6px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(in oklch 90deg, var(--gul), color-mix(in oklch, var(--oransje) 55%, var(--gul)));
+  }
+  ::-webkit-scrollbar-corner { background: var(--side); }
+
+  @supports not selector(::-webkit-scrollbar) {
+    html { scrollbar-color: var(--oransje) var(--side); }
+  }
 }
 
 @layer components {

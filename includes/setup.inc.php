@@ -31,7 +31,7 @@ $bruker = new Bruker(
     $testBrukere[0]['brukernavn'],
     $testBrukere[0]['epost'],
     $_SESSION['passord'] ?? $testBrukere[0]['passord'],
-    $testBrukere[0]['omMeg'],
+    $_SESSION['omMeg'] ?? $testBrukere[0]['omMeg'],
     $testBrukere[0]['rolle'],
     $testBrukere[0]['opprettet'],
     $_SESSION['spill'] ?? $testBrukere[0]['spill'],

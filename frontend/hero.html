@@ -6,31 +6,22 @@
 
 
   <div class="skh-inner">
-    <div class="skh-content">
-      <h2 class="skh-heading">Hva krasjer <span>denne uka?</span></h2>
+    <h2 class="skh-heading">Hva krasjer <span>denne uka?</span></h2>
 
-      <article class="skh-card" id="skh-card" aria-live="polite">
-        <div class="skh-card-top">
-          <span class="skh-rank" id="skh-rank">Trender #1 av 3</span>
-          <span class="skh-status" id="skh-status">Under analyse</span>
-        </div>
-        <h3 class="skh-game" id="skh-game">Rainbow Six Siege</h3>
-        <p class="skh-meta" id="skh-meta"><strong>412</strong> krasj-rapporter denne uka · <em class="up">▲ 38 %</em></p>
-        <p class="skh-code"><code id="skh-code">0xC0000005</code><span id="skh-err">ACCESS_VIOLATION</span></p>
-        <div class="skh-actions">
-          <button type="button" class="skh-btn skh-btn-main" id="skh-report">Rapporter krasj</button>
-          <button type="button" class="skh-btn skh-btn-ghost" id="skh-cases">Se saker</button>
-        </div>
-      </article>
-
-      <div class="skh-dots" id="skh-dots" role="tablist" aria-label="Velg spill"></div>
-    </div>
+    <section class="skh-feed" id="skh-feed" aria-label="Krasjlogg">
+      <div class="skh-feed-top">
+        <h3 class="skh-feed-title">Krasjlogg</h3>
+        <p class="skh-hud" id="skh-hud" aria-live="off">STATUS <b>0x00000000</b> · RUNNING</p>
+      </div>
+      <ol class="skh-log" id="skh-log" aria-live="polite"></ol>
+      <div class="skh-actions">
+        <button type="button" class="skh-btn skh-btn-main" id="skh-report">Rapporter krasj</button>
+        <button type="button" class="skh-btn skh-btn-ghost" id="skh-cases">Se saker</button>
+      </div>
+    </section>
   </div>
 
-  <div class="skh-hudbar">
-    <p class="skh-hint" aria-hidden="true">@SFDVRC, @Mahli, @pariuudit, @sirenheadfn</p>
-    <p class="skh-hud" id="skh-hud" aria-live="off">STATUS <b>0x00000000</b> · RUNNING</p>
-  </div>
+  <p class="skh-hint" aria-hidden="true">@SFDVRC, @Mahli, @Halsely_</p>
 </section>
 
 <script type="application/json" id="skh-data">

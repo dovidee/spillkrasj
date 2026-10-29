@@ -34,6 +34,7 @@ class Bruker {
     public function lagre(): void {
         $_SESSION['passord'] = $this->passordHashverdi;
         $_SESSION['spill'] = $this->spillIder;
+        $_SESSION['omMeg'] = $this->omMeg;
     }
 
     /**

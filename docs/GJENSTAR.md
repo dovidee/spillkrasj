@@ -13,7 +13,7 @@
 - [ ] Secure og SameSite på sesjonscookien når siden kjører på HTTPS
 - [ ] Grense på antall henvendelser (spam)
 - [ ] Opplasting av .dmp og skjermbilder i Ny ticket
-- [ ] Lagre profil (e-post, bio) og varslingsvalg (nytt passord fra profilsiden lagres nå i `$_SESSION`)
+- [ ] Lagre profil (e-post) og varslingsvalg (nytt passord og bio fra profilsiden lagres nå i `$_SESSION`)
 - [ ] Logge ut andre sesjoner når passordet endres eller tilbakestilles (`profile.php`, `new-password.php`). Nå overlever de passordbyttet
 - [ ] Gode programmeringsvaner fra kapittel 7 (kommentarer, PHPDoc, omdøping, tester, feilhåndtering osv.)
 - [x] Legge til klasser

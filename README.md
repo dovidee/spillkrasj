@@ -63,7 +63,7 @@ PHP og frontend er skilt: frontend/ har ingen PHP, bare CSS, JavaScript og bilde
 | views/pages/ | HTML-en for hver side, samme navn som siden i roten. Sider med faner eller flere kort (index, profile, tickets) har en undermappe med delene | .inc.php |
 | frontend/ | **Ingen PHP.** hero.html (3D-heroen), navbar-logo.html (logoen), css/, js/, logo, favicon, covers/ (spillbilder), models/ (3D-modeller til heroen) | CSS, JS, bilder |
 
-**3D-modeller (CC BY, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` og `dead_by_daylight_-_demogorgon/`. Skaper og lisens står i license.txt i hver mappe. Finnes ikke en modell, vises coverbildet i stedet.
+**3D-modeller (CC BY og CC BY-NC, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` og `dead_by_daylight_legion/`. Skaperne står nederst i heroen. Finnes ikke en modell, vises coverbildet i stedet.
 
 ## Sikkerhet og arkitektur
 
