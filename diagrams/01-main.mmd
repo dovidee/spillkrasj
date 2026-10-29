@@ -7,46 +7,38 @@ config:
 flowchart TB
     nettleser(["Nettleser"])
 
-    subgraph siden["Siden i roten, f.eks. tickets.php"]
-        direction TB
-
-        subgraph oppsett["1. OPPSETT: includes/setup.inc.php"]
-            direction LR
-            feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"]
-            sesjonStart["session_start()<br/>HttpOnly-cookie"]
-            filer["config.local, functions,<br/>de tre klassene"]
-            objekter["$bruker, $sakKilde, $spillKatalog<br/>fra data/ og $_SESSION"]
-            csrfSjekk{"POST: gyldig<br/>engangskode?"}
-            nyKode["Ny engangskode<br/>$_SESSION['csrf']"]
-            menyData["$loggetInn, $antallSaker"]
-            feilhandtering --> sesjonStart --> filer --> objekter --> csrfSjekk
-            csrfSjekk -->|"Ja, eller GET"| nyKode --> menyData
-        end
-
-        subgraph logikk["2. LOGIKK: resten av siden"]
-            direction LR
-            vakt{"login-guard.inc.php<br/>innlogget?"}
-            skjema["SKJEMABEHANDLING<br/>hentTekst(), validering, $feil"]
-            lagring["Lagre i $_SESSION<br/>header('Location: ...'), exit"]
-            sidedata["SIDEDATA<br/>variabler til visningen"]
-            vakt -->|"Ja, eller åpen side"| skjema
-            skjema -->|"Ingen feil"| lagring
-            skjema -->|"Feil, eller GET"| sidedata
-        end
-
-        subgraph visning["3. VISNING: views/"]
-            direction LR
-            header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>sikreTekst() mot XSS"] --> footer["footer.inc.php"]
-        end
+    subgraph oppsett["1. OPPSETT: includes/setup.inc.php"]
+        direction LR
+        feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"] --> sesjonStart["session_start()<br/>HttpOnly-cookie"] --> filer["config.local, functions,<br/>de tre klassene"] --> objekter["$bruker, $sakKilde, $spillKatalog<br/>fra data/ og $_SESSION"]
     end
 
-    nettleser -->|"forespørsel"| feilhandtering
-    csrfSjekk -->|"Nei"| stopp["403 og exit"]
-    menyData --> vakt
-    vakt -->|"Nei"| tilLogin["login.php"]
-    sidedata --> header
-    footer -->|"ferdig HTML"| nettleser
-    lagring -->|"ny GET (PRG)"| nettleser
+    subgraph csrfBlokk["2. CSRF: setup.inc.php"]
+        direction LR
+        csrfSjekk{"POST: gyldig<br/>engangskode?"} -->|"Nei"| stopp["403 og exit"]
+        csrfSjekk -->|"Ja, eller GET"| nyKode["Ny engangskode<br/>$_SESSION['csrf']"] --> menyData["$loggetInn, $antallSaker"]
+    end
+
+    subgraph vaktBlokk["3. VAKT: login-guard.inc.php"]
+        direction LR
+        vakt{"innlogget?"} -->|"Nei"| tilLogin["login.php"]
+    end
+
+    subgraph logikk["4. LOGIKK: siden i roten, f.eks. tickets.php"]
+        direction LR
+        skjema["SKJEMABEHANDLING<br/>hentTekst(), validering, $feil"] -->|"Ingen feil"| lagring["Lagre i $_SESSION<br/>header('Location: ...'), exit"] --> prg["Ny GET (PRG)"]
+        skjema -->|"Feil, eller GET"| sidedata["SIDEDATA<br/>variabler til visningen"]
+    end
+
+    subgraph visning["5. VISNING: views/"]
+        direction LR
+        header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>sikreTekst() mot XSS"] --> footer["footer.inc.php"] --> ferdig["Ferdig HTML<br/>til nettleseren"]
+    end
+
+    nettleser -->|"forespørsel"| oppsett
+    oppsett --> csrfBlokk
+    csrfBlokk -->|"Ja, eller GET"| vaktBlokk
+    vaktBlokk -->|"Ja, eller åpen side"| logikk
+    logikk -->|"Feil, eller GET"| visning
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
@@ -56,6 +48,6 @@ flowchart TB
 
     class nettleser ute
     class feilhandtering,sesjonStart,filer,objekter,csrfSjekk,nyKode,menyData includes
-    class vakt,skjema,lagring,sidedata,tilLogin rot
-    class header,sideMal,footer visningStil
+    class vakt,skjema,lagring,sidedata,tilLogin,prg rot
+    class header,sideMal,footer,ferdig visningStil
     class stopp laas

@@ -35,8 +35,15 @@ class SakKilde {
         string $tittel,
         string $beskrivelse
     ): void {
+        $hoyesteId = 0;
+        foreach ($this->hentSaker() as $sak) {
+            if ($sak['id'] > $hoyesteId) {
+                $hoyesteId = $sak['id'];
+            }
+        }
+
         $_SESSION['saker'][] = [
-            'id'               => max(array_column($this->hentSaker(), 'id')) + 1,
+            'id'               => $hoyesteId + 1,
             'spill'            => $spillId,
             'tittel'           => $tittel,
             'beskrivelse'      => $beskrivelse,
