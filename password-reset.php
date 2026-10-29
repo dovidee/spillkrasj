@@ -1,5 +1,5 @@
 <?php
-// Samme melding uansett om e-posten finnes, mot user enumeration.
+// Brukeren ber om en lenke for å tilbakestille passordet.
 
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';

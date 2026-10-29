@@ -32,12 +32,14 @@ SpillKrasj er et ticketsystem hvor gamere kan laste opp .DMP-filer og skjermbild
    // ---------------------------------- NØKKEL -----------------------------------
    // ALDRI I GIT: Tilfeldig 256-bits nøkkel som signerer tilbakestillingslenken
    // med HMAC. Alle som har den, kan forfalske lenker.
+
    const HEMMELIG_NOKKEL = 'lim inn 64 tegn fra bin2hex(random_bytes(32))';
 
    // ---------------------------------- ADRESSE ----------------------------------
    // Et forfalsket Host-felt i HTTP-hodet kan la en angriper lage falske
    // lenker. Det kan gi forgiftede lenker for nytt passord, for eksempel med
    // "Host: evil.no". NETTSTED_URL beskytter mot dette.
+
    const NETTSTED_URL = 'http://localhost/spillkrasj/';
    ```
 3. Start Apache i XAMPP og åpne http://localhost/spillkrasj/.

@@ -30,9 +30,9 @@ function erGyldigEpost(string $epost): bool {
  * Sjekker et nytt passord etter NIST SP 800-63B-4.
  *
  * Reglene, i rekkefølge: minst PASSORD_MIN tegn, maks PASSORD_MAKS byte,
- * ingen "spillkrasj" eller e-posten, og ikke bare mellomrom. Ingen krav om
- * tall eller spesialtegn, fordi NIST forbyr slike regler. Grensen på 100
- * forsøk per bruker trenger database.
+ * ingen "spillkrasj", e-posten eller delen før @, og ikke bare mellomrom.
+ * Ingen krav om tall eller spesialtegn, fordi NIST forbyr slike regler.
+ * Grensen på 100 forsøk per bruker trenger database.
  *
  * @link https://pages.nist.gov/800-63-4/sp800-63b.html
  * @return array Feilmeldingene, tom hvis passordet er godkjent.

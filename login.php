@@ -1,4 +1,6 @@
 <?php
+// Innlogging med samme feilmelding for ukjent e-post og feil passord.
+
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
 

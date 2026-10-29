@@ -5,6 +5,7 @@
 // ----------------------------------- FEIL ------------------------------------
 // Advarsler som "Undefined array key" blir unntak, så de stopper siden i
 // stedet for å gå videre med feil data.
+
 set_error_handler(function (
     int $feilniva,
     string $feilmelding,

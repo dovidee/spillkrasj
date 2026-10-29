@@ -1,4 +1,6 @@
 <?php
+// Brukeren velger favorittspill, og ID-er utenfor katalogen hoppes over.
+
 // ---------------------------------- OPPSETT ----------------------------------
 require_once __DIR__ . '/includes/setup.inc.php';
 require __DIR__ . '/includes/login-guard.inc.php';

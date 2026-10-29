@@ -5,6 +5,7 @@
  * @return array Meldingene, hver med id, avsender, emne, tekst, dato og om
  *     den er aktiv.
  */
+
 return [
     [
         'id'        => 1,
