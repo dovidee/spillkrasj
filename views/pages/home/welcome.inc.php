@@ -7,21 +7,25 @@
       <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#triangle-exclamation"></use></svg>
       <span>KRASJ-RAPPORT PORTAL</span>
     </p>
-    <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
-      Velkommen tilbake, <span class="gradient-tekst"><?= sikreTekst($bruker->brukernavn) ?></span>!
+    <h1 class="text-5xl sm:text-7xl text-white">
+      Velkommen tilbake, <span class="gradient-tekst"><?= escapeHtml($user["brukernavn"]) ?></span>!
     </h1>
     <p class="dempet text-sm sm:text-base leading-relaxed">
-      Har spillene dine frosset eller krasjet under oppstart? Send inn dumpfiler (.dmp), systemlogger
-      eller skjermbilder direkte til kundestøtten vår for lynrask analyse.
+      Har spillene dine frosset eller krasjet under oppstart? Send inn krasjrapporten
+      eller et skjermbilde direkte til kundestøtten vår for lynrask analyse.
     </p>
     <div class="pt-4 flex flex-wrap gap-4">
       <button type="button" class="knapp-hoved" data-apne-modal="ny-ticket-modal">
         <svg class="ikon text-lg" aria-hidden="true"><use href="frontend/ikoner.svg#circle-plus"></use></svg>
-        <span>Opprett ny sak</span>
+        <span>Rapporter krasj</span>
       </button>
       <a href="tickets.php" class="knapp-sekundar">
         <svg class="ikon text-yellow-400" aria-hidden="true"><use href="frontend/ikoner.svg#list"></use></svg>
-        <span>Se aktive saker (<?= $antallSaker ?>)</span>
+        <?php if (isStaff()): ?>
+          <span>Se aktive saker (<?= $openTicketCount ?>)</span>
+        <?php else: ?>
+          <span>Se spillene</span>
+        <?php endif; ?>
       </a>
     </div>
   </div>

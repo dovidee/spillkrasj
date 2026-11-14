@@ -11,7 +11,9 @@
   --skh-text:    oklch(96% 0.005 80);
   --skh-muted:   oklch(72% 0.01 80);
   --skh-accent:  var(--skh-orange);
-  --skh-mono:    ui-monospace, "Cascadia Code", Consolas, monospace;
+  --skh-mono:    'JetBrains Mono', ui-monospace, "Cascadia Code", Consolas, monospace;
+  --skh-text-font:  'Share Tech Mono', ui-monospace, "Cascadia Code", Consolas, monospace;
+  --skh-title-font: 'VT323', 'Share Tech Mono', ui-monospace, monospace;
   --skh-nav-h:   80px;
   --skh-heat:    0;
 
@@ -19,7 +21,7 @@
   margin-top: calc(-1 * var(--skh-nav-h)); padding-top: var(--skh-nav-h);
   min-height: clamp(580px, 72vh, 740px);
   background: linear-gradient(90deg, oklch(22% 0.06 45), oklch(17% 0.04 30));
-  color: var(--skh-text); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--skh-text); font-family: var(--skh-text-font);
   display: flex; align-items: center;
   touch-action: pan-y;
 }
@@ -92,8 +94,9 @@
 .skh-live { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--skh-green); box-shadow: 0 0 10px var(--skh-green); animation: skh-pulse 1.6s ease-in-out infinite; }
 @keyframes skh-pulse { 50% { opacity: 0.35; } }
 .skh-heading {
-  margin: 0; font-weight: 900; letter-spacing: -0.035em; line-height: 0.95; text-wrap: balance;
-  font-size: clamp(2.2rem, 4.6vw, 3.8rem); color: var(--skh-text);
+  margin: 0; font-family: var(--skh-title-font); font-weight: 400; font-synthesis: none;
+  letter-spacing: 0; line-height: 0.95; text-wrap: balance;
+  font-size: clamp(3rem, 6.4vw, 5.4rem); color: var(--skh-text);
   text-shadow: 0 4px 24px oklch(0% 0 0 / 0.45);
 }
 .skh-heading span {
@@ -124,7 +127,7 @@
 .skh-code { margin: 0; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: baseline; font: 500 0.8rem/1.3 var(--skh-mono); color: var(--skh-muted); }
 .skh-code code { color: var(--skh-yellow); font-weight: 700; }
 .skh-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; padding-top: 0.25rem; }
-.skh-btn { font: 700 0.82rem/1 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0.65rem 1rem; border-radius: 0.7rem; cursor: pointer; transition: filter 0.15s, border-color 0.15s; }
+.skh-btn { font: 700 0.82rem/1 var(--skh-text-font); padding: 0.65rem 1rem; border-radius: 0.7rem; cursor: pointer; transition: filter 0.15s, border-color 0.15s; }
 .skh-btn-main { border: 0; color: var(--skh-page); background: linear-gradient(in oklch 90deg, var(--skh-yellow), var(--skh-orange)); box-shadow: 0 8px 20px -8px var(--skh-orange); }
 .skh-btn-main:hover { filter: brightness(1.1); }
 .skh-btn-ghost { color: var(--skh-text); background: oklch(100% 0 0 / 0.05); border: 1px solid var(--skh-line); }

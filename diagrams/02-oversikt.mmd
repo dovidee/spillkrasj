@@ -5,44 +5,62 @@ config:
     rankSpacing: 50
 ---
 flowchart LR
-    subgraph data["Testdata, sesjon og nøkkel"]
-        brukerData["data/users.inc.php"]
-        sakData["data/tickets.inc.php"]
-        spillData["data/games.inc.php"]
-        sesjon[("$_SESSION<br/>passord, spill, saker")]
-        config["config.local.inc.php<br/>HEMMELIG_NOKKEL, NETTSTED_URL"]
+    subgraph sider["Sidene i roten"]
+        oppsettSide["index.php<br/>første besøk"]
+        kontoSider["login.php, registration.php,<br/>profile.php, user.php"]
+        sakSider["home.php, tickets.php,<br/>ticket.php"]
+        innboksSider["inbox.php,<br/>contact.php"]
     end
 
-    setup["setup.inc.php<br/>new Bruker(...)<br/>new SakKilde(...)<br/>new Spillkatalog(...)"]
-
-    subgraph klasser["includes/classes/: de tre klassene"]
-        bruker["Bruker: user.lib.php<br/>brukernavn, epost, omMeg, rolle,<br/>opprettet, spillIder,<br/>private passordHashverdi<br/>harEpost(), erRiktigPassord(),<br/>byttPassord(), lagre(),<br/>lagLenke(), erGyldigLenke(),<br/>private lagHmac()"]
-        sakKilde["SakKilde: ticket-source.lib.php<br/>private testSaker<br/>hentSaker(), tellUleste(),<br/>leggTilSak()"]
-        spillkatalog["Spillkatalog: game-catalog.lib.php<br/>spill<br/>erValgbartSpill(), hentSpill()"]
+    subgraph funksjoner["includes/: funksjoner"]
+        oppsettFil["setup.inc.php<br/>CREATE TABLE og demodata"]
+        brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink()"]
+        sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), updateCrash(),<br/>closeKnownCrash(), addPost()"]
+        krasjqlFil["krasjql.inc.php<br/>krasjqlParts(), nextStatus(),<br/>runKrasjql()"]
+        handlere["new-ticket.inc.php,<br/>ticket-actions.inc.php<br/>skjemabehandling"]
+        innboksFil["inbox.inc.php<br/>notifyTicket(), inboxMessages(),<br/>deleteInboxMessage()"]
     end
 
-    sider["Sidene i roten<br/>bruker objektene direkte"]
+    tilkobling["db.inc.php<br/>$pdo"]
+    config["config.local.inc.php<br/>SECRET_KEY, SITE_URL, DB_PASS"]
 
-    brukerData --> setup
-    sakData --> setup
-    spillData --> setup
-    sesjon -->|"passord, spill"| setup
-    setup --> bruker
-    setup --> sakKilde
-    setup --> spillkatalog
-    bruker -->|"lagre()"| sesjon
-    sakKilde -->|"leggTilSak()"| sesjon
-    config -.->|"lagHmac(), lagLenke()"| bruker
-    bruker --> sider
-    sakKilde --> sider
-    spillkatalog --> sider
+    subgraph database["Databasen spillkrasj: 12 tabeller, InnoDB"]
+        brukerTabeller[("swx_brukere<br/>swx_roller")]
+        spillTabeller[("swx_spill<br/>swx_bruker_spill")]
+        krasjTabeller[("swx_krasj<br/>swx_feilkoder<br/>swx_moduler")]
+        kjenteKrasj[("swx_kjente_krasj")]
+        sakTabeller[("swx_saker<br/>swx_sak_ansvarlige<br/>swx_innlegg")]
+        innboksTabell[("swx_innboks")]
+    end
+
+    oppsettSide --> oppsettFil
+    kontoSider --> brukerFil
+    sakSider --> sakFil
+    sakSider --> krasjqlFil
+    sakSider --> handlere
+    innboksSider --> innboksFil
+    krasjqlFil --> sakFil
+    handlere --> sakFil
+    sakFil -->|"setStatus()"| innboksFil
+
+    oppsettFil -->|"lager alle"| database
+    brukerFil --> brukerTabeller
+    sakFil --> spillTabeller
+    sakFil --> krasjTabeller
+    sakFil -->|"boten"| kjenteKrasj
+    sakFil --> sakTabeller
+    innboksFil --> innboksTabell
+
+    config -.->|"DB_HOST, DB_USER, DB_PASS"| tilkobling
+    config -.->|"resetLink()"| brukerFil
+    tilkobling -.->|"$pdo til alle funksjonene"| funksjoner
 
     classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class brukerData,sakData,spillData,sesjon lager
-    class setup,bruker,sakKilde,spillkatalog includes
-    class sider rot
+    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell lager
+    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,innboksFil,tilkobling includes
+    class oppsettSide,kontoSider,sakSider,innboksSider rot
     class config hemmeligStil

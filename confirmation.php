@@ -1,28 +1,32 @@
 <?php
-// Kvittering etter at kontaktskjemaet er sendt.
+// Receipt after the contact form has been sent.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Takk | SpillKrasj';
-$aktivSide = 'kontakt';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Takk | SpillKrasj";
+$activePage = "contact";
 
-// --------------------------------- SIDEDATA ----------------------------------
-// Uten en sendt henvendelse er det ingenting å takke for.
-if (!isset($_SESSION['sisteHenvendelse'])) {
-    header('Location: contact.php');
-    exit;
+// --------------------------------- PAGE DATA ---------------------------------
+// Without a sent message there is nothing to say thanks for.
+if (!isset($_SESSION["last_contact"])) {
+    redirect("contact.php");
 }
 
-$emne = $_SESSION['sisteHenvendelse'];
-$tilbake = $loggetInn ? 'index.php' : 'login.php';
-$statusmelding = lagStatusmelding(
-    'Melding sendt',
-    'Vi har mottatt henvendelsen din.'
+$emne = $_SESSION["last_contact"];
+$backUrl = "login.php";
+
+if (isLoggedIn()) {
+    $backUrl = "home.php";
+}
+
+$statusMessage = statusMessage(
+    "Melding sendt",
+    "Vi har mottatt henvendelsen din."
 );
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/confirmation.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/confirmation.inc.php";
+require __DIR__ . "/views/footer.inc.php";

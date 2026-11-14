@@ -2,7 +2,7 @@
 
   <section class="kort p-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
     <div>
-      <h1 class="text-4xl font-black text-white">Vilkår for bruk</h1>
+      <h1 class="text-6xl text-white">Vilkår for bruk</h1>
       <p class="mt-2 text-sm dempet">Gjelder fra 23. september 2026</p>
     </div>
   </section>

@@ -1,44 +1,45 @@
 <?php
-// Brukeren ber om en lenke for å tilbakestille passordet.
+// The user asks for a link to reset the password.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
+checkCsrf();
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Tilbakestill passord | SpillKrasj';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Tilbakestill passord | SpillKrasj";
 
-// ------------------------------- STARTVERDIER --------------------------------
-$feil = [];
-$statusmelding = null;
-$epost = '';
+// ------------------------------- START VALUES --------------------------------
+$errors = [];
+$statusMessage = null;
+$epost = "";
 
-// ----------------------------- SKJEMABEHANDLING ------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $epost = mb_trim(hentTekst($_POST, 'epost'));
+// ------------------------------- FORM HANDLING -------------------------------
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $epost = mb_trim(inputText($_POST, "epost"));
+    $errors = emailErrors($epost);
 
-    if (!erGyldigEpost($epost)) {
-        $feil[] = 'Skriv inn en gyldig e-postadresse.';
-    }
+    if (empty($errors)) {
+        $user = findUser($pdo, "epost", $epost);
 
-    if (empty($feil) && $bruker->harEpost($epost)) {
-        $lenke = $bruker->lagLenke();
-        // Havner i C:\xampp\apache\logs\error.log i stedet for e-post.
-        error_log('[TEST-E-POST] Til: ' . $epost . ' | ' . $lenke);
-    }
+        if ($user !== false) {
+            // Ends up in C:\xampp\apache\logs\error.log instead of e-mail.
+            error_log("[TEST-E-POST] Til: " . $epost . " | "
+                . resetLink($user));
+        }
 
-    // Samme svar uansett, så svaret ikke avslører om e-posten finnes.
-    if (empty($feil)) {
-        $statusmelding = lagStatusmelding(
-            'Sjekk e-posten din',
-            'Hvis e-posten finnes, får du en lenke for å tilbakestille '
-                . 'passordet.',
-            'info'
+        // The same answer either way, so the answer does not reveal
+        // whether the e-mail exists.
+        $statusMessage = statusMessage(
+            "Sjekk e-posten din",
+            "Hvis e-posten finnes, får du en lenke for å tilbakestille "
+                . "passordet.",
+            "info"
         );
-        $epost = '';
+        $epost = "";
     }
 }
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/password-reset.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/password-reset.inc.php";
+require __DIR__ . "/views/footer.inc.php";

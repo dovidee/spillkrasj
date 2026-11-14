@@ -1,64 +1,81 @@
 <?php
-// Innlogging med samme feilmelding for ukjent e-post og feil passord.
+// Login with the same error message for unknown e-mail and wrong password.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
+checkCsrf();
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Logg inn | SpillKrasj';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Logg inn | SpillKrasj";
 
-// ------------------------------- STARTVERDIER --------------------------------
-$feil = [];
-$statusmelding = null;
-$epost = '';
+// ------------------------------- START VALUES --------------------------------
+$errors = [];
+$statusMessage = null;
+$epost = "";
 
-if (isset($_GET['loggetut'])) {
-    $statusmelding = lagStatusmelding(
-        'Logget ut',
-        'Du har blitt logget ut av systemet.',
-        'info'
+$message = inputText($_GET, "message");
+
+if ($message === "loggedout") {
+    $statusMessage = statusMessage(
+        "Logget ut",
+        "Du har blitt logget ut av systemet.",
+        "info"
+    );
+} elseif ($message === "passwordchanged") {
+    // More about this in new-password.php.
+    $statusMessage = statusMessage(
+        "Passord endret",
+        "Logg inn med det nye passordet ditt."
+    );
+} elseif ($message === "banned") {
+    $statusMessage = statusMessage(
+        "Kontoen er sperret",
+        "Kontakt oss hvis du mener dette er feil.",
+        "feil"
     );
 }
 
-// Mer info i new-password.php
-if (hentTekst($_GET, 'passord') === 'endret') {
-    $statusmelding = lagStatusmelding(
-        'Passord endret',
-        'Logg inn med det nye passordet ditt.'
-    );
-}
+// ------------------------------- FORM HANDLING -------------------------------
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $epost = mb_trim(inputText($_POST, "epost"));
+    $passord = inputText($_POST, "passord");
 
-// ----------------------------- SKJEMABEHANDLING ------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $epost = mb_trim(hentTekst($_POST, 'epost'));
-    $passord = hentTekst($_POST, 'passord');
+    $errors = emailErrors($epost);
 
-    if (!erGyldigEpost($epost)) {
-        $feil[] = 'Skriv inn en gyldig e-postadresse.';
-    }
-    if ($passord === '') {
-        $feil[] = 'Skriv inn passordet ditt.';
+    if ($passord === "") {
+        $errors[] = "Skriv inn passordet ditt.";
     }
 
-    if (empty($feil)) {
-        // erRiktigPassord() kjøres alltid, også når e-posten er feil, så
-        // svartiden ikke avslører om e-posten finnes.
-        $epostStemmer = $bruker->harEpost($epost);
-        $passordStemmer = $bruker->erRiktigPassord($passord);
-        if ($epostStemmer && $passordStemmer) {
-            // Ny sesjons-ID mot sesjonsfiksering, så en plantet ID blir
-            // verdiløs.
-            session_regenerate_id(true);
-            $_SESSION['loggetInn'] = true;
-            header('Location: index.php');
-            exit;
+    if (empty($errors)) {
+        $user = findUser($pdo, "epost", $epost);
+
+        // password_verify() always runs, also when the e-mail is unknown,
+        // so the response time does not reveal whether the e-mail exists.
+        $hash = DUMMY_HASH;
+
+        if ($user !== false) {
+            $hash = $user["passord"];
         }
 
-        $feil[] = 'Feil e-post eller passord.';
+        $isRightPassword = password_verify($passord, $hash);
+
+        if ($user !== false && $isRightPassword && $user["aktiv"]) {
+            // New session id against session fixation, so a planted id
+            // becomes worthless.
+            session_regenerate_id(true);
+
+            $_SESSION["bruker_id"] = $user["bruker_id"];
+            $_SESSION["brukernavn"] = $user["brukernavn"];
+            $_SESSION["rolle"] = $user["rolle"];
+
+            redirect("home.php");
+        }
+
+        $errors[] = "Feil e-post eller passord.";
     }
 }
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/login.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/login.inc.php";
+require __DIR__ . "/views/footer.inc.php";

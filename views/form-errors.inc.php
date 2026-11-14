@@ -1,12 +1,12 @@
 <?php
-// $feilKlasse er en valgfri ekstra CSS-klasse.
+// $errorClass is an optional extra CSS class.
 ?>
-<?php if (!empty($feil)): ?>
-  <ul class="feilboks space-y-1 <?= sikreTekst($feilKlasse ?? '') ?>" role="alert">
-    <?php foreach ($feil as $feilmelding): ?>
+<?php if (!empty($errors)): ?>
+  <ul class="feilboks space-y-1 <?= escapeHtml($errorClass ?? "") ?>" role="alert">
+    <?php foreach ($errors as $error): ?>
       <li class="flex gap-2">
         <svg class="ikon mt-0.5" aria-hidden="true"><use href="frontend/ikoner.svg#triangle-exclamation"></use></svg>
-        <span><?= sikreTekst($feilmelding) ?></span>
+        <span><?= escapeHtml($error) ?></span>
       </li>
     <?php endforeach; ?>
   </ul>

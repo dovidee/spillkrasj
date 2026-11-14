@@ -11,7 +11,7 @@
     </div>
 
     <form method="post" action="logout.php">
-      <?= lagCsrfFelt() ?>
+      <?= csrfField() ?>
 
       <div class="flex items-center justify-end gap-3">
         <button type="button" class="knapp-sekundar knapp-liten" data-lukk-modal>Avbryt</button>

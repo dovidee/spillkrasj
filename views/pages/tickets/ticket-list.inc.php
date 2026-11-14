@@ -1,34 +1,48 @@
+<?php
+// The overview only shows the short description. The full description is
+// the first post on ticket.php.
+?>
 <ul class="space-y-4">
-  <?php foreach ($saker as $sak): ?>
-    <li id="ticket-<?= sikreTekst($sak['id']) ?>" class="kort kort-hover p-6 scroll-mt-24">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b skillelinje">
-        <h2 class="text-lg font-bold text-white lang-tekst"><?= sikreTekst($sak['tittel']) ?></h2>
-        <span class="text-xs font-mono dempet shrink-0"><?= sikreTekst($sak['opprettet']) ?></span>
-      </div>
+  <?php foreach ($tickets as $ticket): ?>
+    <li>
+      <a href="ticket.php?sak_id=<?= $ticket["sak_id"] ?>" class="kort kort-hover block p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b skillelinje">
+          <h2 class="text-lg font-bold text-white lang-tekst"><?= escapeHtml($ticket["kort_beskrivelse"]) ?></h2>
+          <span class="merke merke-gul shrink-0">#<?= $ticket["sak_id"] ?></span>
+        </div>
 
-      <div class="py-4 space-y-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="merke merke-gul">#<?= sikreTekst($sak['id']) ?></span>
-          <span class="merke <?= hentMerkeKlasse($sak['status']) ?>"><?= sikreTekst($sak['status']) ?></span>
-          <span class="merke <?= hentMerkeKlasse($sak['alvorlighetsgrad']) ?>"><?= sikreTekst($sak['alvorlighetsgrad']) ?></span>
-          <?php if ($sak['ulest']): ?>
-            <span class="merke merke-fuchsia">Ulest</span>
+        <div class="pt-4 flex flex-wrap items-center gap-2">
+          <span class="merke <?= badgeClass($ticket["prioritet"]) ?>"><?= escapeHtml(label($ticket["prioritet"])) ?> prioritet</span>
+          <span class="merke <?= badgeClass($ticket["status"]) ?>"><?= escapeHtml(label($ticket["status"])) ?></span>
+          <?php if ($ticket["feilkode"] !== null): ?>
+            <span class="merke merke-noytral font-mono"><?= escapeHtml($ticket["feilkode"]) ?></span>
+          <?php endif; ?>
+          <?php if ($ticket["laast"]): ?>
+            <span class="merke merke-fuchsia"><svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#lock"></use></svg> Låst</span>
           <?php endif; ?>
         </div>
-        <p class="text-sm text-gray-300 leading-relaxed whitespace-pre-line lang-tekst rullefelt"><?= sikreTekst($sak['beskrivelse']) ?></p>
-      </div>
 
-      <?php $vedlegg = array_merge($sak['vedleggDMP'], $sak['vedleggBILDE']); ?>
-      <?php if (!empty($vedlegg)): ?>
-        <div class="pt-4 border-t skillelinje flex flex-wrap items-center gap-2">
-          <span class="text-xs dempet font-semibold mr-2">
-            <svg class="ikon mr-1 text-yellow-400" aria-hidden="true"><use href="frontend/ikoner.svg#paperclip"></use></svg> Filer:
-          </span>
-          <?php foreach ($vedlegg as $fil): ?>
-            <span class="innfelt px-3 py-1 text-xs font-mono text-gray-300 lang-tekst"><?= sikreTekst($fil) ?></span>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
+        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs dempet">
+          <div>
+            <dt class="inline font-semibold">Opprettet:</dt>
+            <dd class="inline font-mono"><?= escapeHtml(formatDateTime($ticket["opprettet"])) ?></dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold">Oppdatert:</dt>
+            <dd class="inline font-mono"><?= escapeHtml(formatDateTime($ticket["oppdatert"])) ?></dd>
+          </div>
+          <div>
+            <dt class="inline font-semibold">Ansvarlig:</dt>
+            <dd class="inline">
+              <?php if (empty($ticket["ansvarlige"])): ?>
+                Ingen
+              <?php else: ?>
+                <?= escapeHtml(implode(", ", array_column($ticket["ansvarlige"], "brukernavn"))) ?>
+              <?php endif; ?>
+            </dd>
+          </div>
+        </dl>
+      </a>
     </li>
   <?php endforeach; ?>
 </ul>

@@ -1,5 +1,8 @@
 @layer theme, base, components, utilities;
 
+/* The three terminal faces from docs/PALETT.md. No sans-serif anywhere. */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Share+Tech+Mono&family=VT323&display=swap');
+
 :root {
   --gul:     oklch(85.2% 0.199 91.936);
   --oransje: oklch(64.6% 0.222 41.116);
@@ -15,6 +18,15 @@
   --tekst:   oklch(96.7% 0.001 286.375);
   --dempet:  oklch(70.7% 0.022 261.325);
 
+  /* Text is Share Tech Mono, page titles are VT323, and codes, ids and
+     timestamps are JetBrains Mono. --font-mono is what Tailwind's font-mono
+     class reads, so every place that already uses it follows along. */
+  --skrift-tekst:  'Share Tech Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --skrift-tittel: 'VT323', 'Share Tech Mono', ui-monospace, monospace;
+  --skrift-data:   'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-sans: var(--skrift-tekst);
+  --font-mono: var(--skrift-data);
+
   color-scheme: dark;
 }
 
@@ -22,8 +34,30 @@
   body {
     background: var(--side);
     color: var(--tekst);
-    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: var(--skrift-tekst);
   }
+
+  /* CRT scanlines over every page. Above the popups, and never in the way
+     of the mouse. */
+  body::after {
+    content: "";
+    position: fixed; inset: 0; z-index: 80; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, oklch(0% 0 0 / 0.14) 2px 3px);
+  }
+
+  /* Page titles in the pixel face of an old terminal, with a phosphor glow.
+     VT323 has one weight, so the browser must not fake a bold one. */
+  h1 {
+    font-family: var(--skrift-tittel);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+    text-shadow: 0 0 14px color-mix(in oklch, var(--oransje) 45%, transparent);
+  }
+
+  code, kbd, samp, pre { font-family: var(--skrift-data); }
+
   ::selection { background: var(--oransje); color: white; }
 
   ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -69,6 +103,8 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    /* The glow of a title would be drawn on top of the gradient. */
+    text-shadow: none;
   }
 
   .knapp-hoved, .knapp-sekundar {
@@ -130,7 +166,8 @@
 
   .teller {
     margin-left: 0.25rem; padding: 0.125rem 0.375rem; border-radius: 999px;
-    font-size: 0.75rem; font-weight: 700;
+    font-family: var(--skrift-data); font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0; text-shadow: none;
     color: var(--oransje); background: color-mix(in oklch, var(--oransje) 20%, transparent);
   }
 
