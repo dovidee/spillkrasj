@@ -1,7 +1,6 @@
 <?php
-// Handles the forms on ticket.php. Loaded by ticket.php on POST, uses
-// $pdo, $ticket, $canReply and $canReopen, and sets $errors. Every action
-// that works redirects back to the ticket.
+// Handles the forms on ticket.php on POST. Uses $pdo, $ticket, $canReply
+// and $canReopen, sets $errors, and redirects back when an action works.
 
 $handling = inputText($_POST, "handling");
 $sakId = $ticket["sak_id"];
@@ -57,8 +56,15 @@ if ($handling === "oppdater") {
     if ($hasCrashFields) {
         $errors = array_merge(
             $errors,
-            crashFieldErrors($feilkode, $modulnavn, $sekunderTilKrasj)
+            crashFieldErrors($pdo, $feilkode, $modulnavn, $sekunderTilKrasj)
         );
+    }
+
+    // Escalating sends the ticket to T2, so a T2 must be assigned first.
+    // The same rule greys out Eskalert in the form.
+    if ($status === "eskalert" && $ticket["status"] !== "eskalert"
+        && !canEscalate(ticketAssignees($pdo, $sakId))) {
+        $errors[] = "Sett en T2 på saken før du eskalerer den.";
     }
 
     if (empty($errors)) {

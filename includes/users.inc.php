@@ -1,10 +1,12 @@
 <?php
 // Users, finding them, creating them, passwords and reset links.
 
-// The hash of a random password that nobody knows. login.php checks the
-// password against it when the e-mail is unknown, so a wrong e-mail takes
-// as long as a wrong password.
+// The hash of a password nobody knows. login.php checks against it when
+// the e-mail is unknown, so a wrong e-mail takes as long as a wrong one.
 const DUMMY_HASH = '$argon2id$v=19$m=65536,t=4,p=1$WHBzZ21WMGp2d29xclVXSQ$8JzW7bLYnv2/x220E7MMKg+7VLIctrXNeRt9+6+VgJc';
+
+// The roles admin can give on user.php. The bot role is not in the list.
+const ROLES = ["bruker", "t1", "t2", "admin"];
 
 /**
  * Finds one user, with the role from swx_roller.
@@ -68,6 +70,32 @@ function createUser(
     }
 
     return $brukerId;
+}
+
+/**
+ * Decides whether the logged-in user can open a profile.
+ *
+ * Staff see everyone, and everyone sees themselves. A standard user only
+ * sees a T1 or T2 who is assigned to one of the user's own tickets, and
+ * never the admin, the bot or other standard users.
+ */
+function canSeeProfile(PDO $pdo, array $profile): bool {
+    if (isStaff() || $profile["bruker_id"] === $_SESSION["bruker_id"]) {
+        return true;
+    }
+
+    if (!in_array($profile["rolle"], ["t1", "t2"], true)) {
+        return false;
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT 1 FROM swx_sak_ansvarlige a
+         JOIN swx_saker s ON s.sak_id = a.sak_id
+         WHERE a.bruker_id = ? AND s.bruker_id = ?"
+    );
+    $stmt->execute([$profile["bruker_id"], $_SESSION["bruker_id"]]);
+
+    return $stmt->fetchColumn() !== false;
 }
 
 // Used both by the profile page and by the reset link.

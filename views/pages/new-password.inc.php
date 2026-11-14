@@ -16,6 +16,7 @@
 
       <form method="post" action="new-password.php?<?= escapeHtml(http_build_query(["epost" => $epost, "expires" => $expires, "hmac" => $hmac])) ?>" class="space-y-5">
         <?= csrfField() ?>
+        <?= botField() ?>
         <div>
           <label for="passord" class="etikett">Nytt passord</label>
           <input type="password" name="passord" id="passord" minlength="<?= PASSORD_MIN ?>" maxlength="<?= PASSORD_MAX ?>"

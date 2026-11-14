@@ -50,6 +50,7 @@ if (inputText($_GET, "message") === "updated") {
 // --------------------------------- PAGE DATA ---------------------------------
 $posts = ticketPosts($pdo, $ticket["sak_id"]);
 $assignees = ticketAssignees($pdo, $ticket["sak_id"]);
+$canEscalate = canEscalate($assignees);
 $staffUsers = [];
 
 if (isStaff()) {

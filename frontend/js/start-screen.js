@@ -1,6 +1,5 @@
-// The start screen. The server has already done the work, and the hidden
-// lines in the log say what happened. This script shows them while the bar
-// and the mascot move, and goes on to the next page.
+// The start screen. The server has already done the work, this script
+// shows the hidden log lines while the bar moves, then goes to the next page.
 (function () {
   'use strict';
 

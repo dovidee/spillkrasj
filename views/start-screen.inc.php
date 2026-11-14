@@ -55,10 +55,8 @@ foreach ($steps as $step) {
                         <path id="mascot-mouth" d="M 38 60 Q 50 52 62 60" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none" />
                         <g id="mascot-eyes" class="mascot-eyes">
                             <ellipse cx="38" cy="42" rx="4" ry="6" fill="#ffffff" id="left-eye" />
-                            <circle cx="38" cy="42" r="2" fill="#ffb703" id="left-pupil" />
                             <path id="left-laser" d="M 34 42 L 5 35" stroke="#ffb703" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
                             <ellipse cx="62" cy="42" rx="4" ry="6" fill="#ffffff" id="right-eye" />
-                            <circle cx="62" cy="42" r="2" fill="#ffb703" id="right-pupil" />
                             <path id="right-laser" d="M 66 42 L 95 35" stroke="#ffb703" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
                         </g>
                         <defs>

@@ -8,6 +8,7 @@
 
     <form method="post" action="login.php" class="space-y-5">
       <?= csrfField() ?>
+      <?= botField() ?>
       <div>
         <label for="epost" class="etikett">Din e-post</label>
         <input type="email" name="epost" id="epost" maxlength="<?= EPOST_MAX ?>" value="<?= escapeHtml($epost) ?>"

@@ -1,5 +1,6 @@
 
 *.sql
+*.checksum
 *.dmp
 *.bak
 *.sql.gz

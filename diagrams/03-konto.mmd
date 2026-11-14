@@ -20,7 +20,7 @@ flowchart TB
     subgraph innloggingBlokk["Innlogging: login.php"]
         direction LR
         loginSkjema["POST e-post og passord"] --> sjekkPassord["findUser() og password_verify()<br/>kjøres alltid (timing)"]
-        sjekkPassord -->|"Feil eller sperret"| feilmelding["Feil e-post eller passord"]
+        sjekkPassord -->|"Feil, sperret eller låst<br/>(5 feil gir 15 min)"| feilmelding["Feil e-post eller passord"]
         sjekkPassord -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
         regenerer --> settSesjon["$_SESSION: bruker_id,<br/>brukernavn, rolle"] --> forside["home.php"]
     end
@@ -28,7 +28,7 @@ flowchart TB
     subgraph vaktBlokk["Låste sider: requireLogin($pdo)"]
         direction LR
         vakt{"isLoggedIn()?"} -->|"Nei"| tilLogin["login.php"]
-        vakt -->|"Ja"| aktivSjekk{"aktiv = 1<br/>i swx_brukere?"}
+        vakt -->|"Ja"| aktivSjekk{"sperret = 0<br/>i swx_brukere?"}
         aktivSjekk -->|"Nei, sperret"| kastUt["login.php?message=banned"]
         aktivSjekk -->|"Ja"| rolleSjekk["Siden vises<br/>hasRole() og isStaff()<br/>styrer handlingene"]
     end

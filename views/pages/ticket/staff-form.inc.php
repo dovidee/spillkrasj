@@ -1,6 +1,6 @@
 <?php
-// Shown under the profile picture on the first post, only for T1, T2 and
-// admin. Closed by default, so it does not fill the thread.
+// Under the profile picture on the first post, for T1, T2 and admin.
+// Closed by default. Eskalert is greyed out until a T2 is assigned.
 $ticketUrl = "ticket.php?sak_id=" . $ticket["sak_id"];
 ?>
 <details class="innfelt p-3 text-xs">
@@ -14,7 +14,7 @@ $ticketUrl = "ticket.php?sak_id=" . $ticket["sak_id"];
       <label for="status" class="etikett">Status</label>
       <select id="status" name="status" class="felt">
         <?php foreach (STATUSES as $status): ?>
-          <option value="<?= escapeHtml($status) ?>" <?= $status === $ticket["status"] ? "selected" : "" ?>><?= escapeHtml(label($status)) ?></option>
+          <option value="<?= escapeHtml($status) ?>" <?= $status === $ticket["status"] ? "selected" : "" ?> <?= $status === "eskalert" && !$canEscalate && $ticket["status"] !== "eskalert" ? "disabled" : "" ?>><?= escapeHtml(label($status)) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
@@ -27,7 +27,7 @@ $ticketUrl = "ticket.php?sak_id=" . $ticket["sak_id"];
       </select>
     </div>
     <div>
-      <label for="feilkode" class="etikett">Feilkode</label>
+      <label for="feilkode" class="etikett">Feilkode eller alias</label>
       <input type="text" id="feilkode" name="feilkode" class="felt font-mono" maxlength="10"
              value="<?= escapeHtml($ticket["feilkode"] ?? "") ?>" placeholder="0xC0000005">
     </div>

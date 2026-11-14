@@ -6,6 +6,12 @@ require_once __DIR__ . "/includes/db.inc.php";
 
 // ------------------------------- PAGE SETTINGS -------------------------------
 $activePage = "terms";
+
+// The part after # is never sent to the server, so the Personvern link
+// also has section=privacy, which PHP can read.
+if (inputText($_GET, "section") === "privacy") {
+    $activePage = "privacy";
+}
 $pageTitle = "Vilkår for bruk | SpillKrasj";
 
 // ----------------------------------- VIEW ------------------------------------

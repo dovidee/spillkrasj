@@ -29,7 +29,7 @@ $mainLinks = [
 ];
 $infoLinks = [
     "terms"   => ["url" => "terms.php", "text" => "Vilkår"],
-    "privacy" => ["url" => "terms.php#personvern", "text" => "Personvern"],
+    "privacy" => ["url" => "terms.php?section=privacy#personvern", "text" => "Personvern"],
     "contact" => ["url" => "contact.php", "text" => "Kontakt oss"],
 ];
 ?>
