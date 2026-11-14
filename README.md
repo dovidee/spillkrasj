@@ -43,6 +43,8 @@ Mappen skal ligge i `C:\xampp\htdocs\spillkrasj\`.
 CREATE DATABASE spillkrasj CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'app_user'@'localhost' IDENTIFIED BY 'donotuseinproduction949';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `spillkrasj`.* TO 'app_user'@'localhost';
+CREATE USER IF NOT EXISTS 'backup_user'@'localhost' IDENTIFIED BY 'donotuseinproduction517';
+GRANT SELECT, CREATE, INSERT ON `spillkrasj`.* TO 'backup_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
@@ -52,9 +54,9 @@ Tabellene lager nettstedet selv i steg 4.
 
 Gå til http://localhost/spillkrasj/.
 
-Første besøk lager de 12 tabellene og demodataene, viser hvert steg i statusloggen på startskjermen, og sender deg videre til innloggingen.
+Første besøk gir to valg: **Initialiser databasen** lager de 12 tabellene og demodataene, **Gjenopprett fra sikkerhetskopi** leser inn `C:\ProgramData\SpillKrasj\spillkrasj.sql`. Hvert steg vises i statusloggen på startskjermen, og du sendes videre til innloggingen.
 
-Innstillingene ligger ferdige i `includes/config.local.inc.php`: nøkkelen, adressen `http://localhost/spillkrasj/` og databasepassordet fra steg 3. Filen ligger i git under utvikling. I produksjon skal den i .gitignore, med ny nøkkel og nytt passord.
+Innstillingene ligger ferdige i `includes/config.local.inc.php`: nøkkelen, adressen `http://localhost/spillkrasj/` og databasepassordet fra steg 3. `includes/config.local.cnf` har innloggingen til `backup_user`, som `mysqldump` og `mysql` leser. Filen ligger i git under utvikling. I produksjon skal den i .gitignore, med ny nøkkel og nytt passord.
 
 Oppsettet låser seg med filen `includes/installed.lock`, så det kjører bare en gang.
 
@@ -88,26 +90,40 @@ Startskjermen sier hva som er galt. Detaljene står i `C:\xampp\apache\logs\erro
 **Som bruker (mika):**
 
 1. Gå til **Spill**, velg RuneLite og trykk **Ny sak**.
-2. Velg Krasjrapport og lim inn `runelite,0xC0000005,jvm.dll,42`. Dette er en kjent krasj, så `bot_spillkrasj` svarer med løsningen og lukker saken.
+2. Velg Krasjrapport og lim inn `runelite,0xC0000005,jvm.dll,42`. Dette er en kjent krasj, så `spillkrasj` svarer med løsningen og lukker saken.
 3. Trykk **Gjenåpne saken** for å åpne den igjen.
 4. Lag en sak til med Skjermbilde. Den har ingen feilkode før kundestøtten fyller den inn.
 
 **Som kundestøtte (lukas):**
 
 1. Gå til **Saker**, velg Rainbow Six Siege og bruk KrasjQL-feltet øverst. De tre knappene under feltet er ferdige eksempler.
-2. Kjør `GAME r6 TICKET 1 STATUS+` to ganger. Saken blir eskalert.
+2. Kjør `SPILL r6 TKT 1`. Trykk **Endre sak**, legg til elias (T2) som ansvarlig og sett status til Eskalert. Eskalert er grået ut til en T2 står på saken.
 3. Logg inn som elias. Varselet ligger i **Innboks**, med en knapp rett til saken.
 4. Åpne en sak og trykk **Endre sak** under profilbildet for å sette status, prioritet, feilkode og ansvarlige, eller låse saken.
 
-**Som admin:** åpne en sak for å slette et svar, eller trykk på et brukernavn for å se profilen og sperre brukeren.
+**Som admin:** åpne en sak for å slette et svar, eller trykk på et brukernavn for å se profilen, sperre brukeren eller endre rollen. På **Profil** ligger **Sikkerhetskopi av database**.
 
-**Tilbakestille passord:** be om ny lenke på password-reset.php. Lenken skrives til `C:\xampp\apache\logs\error.log` i stedet for å sendes på e-post, og varer i 60 sekunder. For å se alle test-e-postene, åpne PowerShell og skriv:
+**Tilbakestille passord:** be om ny lenke på password-reset.php. Lenken skrives til `C:\xampp\apache\logs\error.log` i stedet for å sendes på e-post, og varer i 60 sekunder. Åpne lenken i samme nettleser.
+
+**Finne hendelser i loggen:** hver type hendelse har sin egen merkelapp i `error.log`.
+
+| Merkelapp | Hendelse | Eksempel på linje |
+|---|---|---|
+| `[PASSORD-ENDRING]` | Lenke for nytt passord | `[PASSORD-ENDRING] Til: mika@spillkrasj.no \| http://localhost/spillkrasj/new-password.php?epost=...` |
+| `[KONTO-FINNES]` | Registrering med en e-post som har konto | `[KONTO-FINNES] Til: mika@spillkrasj.no \| Du har allerede en konto. Logg inn eller tilbakestill passordet.` |
+| `[SPERRET-BRUKER]` | Admin sperrer en bruker eller opphever sperringen | `[SPERRET-BRUKER] admin sperret mika.` |
+| `[ROLLE-ENDRING]` | Admin endrer en rolle | `[ROLLE-ENDRING] admin endret rollen til mika fra bruker til t1.` |
+| `[SIKKERHETSKOPI]` | Admin tar sikkerhetskopi, eller en sjekksum stemmer ikke | `[SIKKERHETSKOPI] admin tok sikkerhetskopi av databasen.` |
+
+Åpne PowerShell og filtrer på en merkelapp:
 
 ```powershell
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "TEST-E-POST"
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "PASSORD-ENDRING"
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "KONTO-FINNES"
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "SPERRET-BRUKER"
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "ROLLE-ENDRING"
+Select-String -Path C:\xampp\apache\logs\error.log -Pattern "SIKKERHETSKOPI"
 ```
-
-Åpne lenken i samme nettleser.
 
 ## Kodestandard
 
@@ -149,6 +165,7 @@ PHP og frontend er skilt. frontend/ har ingen PHP, bare CSS, JavaScript og bilde
 | krasjql.inc.php | KrasjQL |
 | new-ticket.inc.php, ticket-actions.inc.php | Skjemabehandling som lastes av tickets.php og ticket.php |
 | setup.inc.php | Lager tabellene og demodataene |
+| backup.inc.php, config.local.cnf | Sikkerhetskopi og gjenoppretting med `mysqldump` og `mysql`, og innloggingen de bruker |
 
 includes/ og views/ er stengt for nettleseren med .htaccess (`Require all denied`). frontend/ er åpen, så nettleseren får hentet CSS, JS og bilder.
 
@@ -179,32 +196,50 @@ Diagrammer over dataflyten: [docs/architecture.md](docs/architecture.md).
 
 ### KrasjQL
 
-Søkefeltet på tickets.php for kundestøtte. Med `TICKET` gjelder kommandoen den ene saken, uten filtrerer den listen.
+Søkefeltet på tickets.php for kundestøtte. Med `TKT` åpner kommandoen den ene saken, uten filtrerer den listen.
 
 ```
-GAME r6 EXCEPTION C5       filtrerer på spill og feilkode
-GAME rl STATUS åpen        filtrerer på status
-GAME r6 TICKET 1           åpner sak 1
-GAME r6 TICKET 1 STATUS+   flytter sak 1 ett steg fram (STATUS- ett tilbake)
+SPILL r6 UNN C5     filtrerer på spill og feilkode
+SPILL rl STS åpen   filtrerer på status
+SPILL r6 TKT 1      åpner sak 1
 ```
 
-Statusene går i denne rekkefølgen: åpen, under behandling, eskalert, lukket.
+`STS` tar åpen, behandles, eskalert eller lukket. Feilkoder og moduler må finnes i databasen fra før.
 
 ### Krasjrapport og bot
 
-Ny sak tar en rad `spill,feilkode,modul,sekunder_til_krasj` eller et skjermbilde. Finnes spill, feilkode og modul i `swx_kjente_krasj`, svarer `bot_spillkrasj` med løsningen og lukker saken. Filopplasting kommer i sprint 5.
+Ny sak tar en rad `spill,feilkode,modul,sekunder_til_krasj` eller et skjermbilde. Finnes spill, feilkode og modul i `swx_kjente_krasj`, svarer `spillkrasj` med løsningen og lukker saken. Filopplasting kommer i sprint 5.
+
+### Sikkerhetskopi
+
+Admin tar sikkerhetskopi fra **Profil**. `createBackup()` kjører `mysqldump` og skriver to filer i `C:\ProgramData\SpillKrasj\`, utenfor webroten, så nettleseren aldri kan hente dem:
+
+| Fil | Innhold |
+|---|---|
+| `spillkrasj.sql` | Hele databasen som SQL |
+| `spillkrasj.checksum` | Sjekksummen fra `CHECKSUM TABLE` for hver tabell |
+
+Gjenoppretting: tøm databasen som i **Feilsøking**, åpne nettstedet og velg **Gjenopprett fra sikkerhetskopi**. `restoreBackup()` leser den samme filen inn med `mysql` og sammenligner sjekksummene.
+
+`mysqldump` og `mysql` hentes fra PATH. Finnes de ikke der, brukes `C:\xampp\mysql\bin\`.
+
+Hver sikkerhetskopi skriver over den forrige. 3-2-1-prinsippet (tre kopier, to medier, en utenfor huset) og planlagte oppgaver er ikke med, fordi det er utenfor omfanget av prosjektet.
 
 ### Sikkerhet
 
-- **CSRF:** engangskode i alle skjemaer (`csrfField()`). Hver side som tar imot POST kaller `checkCsrf()`, som sjekker med `hash_equals()` og kaster koden etterpå.
-- **SQL-injection:** forberedte spørringer uten emulering (`PDO::ATTR_EMULATE_PREPARES => false`), `swx_`-prefiks, og en databasebruker uten `DROP`.
-- **Passord:** Argon2id (`password_hash()`), og regler etter NIST SP 800-63B-4 (`passwordErrors()`).
-- **Innlogging:** `session_regenerate_id(true)` mot sesjonsfiksering, HttpOnly og SameSite=Strict på sesjonscookien. Registrering og glemt passord gir samme svar uansett om e-posten finnes. `requireLogin()` leser `aktiv` på hver side, så en sperret bruker kastes ut.
-- **Tilbakestilling:** HMAC-signert lenke som utløper og slutter å virke når passordet endres, `SITE_URL` mot falske lenker, og `Referrer-Policy: no-referrer`.
-- **Nøkkel og adresse:** `SECRET_KEY` og `SITE_URL` står i includes/config.local.inc.php. Adressen er fast, så et forfalsket Host-felt ikke kan endre lenkene. En ny nøkkel lages med `bin2hex(random_bytes(32))`.
-- **XSS:** tekst fra brukere og data skrives ut med `escapeHtml()`.
-- **Videresending:** `redirect()` sender 303 See Other etter POST (Post/Redirect/Get).
-- **Feil:** advarsler blir unntak, databasefeil logges med `error_log()`, og brukeren ser bare en generell feilmelding.
+Hvert punkt viser til kategorien i [OWASP Top 10:2025](https://owasp.org/Top10/2025/).
+
+- **CSRF:** engangskode i alle skjemaer (`csrfField()`). Hver side som tar imot POST kaller `checkCsrf()`, som sjekker med `hash_equals()` og kaster koden etterpå. OWASP A01:2025 Broken Access Control.
+- **SQL-injection:** forberedte spørringer uten emulering (`PDO::ATTR_EMULATE_PREPARES => false`), `swx_`-prefiks, og en databasebruker uten `DROP`. OWASP A05:2025 Injection.
+- **Passord:** Argon2id (`password_hash()`), og regler etter NIST SP 800-63B-4 (`passwordErrors()`). OWASP A04:2025 Cryptographic Failures og A07:2025 Authentication Failures.
+- **Innlogging:** `session_regenerate_id(true)` mot sesjonsfiksering, HttpOnly og SameSite=Strict på sesjonscookien. Registrering og glemt passord gir samme svar uansett om e-posten finnes. `requireLogin()` leser `sperret` på hver side, så en sperret bruker kastes ut. Fem feil passord låser kontoen i 15 minutter, med samme feilmelding som ved feil passord. De åpne skjemaene stopper tomt User-Agent-felt og skjemaer som sendes på under 2 sekunder (`checkBot()`). OWASP A07:2025 Authentication Failures.
+- **Tilbakestilling:** HMAC-signert lenke som utløper og slutter å virke når passordet endres, `SITE_URL` mot falske lenker, og `Referrer-Policy: no-referrer`. OWASP A07:2025 Authentication Failures.
+- **Nøkkel og adresse:** `SECRET_KEY` og `SITE_URL` står i includes/config.local.inc.php. Adressen er fast, så et forfalsket Host-felt ikke kan endre lenkene. En ny nøkkel lages med `bin2hex(random_bytes(32))`. OWASP A02:2025 Security Misconfiguration.
+- **XSS:** tekst fra brukere og data skrives ut med `escapeHtml()`. OWASP A05:2025 Injection.
+- **Videresending:** `redirect()` sender 303 See Other etter POST (Post/Redirect/Get). Ingen egen OWASP-kategori.
+- **Feil:** advarsler blir unntak, databasefeil logges med `error_log()`, og brukeren ser bare en generell feilmelding. OWASP A10:2025 Mishandling of Exceptional Conditions.
+- **Logging av administratorhandlinger:** sperring, rolleendring og sikkerhetskopi skrives til `error.log` med `[SPERRET-BRUKER]`, `[ROLLE-ENDRING]` og `[SIKKERHETSKOPI]`, med hvem som gjorde det. OWASP A09:2025 Security Logging and Alerting Failures.
+- **Sikkerhetskopi:** bare admin kan ta sikkerhetskopi. `CHECKSUM TABLE` kjøres før og etter `mysqldump`, og etter en gjenoppretting må tabellene ha de samme sjekksummene, ellers kastes `IntegrityException`. OWASP A08:2025 Software or Data Integrity Failures.
 
 **Produksjon:** ikke nødvendig for lokal utvikling. Skjul serverversjonen i xampp/apache/conf/extra/httpd-default.conf:
 
@@ -227,7 +262,7 @@ Dette er herding som gjør det vanskeligere å finne kjente sårbarheter, men er
 
 ## Ressurser
 
-- **Database:** `spillkrasj`, med brukeren `app_user` som bare har SELECT, INSERT, UPDATE, DELETE og CREATE på denne ene databasen.
+- **Database:** `spillkrasj`, med brukeren `app_user` som bare har SELECT, INSERT, UPDATE, DELETE og CREATE på denne ene databasen. `backup_user` har SELECT for sikkerhetskopien, og CREATE og INSERT for gjenopprettingen.
 - **Gjenstår:** [docs/GJENSTAR.md](docs/GJENSTAR.md).
 - **3D-modeller (CC BY og CC BY-NC, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` og `dead_by_daylight_legion/`. Skaperne står nederst i heroen. Finnes ikke en modell, vises coverbildet i stedet.
 - **Skrifter (Google Fonts):** Share Tech Mono, VT323 og JetBrains Mono.

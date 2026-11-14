@@ -24,10 +24,19 @@ set_error_handler(function (
 // Runs when an exception is not caught by try/catch, for example a
 // PDOException from a query. The page stops afterwards.
 set_exception_handler(function (Throwable $exception): void {
-    error_log(get_class($exception) . ": " . $exception->getMessage()
-        . " in " . $exception->getFile() . ":" . $exception->getLine());
+    $details = get_class($exception) . ": " . $exception->getMessage()
+        . " in " . $exception->getFile() . ":" . $exception->getLine();
+    error_log($details);
     if (!headers_sent()) {
         http_response_code(500);
     }
     echo "Noe gikk galt. Prøv igjen senere.";
+
+    // After ?debug=1 a logged-in admin gets the real error. hasRole() is
+    // not used, because the error can come before security.inc.php loads.
+    if (!empty($_SESSION["debug"])
+        && ($_SESSION["rolle"] ?? "") === "admin") {
+        echo "<pre>" . htmlspecialchars($details, ENT_QUOTES, "UTF-8")
+            . "</pre>";
+    }
 });

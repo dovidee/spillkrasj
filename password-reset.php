@@ -4,6 +4,7 @@
 // ----------------------------------- SETUP -----------------------------------
 require_once __DIR__ . "/includes/db.inc.php";
 checkCsrf();
+checkBot();
 
 // ------------------------------- PAGE SETTINGS -------------------------------
 $pageTitle = "Tilbakestill passord | SpillKrasj";
@@ -23,7 +24,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($user !== false) {
             // Ends up in C:\xampp\apache\logs\error.log instead of e-mail.
-            error_log("[TEST-E-POST] Til: " . $epost . " | "
+            error_log("[PASSORD-ENDRING] Til: " . $epost . " | "
                 . resetLink($user));
         }
 

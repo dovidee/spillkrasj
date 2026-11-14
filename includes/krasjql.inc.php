@@ -1,13 +1,14 @@
 <?php
-// KrasjQL, the search box on tickets.php for T1, T2 and admin.
-//
-// GAME r6 EXCEPTION C5      filters on game and error code
-// GAME rl STATUS åpen       filters on status
-// GAME r6 TICKET 1          opens ticket 1
-// GAME r6 TICKET 1 STATUS+  moves ticket 1 one status forward
-//
-// The rule is that with TICKET the command works on that one ticket, and
-// without TICKET it filters the list.
+// KrasjQL, the search box on tickets.php for T1, T2 and admin. TKT opens
+// one ticket, and without TKT the command filters the list.
+
+// The words after STS, and what the status is called in the database.
+const KRASJQL_STATUSES = [
+    "åpen"      => "apen",
+    "behandles" => "under_behandling",
+    "eskalert"  => "eskalert",
+    "lukket"    => "lukket",
+];
 
 /**
  * Picks the four keywords out of a command with one pattern each.
@@ -19,10 +20,10 @@
  */
 function krasjqlParts(string $query): array {
     $patterns = [
-        "spill"    => '/\bGAME\s+([a-z0-9]+)/i',
-        "sak_id"   => '/\bTICKET\s+(\d{1,9})/i',
-        "status"   => '/\bSTATUS\s*(\+|-|[\p{L}_]+)/iu',
-        "feilkode" => '/\bEXCEPTION\s*=?\s*(\w+)/i',
+        "spill"    => '/\bSPILL\s+([a-z0-9]+)/i',
+        "sak_id"   => '/\bTKT\s+(\d{1,9})/i',
+        "status"   => '/\bSTS\s+(\p{L}+)/iu',
+        "feilkode" => '/\bUNN\s+(\w+)/i',
     ];
     $parts = [];
 
@@ -36,42 +37,7 @@ function krasjqlParts(string $query): array {
         }
     }
 
-    // "Åpen" and "åpen" are written "apen" in the database.
-    if ($parts["status"] !== null) {
-        $parts["status"] = str_replace(
-            "å",
-            "a",
-            mb_strtolower($parts["status"])
-        );
-    }
-
     return $parts;
-}
-
-/**
- * Finds the status a ticket gets from STATUS+, STATUS- or STATUS name.
- *
- * === false, because array_search() gives position 0 for "apen", which
- * is a valid answer.
- *
- * @return string|false The new status, or false when there is none.
- */
-function nextStatus(string $status, string $change): string|false {
-    $position = array_search($status, STATUSES, true);
-
-    if ($change === "+") {
-        $position = $position + 1;
-    } elseif ($change === "-") {
-        $position = $position - 1;
-    } else {
-        $position = array_search($change, STATUSES, true);
-    }
-
-    if ($position === false || !isset(STATUSES[$position])) {
-        return false;
-    }
-
-    return STATUSES[$position];
 }
 
 /**
@@ -85,79 +51,65 @@ function nextStatus(string $status, string $change): string|false {
 function runKrasjql(PDO $pdo, string $query, array $game): array {
     $parts = krasjqlParts($query);
 
-    // GAME picks the game, without it the game on the page is used.
+    // SPILL picks the game, without it the game on the page is used.
     if ($parts["spill"] !== null) {
         $game = findGame($pdo, $parts["spill"]);
 
         if ($game === false) {
-            return ["Ukjent spill etter GAME."];
+            return ["Ukjent spill etter SPILL."];
         }
     }
 
-    // EXCEPTION takes the full code or the alias, "C5" finds 0xC0000005.
+    // UNN takes the full code or the alias, "C5" finds 0xC0000005.
     $feilkode = null;
 
     if ($parts["feilkode"] !== null) {
-        $stmt = $pdo->prepare(
-            "SELECT feilkode FROM swx_feilkoder
-             WHERE feilkode = ? OR alias = ?"
-        );
-        $stmt->execute([$parts["feilkode"], $parts["feilkode"]]);
-        $feilkode = $stmt->fetchColumn();
+        $feilkode = findErrorCode($pdo, $parts["feilkode"]);
 
         if ($feilkode === false) {
-            return ["Ukjent feilkode etter EXCEPTION."];
+            return ["Ukjent feilkode etter UNN."];
         }
     }
 
     $url = "tickets.php?spill=" . urlencode($game["alias"]);
 
-    // Without TICKET the command filters the list.
-    if ($parts["sak_id"] === null) {
-        $status = $parts["status"];
+    // With TKT the command opens that one ticket in the game.
+    if ($parts["sak_id"] !== null) {
+        $tickets = findTickets($pdo, [
+            "sak_id"   => $parts["sak_id"],
+            "spill_id" => $game["spill_id"],
+        ]);
 
-        if ($status !== null && !in_array($status, STATUSES, true)) {
-            return ["STATUS må være åpen, under_behandling, eskalert "
-                . "eller lukket når du filtrerer."];
+        if (empty($tickets)) {
+            return ["Fant ikke sak #" . $parts["sak_id"] . " i "
+                . $game["spillnavn"] . "."];
         }
 
-        if ($parts["spill"] === null && $feilkode === null
-            && $status === null) {
-            return ["Ukjent kommando. Bruk GAME, TICKET, STATUS eller "
-                . "EXCEPTION."];
-        }
-
-        // http_build_query() leaves out the values that are null.
-        redirect($url . "&" . http_build_query([
-            "feilkode" => $feilkode,
-            "status"   => $status,
-            "q"        => $query,
-        ]));
+        redirect("ticket.php?sak_id=" . $tickets[0]["sak_id"]);
     }
 
-    // With TICKET the command works on that one ticket in the game.
-    $tickets = findTickets($pdo, [
-        "sak_id"   => $parts["sak_id"],
-        "spill_id" => $game["spill_id"],
-    ]);
-
-    if (empty($tickets)) {
-        return ["Fant ikke sak #" . $parts["sak_id"] . " i "
-            . $game["spillnavn"] . "."];
-    }
+    // Without TKT the command filters the list.
+    $status = null;
 
     if ($parts["status"] !== null) {
-        $status = nextStatus($tickets[0]["status"], $parts["status"]);
+        $status = KRASJQL_STATUSES[mb_strtolower($parts["status"])] ?? null;
 
-        if ($status === false) {
-            return ["Saken kan ikke flyttes til den statusen."];
+        if ($status === null) {
+            return ["STS må være åpen, behandles, eskalert eller lukket."];
         }
-
-        setStatus($pdo, $tickets[0], $status, $_SESSION["bruker_id"]);
-        redirect($url . "&message=updated");
     }
 
-    redirect("ticket.php?sak_id=" . $tickets[0]["sak_id"]);
+    if ($parts["spill"] === null && $feilkode === null
+        && $status === null) {
+        return ["Ukjent kommando. Bruk SPILL, UNN, STS eller TKT."];
+    }
+
+    // http_build_query() leaves out the values that are null.
+    redirect($url . "&" . http_build_query([
+        "feilkode" => $feilkode,
+        "status"   => $status,
+        "q"        => $query,
+    ]));
 
     return [];
 }

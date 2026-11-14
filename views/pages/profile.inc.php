@@ -21,6 +21,7 @@
       <aside class="space-y-6">
         <?php require __DIR__ . "/profile/account.inc.php"; ?>
         <?php require __DIR__ . "/profile/games-form.inc.php"; ?>
+        <?php if (hasRole(["admin"])) require __DIR__ . "/profile/backup-form.inc.php"; ?>
       </aside>
     </div>
   <?php elseif ($activeTab === "passord"): ?>

@@ -63,7 +63,7 @@
         <label for="ny-krasjrapport" class="etikett">Rad fra krasjrapporten</label>
         <input type="text" id="ny-krasjrapport" name="krasjrapport" class="felt font-mono" maxlength="200"
                placeholder="runelite,0xC0000005,jvm.dll,42">
-        <p class="text-[10px] text-gray-500 mt-1">spill,feilkode,modul,sekunder_til_krasj. Opplasting av filer kommer i sprint 5.</p>
+        <p class="text-[10px] text-gray-500 mt-1">spill,feilkode,modul,sekunder_til_krasj. Opplasting av filer kommer senere.</p>
       </div>
 
       <div class="flex items-center justify-end gap-3 pt-4 border-t skillelinje">

@@ -8,6 +8,7 @@
 
     <form method="post" action="registration.php" class="space-y-5">
       <?= csrfField() ?>
+      <?= botField() ?>
       <div>
         <label for="brukernavn" class="etikett">Brukernavn</label>
         <input type="text" name="brukernavn" id="brukernavn" minlength="3" maxlength="30" value="<?= escapeHtml($brukernavn) ?>"

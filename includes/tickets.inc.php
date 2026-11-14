@@ -6,7 +6,7 @@
 const STATUSES = ["apen", "under_behandling", "eskalert", "lukket"];
 const PRIORITIES = ["lav", "middels", "hoy", "kritisk"];
 // The bot answers and closes tickets with a known crash.
-const BOT_BRUKERNAVN = "bot_spillkrasj";
+const BOT_BRUKERNAVN = "spillkrasj";
 
 // ----------------------------------- GAMES -----------------------------------
 function allGames(PDO $pdo): array {
@@ -171,20 +171,15 @@ function setStatus(
 }
 
 // ---------------------------------- CRASHES ----------------------------------
-// INSERT IGNORE does nothing when the module is already there, so the
-// same query works for new and known modules.
-function moduleId(PDO $pdo, string $modulnavn): int {
-    $stmt = $pdo->prepare(
-        "INSERT IGNORE INTO swx_moduler (modulnavn) VALUES (?)"
-    );
-    $stmt->execute([$modulnavn]);
-
+// Only finds modules that are in swx_moduler from before, and gives
+// false for everything else, so nobody can fill the table by typing.
+function moduleId(PDO $pdo, string $modulnavn): int|false {
     $stmt = $pdo->prepare(
         "SELECT modul_id FROM swx_moduler WHERE modulnavn = ?"
     );
     $stmt->execute([$modulnavn]);
 
-    return (int) $stmt->fetchColumn();
+    return $stmt->fetchColumn();
 }
 
 /**
@@ -201,21 +196,35 @@ function updateCrash(
     int $sekunderTilKrasj
 ): void {
     $stmt = $pdo->prepare(
-        "INSERT IGNORE INTO swx_feilkoder (feilkode) VALUES (?)"
-    );
-    $stmt->execute([$feilkode]);
-
-    $stmt = $pdo->prepare(
         "UPDATE swx_krasj
          SET feilkode = ?, modul_id = ?, sekunder_til_krasj = ?
          WHERE krasj_id = ?"
     );
+    // findErrorCode() turns the alias, "C5", into the full code.
     $stmt->execute([
-        $feilkode,
+        findErrorCode($pdo, $feilkode),
         moduleId($pdo, $modulnavn),
         $sekunderTilKrasj,
         $krasjId
     ]);
+}
+
+/**
+ * Finds a known error code from the full code or the alias.
+ *
+ * "C5" and "0xc0000005" both give "0xC0000005", the way it is written
+ * in swx_feilkoder.
+ *
+ * @return string|false The full code, or false when it is not known.
+ */
+function findErrorCode(PDO $pdo, string $feilkode): string|false {
+    $stmt = $pdo->prepare(
+        "SELECT feilkode FROM swx_feilkoder
+         WHERE feilkode = ? OR alias = ?"
+    );
+    $stmt->execute([$feilkode, $feilkode]);
+
+    return $stmt->fetchColumn();
 }
 
 /**
@@ -309,8 +318,10 @@ function userPosts(PDO $pdo, int $brukerId): array {
 // Several staff can work on one ticket, so they have their own table.
 function ticketAssignees(PDO $pdo, int $sakId): array {
     $stmt = $pdo->prepare(
-        "SELECT b.bruker_id, b.brukernavn FROM swx_sak_ansvarlige a
+        "SELECT b.bruker_id, b.brukernavn, r.rolle
+         FROM swx_sak_ansvarlige a
          JOIN swx_brukere b ON b.bruker_id = a.bruker_id
+         JOIN swx_roller r ON r.bruker_id = a.bruker_id
          WHERE a.sak_id = ?
          ORDER BY b.brukernavn"
     );
@@ -319,12 +330,24 @@ function ticketAssignees(PDO $pdo, int $sakId): array {
     return $stmt->fetchAll();
 }
 
+// A ticket can only be escalated when a T2 is assigned to it, because
+// T2 is who an escalated ticket goes to.
+function canEscalate(array $assignees): bool {
+    foreach ($assignees as $assignee) {
+        if ($assignee["rolle"] === "t2") {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // Everyone who can be assigned to a ticket.
 function staffUsers(PDO $pdo): array {
     $stmt = $pdo->query(
         "SELECT b.bruker_id, b.brukernavn, r.rolle FROM swx_brukere b
          JOIN swx_roller r ON r.bruker_id = b.bruker_id
-         WHERE r.rolle IN ('t1', 't2', 'admin') AND b.aktiv = 1
+         WHERE r.rolle IN ('t1', 't2', 'admin') AND b.sperret = 0
          ORDER BY b.brukernavn"
     );
 

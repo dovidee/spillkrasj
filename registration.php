@@ -4,6 +4,7 @@
 // ----------------------------------- SETUP -----------------------------------
 require_once __DIR__ . "/includes/db.inc.php";
 checkCsrf();
+checkBot();
 
 // ------------------------------- PAGE SETTINGS -------------------------------
 $pageTitle = "Registrer | SpillKrasj";
@@ -38,13 +39,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $errors[] = "Brukernavnet er opptatt.";
     }
 
-    // "There is already a user" tells an attacker that a user exists. By
-    // enumerating possible users, they can raise the chance of success
-    // when they try to guess passwords.
+    // "There is already a user" tells an attacker that the user exists,
+    // which makes password guessing easier (user enumeration).
     if (empty($errors)) {
         if (findUser($pdo, "epost", $epost) !== false) {
             // Goes to C:\xampp\apache\logs\error.log.
-            error_log("[TEST-E-POST] Til: " . $epost . " | Du har allerede "
+            error_log("[KONTO-FINNES] Til: " . $epost . " | Du har allerede "
                 . "en konto. Logg inn eller tilbakestill passordet.");
         } else {
             $brukerId = createUser(

@@ -1,22 +1,27 @@
 <?php
 // Loaded first on every page. Starts the session, loads the shared
-// functions and connects to the database.
-// Requires includes/config.local.inc.php (see README).
+// functions and connects. Requires config.local.inc.php (see README).
 
 // ------------------------------ ERROR HANDLING -------------------------------
 // First, so it also covers errors in the session and the files below.
 require_once __DIR__ . "/error-handling.inc.php";
 
 // ---------------------------------- SESSION ----------------------------------
-// Must be set before session_start(), otherwise it is ignored.
-// HttpOnly hides the session cookie from JavaScript, so XSS cannot read it
-// from document.cookie. SameSite=Strict stops other sites from sending it.
+// Set before session_start(), otherwise ignored. HttpOnly hides the cookie
+// from JavaScript (XSS), SameSite=Strict stops other sites sending it.
 session_set_cookie_params([
     "httponly" => true,
     "samesite" => "Strict",
     "secure" => !empty($_SERVER["HTTPS"])
 ]);
 session_start();
+
+// ----------------------------------- DEBUG -----------------------------------
+// ?debug=1 turns on the real error messages for a logged-in admin, and
+// ?debug=0 turns them off. Saved in the session, so it holds on every page.
+if (isset($_GET["debug"])) {
+    $_SESSION["debug"] = $_GET["debug"] === "1";
+}
 
 // ----------------------------------- FILES -----------------------------------
 // Loaded before the database, so the start screen can be shown when the

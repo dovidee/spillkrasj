@@ -1,13 +1,10 @@
 <?php
-// Creates the tables and the demo data. Loaded once by index.php, which
-// then locks itself with includes/installed.lock. Adds to $steps, which
-// index.php shows as the log on the start screen.
-//
-// All tables use InnoDB, which has foreign keys and transactions. The
-// swx_ prefix makes the table names harder to guess (SQLi). Not in a
-// transaction, because MySQL commits by itself on every CREATE TABLE.
+// Creates the tables (InnoDB, swx_ prefix) and the demo data. Loaded once
+// by index.php, and adds to $steps for the log on the start screen.
 
 // ----------------------------------- USERS -----------------------------------
+// sperret = 1 is a ban from admin. laast_til is the lock after too many
+// wrong passwords, and NULL or a time in the past means not locked.
 $pdo->exec("CREATE TABLE IF NOT EXISTS swx_brukere (
     bruker_id INT AUTO_INCREMENT PRIMARY KEY,
     brukernavn VARCHAR(100) NOT NULL UNIQUE,
@@ -17,7 +14,9 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS swx_brukere (
     etternavn VARCHAR(100) NULL,
     mobilnummer VARCHAR(20) NULL,
     registreringsdato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    aktiv TINYINT(1) NOT NULL DEFAULT 1
+    sperret TINYINT(1) NOT NULL DEFAULT 0,
+    feilede_innlogginger INT NOT NULL DEFAULT 0,
+    laast_til DATETIME NULL
 ) ENGINE=InnoDB");
 
 // One role per user, bruker, t1, t2, admin or bot.
@@ -230,10 +229,8 @@ foreach ($users as $user) {
     }
 }
 
-// Demo tickets, made with the same functions as the real form, so the
-// bot closes the known crashes. Owner, game, short description,
-// description, crash report (empty for a screenshot), status, priority
-// and assigned staff.
+// Demo tickets, owner, game, short description, description, crash
+// report (empty for a screenshot), status, priority and assigned staff.
 $tickets = [
     ["mika", "r6", "Rainbow Six Siege krasjer ved oppstart",
         "Spillet krasjer rett etter at jeg trykker på Start. Jeg har "

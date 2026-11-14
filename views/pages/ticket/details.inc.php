@@ -1,7 +1,6 @@
 <?php
 // Dates, assigned staff, the crash and the attachment. The attachment is
-// a demo until file upload comes in sprint 5, so the link opens a text
-// file in a new tab.
+// a placeholder, so the link opens a text file in a new tab.
 $attachmentName = "krasjrapport.csv";
 
 if ($ticket["vedlegg"] === "skjermbilde") {

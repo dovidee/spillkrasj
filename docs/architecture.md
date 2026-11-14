@@ -28,7 +28,7 @@ flowchart TB
 
     subgraph vaktBlokk["2. VAKT: requireLogin($pdo)"]
         direction LR
-        vakt{"isLoggedIn() og<br/>aktiv i databasen?"} -->|"Nei"| tilLogin["login.php"]
+        vakt{"isLoggedIn() og<br/>ikke sperret i databasen?"} -->|"Nei"| tilLogin["login.php"]
     end
 
     subgraph csrfBlokk["3. CSRF: checkCsrf()"]
@@ -80,7 +80,7 @@ config:
 ---
 flowchart LR
     subgraph sider["Sidene i roten"]
-        oppsettSide["index.php<br/>første besøk"]
+        oppsettSide["index.php<br/>initialiser eller gjenopprett"]
         kontoSider["login.php, registration.php,<br/>profile.php, user.php"]
         sakSider["home.php, tickets.php,<br/>ticket.php"]
         innboksSider["inbox.php,<br/>contact.php"]
@@ -90,13 +90,16 @@ flowchart LR
         oppsettFil["setup.inc.php<br/>CREATE TABLE og demodata"]
         brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink()"]
         sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), updateCrash(),<br/>closeKnownCrash(), addPost()"]
-        krasjqlFil["krasjql.inc.php<br/>krasjqlParts(), nextStatus(),<br/>runKrasjql()"]
+        krasjqlFil["krasjql.inc.php<br/>krasjqlParts(),<br/>runKrasjql()"]
         handlere["new-ticket.inc.php,<br/>ticket-actions.inc.php<br/>skjemabehandling"]
         innboksFil["inbox.inc.php<br/>notifyTicket(), inboxMessages(),<br/>deleteInboxMessage()"]
+        backupFil["backup.inc.php<br/>createBackup(), restoreBackup(),<br/>tableChecksums()"]
     end
 
     tilkobling["db.inc.php<br/>$pdo"]
     config["config.local.inc.php<br/>SECRET_KEY, SITE_URL, DB_PASS"]
+    backupConfig["config.local.cnf<br/>backup_user"]
+    backupLager[("C:\ProgramData\SpillKrasj<br/>spillkrasj.sql<br/>spillkrasj.checksum")]
 
     subgraph database["Databasen spillkrasj: 12 tabeller, InnoDB"]
         brukerTabeller[("swx_brukere<br/>swx_roller")]
@@ -108,6 +111,8 @@ flowchart LR
     end
 
     oppsettSide --> oppsettFil
+    oppsettSide -->|"gjenopprett"| backupFil
+    kontoSider -->|"profile.php, bare admin"| backupFil
     kontoSider --> brukerFil
     sakSider --> sakFil
     sakSider --> krasjqlFil
@@ -124,9 +129,12 @@ flowchart LR
     sakFil -->|"boten"| kjenteKrasj
     sakFil --> sakTabeller
     innboksFil --> innboksTabell
+    backupFil -->|"CHECKSUM TABLE,<br/>mysqldump og mysql"| database
+    backupFil --> backupLager
 
     config -.->|"DB_HOST, DB_USER, DB_PASS"| tilkobling
     config -.->|"resetLink()"| brukerFil
+    backupConfig -.->|"--defaults-file"| backupFil
     tilkobling -.->|"$pdo til alle funksjonene"| funksjoner
 
     classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
@@ -134,10 +142,10 @@ flowchart LR
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell lager
-    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,innboksFil,tilkobling includes
+    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell,backupLager lager
+    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,innboksFil,backupFil,tilkobling includes
     class oppsettSide,kontoSider,sakSider,innboksSider rot
-    class config hemmeligStil
+    class config,backupConfig hemmeligStil
 ```
 
 ## 3. Sesjon og innlogging
@@ -167,7 +175,7 @@ flowchart TB
     subgraph innloggingBlokk["Innlogging: login.php"]
         direction LR
         loginSkjema["POST e-post og passord"] --> sjekkPassord["findUser() og password_verify()<br/>kjøres alltid (timing)"]
-        sjekkPassord -->|"Feil eller sperret"| feilmelding["Feil e-post eller passord"]
+        sjekkPassord -->|"Feil, sperret eller låst<br/>(5 feil gir 15 min)"| feilmelding["Feil e-post eller passord"]
         sjekkPassord -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
         regenerer --> settSesjon["$_SESSION: bruker_id,<br/>brukernavn, rolle"] --> forside["home.php"]
     end
@@ -175,7 +183,7 @@ flowchart TB
     subgraph vaktBlokk["Låste sider: requireLogin($pdo)"]
         direction LR
         vakt{"isLoggedIn()?"} -->|"Nei"| tilLogin["login.php"]
-        vakt -->|"Ja"| aktivSjekk{"aktiv = 1<br/>i swx_brukere?"}
+        vakt -->|"Ja"| aktivSjekk{"sperret = 0<br/>i swx_brukere?"}
         aktivSjekk -->|"Nei, sperret"| kastUt["login.php?message=banned"]
         aktivSjekk -->|"Ja"| rolleSjekk["Siden vises<br/>hasRole() og isStaff()<br/>styrer handlingene"]
     end

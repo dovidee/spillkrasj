@@ -15,7 +15,7 @@ flowchart TB
 
     subgraph vaktBlokk["2. VAKT: requireLogin($pdo)"]
         direction LR
-        vakt{"isLoggedIn() og<br/>aktiv i databasen?"} -->|"Nei"| tilLogin["login.php"]
+        vakt{"isLoggedIn() og<br/>ikke sperret i databasen?"} -->|"Nei"| tilLogin["login.php"]
     end
 
     subgraph csrfBlokk["3. CSRF: checkCsrf()"]

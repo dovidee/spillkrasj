@@ -1,0 +1,4 @@
+[client]
+user=backup_user
+password="donotuseinproduction517"
+host=localhost

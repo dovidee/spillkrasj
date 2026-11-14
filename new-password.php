@@ -6,6 +6,7 @@
 // Must be loaded first, because it starts the session.
 require_once __DIR__ . "/includes/db.inc.php";
 checkCsrf();
+checkBot();
 // The link has e-mail, expiry time and HMAC in the URL. no-referrer stops
 // it from being sent on to other sites in the Referer header.
 header("Referrer-Policy: no-referrer");

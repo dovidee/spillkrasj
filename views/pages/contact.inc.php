@@ -11,6 +11,7 @@
 
   <form method="post" action="contact.php" class="kort p-6 sm:p-8 space-y-6">
     <?= csrfField() ?>
+    <?= botField() ?>
     <div>
       <label for="epost" class="etikett">Din e-post</label>
       <input type="email" name="epost" id="epost" maxlength="<?= EPOST_MAX ?>" value="<?= escapeHtml($epost) ?>"

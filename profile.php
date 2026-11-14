@@ -86,9 +86,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $user["mobilnummer"] = $mobilnummer;
 
         if (empty($errors)) {
-            // Only the fields we expect are saved, one by one, never all
-            // of $_POST (mass assignment). NULLIF() stores an empty
-            // field as NULL.
+            // Only the expected fields are saved, never all of $_POST
+            // (mass assignment). NULLIF() stores an empty field as NULL.
             $stmt = $pdo->prepare(
                 "UPDATE swx_brukere
                  SET epost = ?, fornavn = NULLIF(?, ''),
@@ -148,6 +147,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ]);
 
             redirect("profile.php?message=gameremoved");
+        }
+    } elseif ($handling === "sikkerhetskopi" && hasRole(["admin"])) {
+        require __DIR__ . "/includes/backup.inc.php";
+
+        // The error text is shown, because only admin gets this far.
+        try {
+            createBackup($pdo);
+            error_log("[SIKKERHETSKOPI] " . $_SESSION["brukernavn"]
+                . " tok sikkerhetskopi av databasen.");
+            $statusMessage = statusMessage(
+                "Sikkerhetskopi tatt",
+                "Lagret i " . BACKUP_FILE . "."
+            );
+        } catch (RuntimeException $e) {
+            error_log("[SIKKERHETSKOPI] " . $e->getMessage());
+            $errors[] = $e->getMessage();
         }
     } elseif ($handling === "varsler") {
         foreach ($notifications as $key => $notification) {

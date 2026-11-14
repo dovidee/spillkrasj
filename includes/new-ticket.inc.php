@@ -1,7 +1,6 @@
 <?php
-// Handles the form in views/new-ticket-popup.inc.php. Loaded by
-// tickets.php, uses $pdo and sets $errors and $statusMessage. Redirects to
-// the new ticket when it is created.
+// Handles the new ticket form. Loaded by tickets.php, uses $pdo, sets
+// $errors and $statusMessage, and redirects to the new ticket.
 
 $spill = inputText($_POST, "spill");
 $kortBeskrivelse = mb_trim(inputText($_POST, "kort_beskrivelse"));
@@ -23,7 +22,7 @@ $errors = array_merge(
 
 // The user must hand in either a crash report or a screenshot.
 if ($vedlegg === "krasjrapport") {
-    $errors = array_merge($errors, crashRowErrors($krasjrapport));
+    $errors = array_merge($errors, crashRowErrors($pdo, $krasjrapport));
 } elseif ($vedlegg !== "skjermbilde") {
     $errors[] = "Velg krasjrapport eller skjermbilde.";
 }

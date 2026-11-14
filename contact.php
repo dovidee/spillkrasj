@@ -6,6 +6,7 @@
 // Open page, so requireLogin() is not called.
 require_once __DIR__ . "/includes/db.inc.php";
 checkCsrf();
+checkBot();
 
 // ------------------------------- PAGE SETTINGS -------------------------------
 $pageTitle = "Kontakt oss | SpillKrasj";

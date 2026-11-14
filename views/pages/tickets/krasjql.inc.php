@@ -2,13 +2,13 @@
 // The KrasjQL search box, only loaded for staff. The three examples fit
 // the game on the page. The third one uses the first ticket in the list.
 $examples = [
-    "GAME " . $game["alias"] . " EXCEPTION C5",
-    "GAME " . $game["alias"] . " STATUS åpen",
+    "SPILL " . $game["alias"] . " UNN C5",
+    "SPILL " . $game["alias"] . " STS åpen",
 ];
 
 if (!empty($tickets)) {
-    $examples[] = "GAME " . $game["alias"] . " TICKET "
-        . $tickets[0]["sak_id"] . " STATUS+";
+    $examples[] = "SPILL " . $game["alias"] . " TKT "
+        . $tickets[0]["sak_id"];
 }
 ?>
 <form method="post" action="tickets.php?spill=<?= escapeHtml(urlencode($game["alias"])) ?>" class="kort p-4 space-y-3">
@@ -18,7 +18,7 @@ if (!empty($tickets)) {
   <div class="flex flex-col sm:flex-row gap-3">
     <label for="q" class="sr-only">KrasjQL</label>
     <input type="text" id="q" name="q" maxlength="200" value="<?= escapeHtml($query) ?>" class="felt font-mono flex-1"
-           placeholder="GAME <?= escapeHtml($game["alias"]) ?> TICKET 1 STATUS+">
+           placeholder="SPILL <?= escapeHtml($game["alias"]) ?> UNN C5">
     <?php // The first submit button in the form is the one Enter uses. ?>
     <button type="submit" class="knapp-hoved knapp-liten">Kjør</button>
     <a href="tickets.php?spill=<?= escapeHtml(urlencode($game["alias"])) ?>" class="knapp-sekundar knapp-liten">Nullstill</a>
@@ -32,6 +32,6 @@ if (!empty($tickets)) {
   </div>
 
   <p class="text-[10px] text-gray-500">
-    GAME velger spill, EXCEPTION og STATUS filtrerer. Med TICKET endres den ene saken, STATUS+ og STATUS- flytter den ett steg.
+    SPILL velger spill, UNN og STS filtrerer, TKT åpner en sak.
   </p>
 </form>

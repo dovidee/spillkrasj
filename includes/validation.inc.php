@@ -5,11 +5,8 @@
 // ---------------------------------- LIMITS -----------------------------------
 // Longest legal e-mail address (RFC 5321).
 const EPOST_MAX = 254;
-// NIST SP 800-63B-4, at least 15 characters, and the maximum must allow at
-// least 64 characters. The minimum is counted in characters with
-// mb_strlen(), the maximum in bytes with strlen() to stop enormous input.
-// With æøå (2 bytes) 128 bytes gives at least 64 characters. Argon2id does
-// not have the 72 byte limit of bcrypt, so 128 bytes is fine.
+// NIST SP 800-63B-4, minimum 15 characters with mb_strlen(), maximum 128
+// bytes with strlen(), which is at least 64 characters also with æøå.
 const PASSORD_MAX = 128;
 const PASSORD_MIN = 15;
 const NAVN_MAX = 100;
@@ -140,19 +137,23 @@ function crashRowFields(string $krasjrapport): array {
 // The three fields that describe the crash, also used when staff fill
 // them in by hand on a ticket with a screenshot.
 function crashFieldErrors(
+    PDO $pdo,
     string $feilkode,
     string $modulnavn,
     string $sekunderTilKrasj
 ): array {
     $errors = [];
 
-    if (!preg_match('/^0x[0-9A-Fa-f]{8}$/', $feilkode)) {
-        $errors[] = "Feilkoden må være 0x og åtte heksadesimale tegn, "
-            . "for eksempel 0xC0000005.";
+    // Only error codes and modules that are in the database from before
+    // are accepted. The error code can be the alias, "C5".
+    if (findErrorCode($pdo, $feilkode) === false) {
+        $errors[] = "Ukjent feilkode. Skriv en kode eller et alias som "
+            . "finnes fra før, for eksempel 0xC0000005 eller C5.";
     }
 
-    if (!preg_match('/^[A-Za-z0-9_.-]{1,100}$/', $modulnavn)) {
-        $errors[] = "Modulen må være et filnavn, for eksempel jvm.dll.";
+    if (moduleId($pdo, $modulnavn) === false) {
+        $errors[] = "Ukjent modul. Skriv en modul som finnes fra før, "
+            . "for eksempel jvm.dll.";
     }
 
     if (!preg_match('/^\d{1,6}$/', $sekunderTilKrasj)) {
@@ -162,7 +163,7 @@ function crashFieldErrors(
     return $errors;
 }
 
-function crashRowErrors(string $krasjrapport): array {
+function crashRowErrors(PDO $pdo, string $krasjrapport): array {
     // str_getcsv() gives one empty field for an empty string.
     if ($krasjrapport === "") {
         return ["Lim inn en rad fra krasjrapporten."];
@@ -175,5 +176,5 @@ function crashRowErrors(string $krasjrapport): array {
             . "og sekunder til krasj."];
     }
 
-    return crashFieldErrors($fields[1], $fields[2], $fields[3]);
+    return crashFieldErrors($pdo, $fields[1], $fields[2], $fields[3]);
 }

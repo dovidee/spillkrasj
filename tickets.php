@@ -44,13 +44,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
-if (inputText($_GET, "message") === "updated") {
-    $statusMessage = statusMessage(
-        "Sak oppdatert",
-        "Statusen er endret med KrasjQL."
-    );
-}
-
 // --------------------------------- PAGE DATA ---------------------------------
 $tickets = [];
 

@@ -4,6 +4,7 @@
 // ----------------------------------- SETUP -----------------------------------
 require_once __DIR__ . "/includes/db.inc.php";
 checkCsrf();
+checkBot();
 
 // ------------------------------- PAGE SETTINGS -------------------------------
 $pageTitle = "Logg inn | SpillKrasj";
@@ -59,7 +60,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $isRightPassword = password_verify($passord, $hash);
 
-        if ($user !== false && $isRightPassword && $user["aktiv"]) {
+        // A locked account gets the same answer as a wrong password, so
+        // the lock does not reveal that the e-mail exists.
+        $isLocked = $user !== false
+            && isLoginLocked($pdo, $user["bruker_id"]);
+
+        if ($user !== false && $isRightPassword && !$user["sperret"]
+            && !$isLocked) {
+            resetFailedLogins($pdo, $user["bruker_id"]);
+
             // New session id against session fixation, so a planted id
             // becomes worthless.
             session_regenerate_id(true);
@@ -69,6 +78,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $_SESSION["rolle"] = $user["rolle"];
 
             redirect("home.php");
+        }
+
+        if ($user !== false && !$isRightPassword && !$isLocked) {
+            addFailedLogin($pdo, $user["bruker_id"]);
         }
 
         $errors[] = "Feil e-post eller passord.";
