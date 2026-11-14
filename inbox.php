@@ -1,42 +1,33 @@
 <?php
-// Henvendelsene fra Kontakt oss vises bare for admin og kundestøtte.
+// One inbox for everything. Users and staff see their own notices, and
+// T1, T2 and admin also see the messages from Kontakt oss.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
-require __DIR__ . '/includes/login-guard.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
+requireLogin($pdo);
+checkCsrf();
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Innboks | SpillKrasj';
-$aktivSide = 'innboks';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Innboks | SpillKrasj";
+$activePage = "inbox";
 
-// --------------------------------- SIDEDATA ----------------------------------
-$meldinger = require __DIR__ . '/includes/data/messages.inc.php';
+// ------------------------------- FORM HANDLING -------------------------------
+if ($_SERVER["REQUEST_METHOD"] === "POST"
+    && inputText($_POST, "handling") === "slett") {
+    deleteInboxMessage(
+        $pdo,
+        (int) inputText($_POST, "innboks_id"),
+        $_SESSION["bruker_id"],
+        isStaff()
+    );
 
-if (
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-    && hentTekst($_POST, 'handling') === 'skjul'
-) {
-    $meldingId = (int) hentTekst($_POST, 'melding');
-    if (in_array($meldingId, array_column($meldinger, 'id'), true)) {
-        $_SESSION['meldingAktiv'][$meldingId] = false;
-    }
-    header('Location: inbox.php');
-    exit;
+    redirect("inbox.php");
 }
 
-$innboks = [];
-foreach ($meldinger as $melding) {
-    if ($_SESSION['meldingAktiv'][$melding['id']] ?? $melding['aktiv']) {
-        $innboks[] = $melding;
-    }
-}
-$seHenvendelser = in_array($bruker->rolle, ['admin', 'kundestotte'], true);
-$henvendelser = [];
-if ($seHenvendelser && isset($_SESSION['henvendelser'])) {
-    $henvendelser = array_reverse($_SESSION['henvendelser']);
-}
+// --------------------------------- PAGE DATA ---------------------------------
+$messages = inboxMessages($pdo, $_SESSION["bruker_id"], isStaff());
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/inbox.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/inbox.inc.php";
+require __DIR__ . "/views/footer.inc.php";

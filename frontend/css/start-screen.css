@@ -1,0 +1,110 @@
+/* The start screen, shown by index.php during the setup and by db.inc.php
+   when the site cannot start. The page loads Tailwind by itself. */
+
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+body {
+    background-color: #090d16;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    user-select: none;
+}
+
+.font-mono-custom {
+    font-family: 'Share Tech Mono', monospace;
+}
+
+/* The title uses the pixel font of an old terminal. */
+h1 {
+    font-family: 'VT323', monospace;
+}
+
+/* Barbershop animated diagonal stripes - Success */
+.barbershop-stripe {
+    background: repeating-linear-gradient(
+        -45deg,
+        #ff8c00,
+        #ff8c00 14px,
+        #ffb703 14px,
+        #ffb703 28px,
+        #e65c00 28px,
+        #e65c00 42px
+    );
+    background-size: 59px 59px;
+    animation: barbershopMove 1.2s linear infinite;
+}
+
+/* Fiery Red Barbershop Error Stripes */
+.barbershop-stripe-error {
+    background: repeating-linear-gradient(
+        -45deg,
+        #dc2626,
+        #dc2626 14px,
+        #ef4444 14px,
+        #ef4444 28px,
+        #991b1b 28px,
+        #991b1b 42px
+    );
+    background-size: 59px 59px;
+    animation: barbershopMove 1.2s linear infinite;
+}
+
+@keyframes barbershopMove {
+    0% { background-position: 0 0; }
+    100% { background-position: 59px 0; }
+}
+
+/* Cyberpunk glow and scanlines */
+.cyber-glow {
+    box-shadow: 0 0 25px rgba(255, 140, 0, 0.4), inset 0 0 15px rgba(255, 183, 3, 0.2);
+}
+
+.cyber-glow-error {
+    box-shadow: 0 0 25px rgba(220, 38, 38, 0.6), inset 0 0 15px rgba(239, 68, 68, 0.3);
+}
+
+.text-glow {
+    text-shadow: 0 0 10px rgba(255, 183, 3, 0.6), 0 0 20px rgba(255, 140, 0, 0.4);
+}
+
+.scanlines {
+    background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0),
+        rgba(255,255,255,0) 50%,
+        rgba(0, 0, 0, 0.3) 50%,
+        rgba(0, 0, 0, 0.3)
+    );
+    background-size: 100% 4px;
+}
+
+/* Mascot floating animation */
+@keyframes mascotHover {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-4px) rotate(1deg); }
+}
+
+.mascot-float {
+    animation: mascotHover 2s ease-in-out infinite;
+}
+
+/* Eye laser pulse */
+@keyframes laserGlow {
+    0%, 100% { opacity: 0.8; filter: drop-shadow(0 0 8px #ffb703); }
+    50% { opacity: 1; filter: drop-shadow(0 0 16px #ff8c00); }
+}
+
+.mascot-eyes {
+    animation: laserGlow 0.8s ease-in-out infinite alternate;
+}
+
+/* Heat spike. start-screen.js puts this on the mascot when a step fails,
+   and the halo of the sun pulses from orange to an aggressive red. */
+@keyframes heatSpike {
+    0% { filter: drop-shadow(0 0 6px rgba(255, 140, 0, 0.7)); }
+    100% { filter: drop-shadow(0 0 22px rgba(239, 68, 68, 1)) drop-shadow(0 0 8px rgba(255, 183, 3, 0.9)); }
+}
+
+.mascot-heat {
+    animation: heatSpike 0.5s ease-in-out infinite alternate;
+}

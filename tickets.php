@@ -1,73 +1,91 @@
 <?php
-// Nye saker lagres i $_SESSION til databasen kommer.
+// Without a game in the address the page shows the games to pick from.
+// With a game it shows the tickets for that game, and staff get KrasjQL.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
-require __DIR__ . '/includes/login-guard.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
+requireLogin($pdo);
+checkCsrf();
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Saker | SpillKrasj';
-$aktivSide = 'saker';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Saker | SpillKrasj";
+$activePage = "tickets";
 
-// ------------------------------- STARTVERDIER --------------------------------
-$feil = [];
-$statusmelding = null;
+// ------------------------------- START VALUES --------------------------------
+$errors = [];
+$statusMessage = null;
+// The KrasjQL command that is shown in the search box.
+$query = inputText($_GET, "q");
 
-// ----------------------------- SKJEMABEHANDLING ------------------------------
-if (
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-    && hentTekst($_POST, 'handling') === 'ny'
-) {
-    $spillId = hentTekst($_POST, 'spill');
-    $tittel = mb_trim(hentTekst($_POST, 'tittel'));
-    $beskrivelse = mb_trim(hentTekst($_POST, 'beskrivelse'));
+// The alias in the address picks the game, tickets.php?spill=r6.
+$games = allGames($pdo);
+$game = findGame($pdo, inputText($_GET, "spill"));
 
-    if (!$spillKatalog->erValgbartSpill($spillId)) {
-        $feil[] = 'Velg et spill fra listen.';
-    }
-    if ($tittel === '' || mb_strlen($tittel) > TITTEL_MAKS) {
-        $feil[] = 'Tittelen må være mellom 1 og ' . TITTEL_MAKS . ' tegn.';
-    }
-    if ($beskrivelse === '' || mb_strlen($beskrivelse) > MELDING_MAKS) {
-        $feil[] = 'Beskrivelsen må være mellom 1 og ' . MELDING_MAKS
-            . ' tegn.';
+// ------------------------------- FORM HANDLING -------------------------------
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $handling = inputText($_POST, "handling");
+
+    if ($handling === "ny") {
+        require __DIR__ . "/includes/new-ticket.inc.php";
     }
 
-    if (empty($feil)) {
-        $sakKilde->leggTilSak($spillId, $tittel, $beskrivelse);
-        header('Location: tickets.php?spill=' . urlencode($spillId) . '&ny=lagret');
-        exit;
-    }
+    if ($handling === "krasjql" && $game !== false && isStaff()) {
+        require __DIR__ . "/includes/krasjql.inc.php";
 
-    $statusmelding = lagStatusmelding(
-        'Sak ikke sendt',
-        'Se feilmeldingen øverst på siden.',
-        'feil'
+        // A click on an example sends that command, otherwise the text
+        // field is used.
+        $query = inputText($_POST, "example");
+
+        if ($query === "") {
+            $query = mb_trim(inputText($_POST, "q"));
+        }
+
+        $errors = runKrasjql($pdo, $query, $game);
+    }
+}
+
+if (inputText($_GET, "message") === "updated") {
+    $statusMessage = statusMessage(
+        "Sak oppdatert",
+        "Statusen er endret med KrasjQL."
     );
 }
 
-if (hentTekst($_GET, 'ny') === 'lagret') {
-    $statusmelding = lagStatusmelding(
-        'Sak opprettet!',
-        'Saken er sendt til kundestøtten.'
-    );
-}
+// --------------------------------- PAGE DATA ---------------------------------
+$tickets = [];
 
-// --------------------------------- SIDEDATA ----------------------------------
-$valgtSpillId = hentTekst($_GET, 'spill');
-if ($spillKatalog->erValgbartSpill($valgtSpillId)) {
-    $valgtSpill = $spillKatalog->spill[$valgtSpillId];
-} else {
-    $valgtSpill = null;
-}
-$saker = [];
-foreach ($sakKilde->hentSaker() as $sak) {
-    if ($sak['spill'] === $valgtSpillId) {
-        $saker[] = $sak;
+if ($game !== false) {
+    $filters = ["spill_id" => $game["spill_id"]];
+
+    // Standard users only ever see their own reports.
+    if (!isStaff()) {
+        $filters["bruker_id"] = $_SESSION["bruker_id"];
+    }
+
+    // KrasjQL puts the filter in the address as feilkode and status.
+    if (inputText($_GET, "feilkode") !== "") {
+        $filters["feilkode"] = inputText($_GET, "feilkode");
+    }
+
+    if (in_array(inputText($_GET, "status"), STATUSES, true)) {
+        $filters["status"] = inputText($_GET, "status");
+    }
+
+    $tickets = findTickets($pdo, $filters);
+
+    // The assigned staff for each ticket in the list.
+    foreach ($tickets as $index => $ticket) {
+        $tickets[$index]["ansvarlige"] = ticketAssignees(
+            $pdo,
+            $ticket["sak_id"]
+        );
     }
 }
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/tickets.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// The popup for a new ticket is locked to the game on the page.
+$lockedGame = $game;
+
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/tickets.inc.php";
+require __DIR__ . "/views/footer.inc.php";

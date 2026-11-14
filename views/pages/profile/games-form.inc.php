@@ -4,28 +4,28 @@
     <a href="game-selection.php" class="tekstknapp text-xs">Legg til</a>
   </div>
 
-  <?php if (empty($spill)): ?>
+  <?php if (empty($userGames)): ?>
     <p class="innfelt p-4 text-center text-sm text-gray-300">Du har ikke valgt noen spill ennå.</p>
   <?php else: ?>
     <ul class="space-y-2">
-      <?php foreach ($spill as $spillId => $favoritt): ?>
+      <?php foreach ($userGames as $game): ?>
         <li class="innfelt flex items-center gap-3 p-2 text-sm">
-          <img src="<?= sikreTekst($favoritt['bilde']) ?>" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover">
-          <span class="flex-1"><?= sikreTekst($favoritt['tittel']) ?></span>
-          <?php if (count($spill) > 1): ?>
-            <form method="post" action="profile.php?fane=profil">
-              <?= lagCsrfFelt() ?>
+          <img src="<?= escapeHtml($game["bilde"]) ?>" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover">
+          <span class="flex-1"><?= escapeHtml($game["spillnavn"]) ?></span>
+          <?php if (count($userGames) > 1): ?>
+            <form method="post" action="profile.php?tab=profil">
+              <?= csrfField() ?>
               <input type="hidden" name="handling" value="fjernspill">
-              <input type="hidden" name="spillid" value="<?= sikreTekst($spillId) ?>">
+              <input type="hidden" name="spill_id" value="<?= $game["spill_id"] ?>">
               <button type="submit" class="px-2 text-lg leading-none dempet hover:text-rose-400"
-                      title="Fjern <?= sikreTekst($favoritt['tittel']) ?>"
-                      aria-label="Fjern <?= sikreTekst($favoritt['tittel']) ?>">&times;</button>
+                      title="Fjern <?= escapeHtml($game["spillnavn"]) ?>"
+                      aria-label="Fjern <?= escapeHtml($game["spillnavn"]) ?>">&times;</button>
             </form>
           <?php endif; ?>
         </li>
       <?php endforeach; ?>
     </ul>
-    <?php if (count($spill) === 1): ?>
+    <?php if (count($userGames) === 1): ?>
       <p class="text-xs dempet">Du må ha minst ett favorittspill.</p>
     <?php endif; ?>
   <?php endif; ?>

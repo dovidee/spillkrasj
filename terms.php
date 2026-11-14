@@ -1,14 +1,14 @@
 <?php
-// Viser vilkårene for bruk, uten skjemabehandling.
+// Shows the terms of use, without any form handling.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$aktivSide = 'vilkar';
-$sideTittel = 'Vilkår for bruk | SpillKrasj';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$activePage = "terms";
+$pageTitle = "Vilkår for bruk | SpillKrasj";
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/terms.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/terms.inc.php";
+require __DIR__ . "/views/footer.inc.php";

@@ -1,124 +1,167 @@
 <?php
-// Skjemafeltet handling bestemmer hva som lagres.
+// The form field handling decides what is saved.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
-require __DIR__ . '/includes/login-guard.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
+requireLogin($pdo);
+checkCsrf();
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Profil | SpillKrasj';
-$aktivSide = 'profil';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Profil | SpillKrasj";
+$activePage = "profile";
 
-$faner = [
-    'profil'  => 'Profil',
-    'passord' => 'Passord',
-    'varsler' => 'Varsler',
+$tabs = [
+    "profil"  => "Profil",
+    "passord" => "Passord",
+    "varsler" => "Varsler",
 ];
 
-$aktivFane = hentTekst($_GET, 'fane');
-$aktivFane = array_key_exists($aktivFane, $faner) ? $aktivFane : 'profil';
+$activeTab = inputText($_GET, "tab");
 
-// ------------------------------- STARTVERDIER --------------------------------
-$feil = [];
-$statusmelding = null;
+if (!array_key_exists($activeTab, $tabs)) {
+    $activeTab = "profil";
+}
 
-$varsler = [
-    'svar'    => ['tekst' => 'E-postvarsling ved svar på en sak', 'pa' => true],
-    'analyse' => ['tekst' => 'Varsle når krasjdump er analysert', 'pa' => true],
+// ------------------------------- START VALUES --------------------------------
+$errors = [];
+$statusMessage = null;
+$user = findUser($pdo, "bruker_id", $_SESSION["bruker_id"]);
+$userGames = userGames($pdo, $user["bruker_id"]);
+
+// The notification choices are not saved yet.
+$notifications = [
+    "svar"    => ["text" => "E-postvarsling ved svar på en sak", "on" => true],
+    "analyse" => ["text" => "Varsle når krasjdump er analysert", "on" => true],
 ];
 
-if (hentTekst($_GET, 'spill') === 'lagret') {
-    $statusmelding = lagStatusmelding(
-        'Spill lagret',
-        'Spillene dine er oppdatert.'
+$message = inputText($_GET, "message");
+
+if ($message === "gamessaved") {
+    $statusMessage = statusMessage(
+        "Spill lagret",
+        "Spillene dine er oppdatert."
+    );
+} elseif ($message === "gameremoved") {
+    $statusMessage = statusMessage(
+        "Spill fjernet",
+        "Spillet er fjernet fra kontoen din."
     );
 }
 
-// ----------------------------- SKJEMABEHANDLING ------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $handling = hentTekst($_POST, 'handling');
+// ------------------------------- FORM HANDLING -------------------------------
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $handling = inputText($_POST, "handling");
 
-    if ($handling === 'profil') {
-        $epost = mb_trim(hentTekst($_POST, 'epost'));
-        $omMeg = mb_trim(hentTekst($_POST, 'ommeg'));
+    if ($handling === "profil") {
+        $epost = mb_trim(inputText($_POST, "epost"));
+        $fornavn = mb_trim(inputText($_POST, "fornavn"));
+        $etternavn = mb_trim(inputText($_POST, "etternavn"));
+        $mobilnummer = mb_trim(inputText($_POST, "mobilnummer"));
 
-        if (!erGyldigEpost($epost)) {
-            $feil[] = 'Ugyldig e-postadresse.';
+        $errors = emailErrors($epost);
+
+        // The name and the phone number are optional.
+        if (mb_strlen($fornavn) > NAVN_MAX
+            || mb_strlen($etternavn) > NAVN_MAX) {
+            $errors[] = "Navn kan ikke være lengre enn " . NAVN_MAX
+                . " tegn.";
         }
-        if (mb_strlen($omMeg) > OM_MEG_MAKS) {
-            $feil[] = 'Om meg kan ikke være lengre enn ' . OM_MEG_MAKS
-                . ' tegn.';
+
+        if ($mobilnummer !== "") {
+            $errors = array_merge($errors, phoneErrors($mobilnummer));
         }
 
-        $bruker->epost = $epost;
-        $bruker->omMeg = $omMeg;
+        // The e-mail is the login name, so two users cannot share one.
+        $otherUser = findUser($pdo, "epost", $epost);
 
-        if (empty($feil)) {
-            $bruker->lagre();
-            $statusmelding = lagStatusmelding(
-                'Endringer lagret!',
-                'Profilen er oppdatert.'
+        if ($otherUser !== false
+            && $otherUser["bruker_id"] !== $user["bruker_id"]) {
+            $errors[] = "E-postadressen kan ikke brukes.";
+        }
+
+        // Shows what the user typed again, also when it has an error.
+        $user["epost"] = $epost;
+        $user["fornavn"] = $fornavn;
+        $user["etternavn"] = $etternavn;
+        $user["mobilnummer"] = $mobilnummer;
+
+        if (empty($errors)) {
+            // Only the fields we expect are saved, one by one, never all
+            // of $_POST (mass assignment). NULLIF() stores an empty
+            // field as NULL.
+            $stmt = $pdo->prepare(
+                "UPDATE swx_brukere
+                 SET epost = ?, fornavn = NULLIF(?, ''),
+                     etternavn = NULLIF(?, ''), mobilnummer = NULLIF(?, '')
+                 WHERE bruker_id = ?"
+            );
+            $stmt->execute([
+                $epost,
+                $fornavn,
+                $etternavn,
+                $mobilnummer,
+                $user["bruker_id"]
+            ]);
+
+            $statusMessage = statusMessage(
+                "Endringer lagret!",
+                "Profilen er oppdatert."
             );
         }
-    } elseif ($handling === 'passord') {
-        $naavaerendePassord = hentTekst($_POST, 'naavaerendepassord');
-        $passord = hentTekst($_POST, 'passord');
-        $bekreftPassord = hentTekst($_POST, 'bekreftpassord');
+    } elseif ($handling === "passord") {
+        $naavaerendepassord = inputText($_POST, "naavaerendepassord");
+        $passord = inputText($_POST, "passord");
+        $bekreftpassord = inputText($_POST, "bekreftpassord");
 
-        if (!$bruker->erRiktigPassord($naavaerendePassord)) {
-            $feil[] = 'Nåværende passord er feil.';
+        if (!password_verify($naavaerendepassord, $user["passord"])) {
+            $errors[] = "Nåværende passord er feil.";
         }
-        $feil = array_merge(
-            $feil,
-            finnPassordFeil($passord, $bekreftPassord, $bruker->epost)
+
+        $errors = array_merge(
+            $errors,
+            passwordErrors($passord, $bekreftpassord, $user["epost"])
         );
-        if ($passord === $naavaerendePassord) {
-            $feil[] = 'Det nye passordet må være forskjellig fra det '
-                . 'nåværende.';
+
+        if ($passord === $naavaerendepassord) {
+            $errors[] = "Det nye passordet må være forskjellig fra det "
+                . "nåværende.";
         }
 
-        if (empty($feil)) {
-            $bruker->byttPassord($passord);
-            $bruker->lagre();
-            $statusmelding = lagStatusmelding(
-                'Passord oppdatert!',
-                'Ditt passord har blitt endret.'
+        if (empty($errors)) {
+            changePassword($pdo, $user["bruker_id"], $passord);
+            $statusMessage = statusMessage(
+                "Passord oppdatert!",
+                "Ditt passord har blitt endret."
             );
         }
-    } elseif ($handling === 'fjernspill') {
-        $fjernId = hentTekst($_POST, 'spillid');
-        $spillIder = $bruker->spillIder;
-
-        if (count($spillIder) <= 1) {
-            $feil[] = 'Du må ha minst ett favorittspill.';
-        } elseif (!in_array($fjernId, $spillIder, true)) {
-            $feil[] = 'Dette spillet ligger ikke blant favorittene dine.';
+    } elseif ($handling === "fjernspill") {
+        if (count($userGames) <= 1) {
+            $errors[] = "Du må ha minst ett favorittspill.";
         } else {
-            $bruker->spillIder = array_values(
-                array_diff($spillIder, [$fjernId])
+            $stmt = $pdo->prepare(
+                "DELETE FROM swx_bruker_spill
+                 WHERE bruker_id = ? AND spill_id = ?"
             );
-            $bruker->lagre();
-            $statusmelding = lagStatusmelding(
-                'Spill fjernet',
-                $spillKatalog->spill[$fjernId]['tittel']
-                    . ' er fjernet fra kontoen din.'
-            );
+            $stmt->execute([
+                $user["bruker_id"],
+                (int) inputText($_POST, "spill_id")
+            ]);
+
+            redirect("profile.php?message=gameremoved");
         }
-    } elseif ($handling === 'varsler') {
-        foreach ($varsler as $nokkel => $varsel) {
-            $varsler[$nokkel]['pa'] = isset($_POST['varsler'][$nokkel]);
+    } elseif ($handling === "varsler") {
+        foreach ($notifications as $key => $notification) {
+            $notifications[$key]["on"] = isset($_POST["varsler"][$key]);
         }
-        $statusmelding = lagStatusmelding(
-            'Varsler lagret',
-            'Dine preferanser er oppdatert.'
+
+        $statusMessage = statusMessage(
+            "Varsler lagret",
+            "Dine preferanser er oppdatert."
         );
     }
 }
 
-// --------------------------------- SIDEDATA ----------------------------------
-$spill = $spillKatalog->hentSpill($bruker->spillIder);
-
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/profile.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/profile.inc.php";
+require __DIR__ . "/views/footer.inc.php";

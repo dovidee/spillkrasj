@@ -1,53 +1,54 @@
 <?php
-// Lenken må ha riktig e-post, ikke ha utløpt og ha gyldig HMAC.
-// Andre sesjoner logges ikke ut når passordet endres.
+// The link must have the right e-mail, not have expired and have a valid
+// HMAC. Other sessions are not logged out when the password is changed.
 
-// ---------------------------------- OPPSETT ----------------------------------
-// Må lastes først, fordi den starter sesjonen.
-require_once __DIR__ . '/includes/setup.inc.php';
-// Lenken har e-post, utløpstid og HMAC i URL-en. no-referrer hindrer at
-// den sendes videre til andre sider i Referer-feltet i HTTP-hodet.
-header('Referrer-Policy: no-referrer');
+// ----------------------------------- SETUP -----------------------------------
+// Must be loaded first, because it starts the session.
+require_once __DIR__ . "/includes/db.inc.php";
+checkCsrf();
+// The link has e-mail, expiry time and HMAC in the URL. no-referrer stops
+// it from being sent on to other sites in the Referer header.
+header("Referrer-Policy: no-referrer");
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Nytt passord | SpillKrasj';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Nytt passord | SpillKrasj";
 
-// ------------------------------- STARTVERDIER --------------------------------
-$feil = [];
-$statusmelding = null;
+// ------------------------------- START VALUES --------------------------------
+$errors = [];
+$statusMessage = null;
 
-// -------------------------------- LENKESJEKK ---------------------------------
-// hentTekst() gir tom streng hvis noe mangler, og (int) gjør da
-// utløpstiden om til 0, så lenken regnes som utløpt.
-$epost = hentTekst($_GET, 'epost');
-$utloper = (int) hentTekst($_GET, 'utloper');
-$hmac = hentTekst($_GET, 'hmac');
+// -------------------------------- LINK CHECK ---------------------------------
+// inputText() gives an empty string when something is missing, and (int)
+// then turns the expiry time into 0, so the link counts as expired.
+$epost = inputText($_GET, "epost");
+$expires = (int) inputText($_GET, "expires");
+$hmac = inputText($_GET, "hmac");
 
-// Hashverdien til gjeldende passord er med i HMAC-en, så lenken slutter
-// å virke etter at passordet er endret en gang.
-$gyldigLenke = $bruker->erGyldigLenke($epost, $utloper, $hmac);
+// The hash of the current password is part of the HMAC, so the link stops
+// working after the password has been changed once.
+$user = findUser($pdo, "epost", $epost);
+$isValidLink = isValidResetLink($user, $expires, $hmac);
 
-// ----------------------------- SKJEMABEHANDLING ------------------------------
-if ($gyldigLenke && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $passord = hentTekst($_POST, 'passord');
-    $bekreftPassord = hentTekst($_POST, 'bekreftpassord');
+// ------------------------------- FORM HANDLING -------------------------------
+if ($isValidLink && $_SERVER["REQUEST_METHOD"] === "POST") {
+    $passord = inputText($_POST, "passord");
+    $bekreftpassord = inputText($_POST, "bekreftpassord");
 
-    $feil = finnPassordFeil($passord, $bekreftPassord, $epost);
+    $errors = passwordErrors($passord, $bekreftpassord, $epost);
 
-    if (empty($feil)) {
-        $bruker->byttPassord($passord);
-        $bruker->lagre();
-        header('Location: login.php?passord=endret');
-        exit;
+    if (empty($errors)) {
+        changePassword($pdo, $user["bruker_id"], $passord);
+        redirect("login.php?message=passwordchanged");
     }
-    $statusmelding = lagStatusmelding(
-        'Ikke lagret',
-        'Se feilmeldingen over skjemaet.',
-        'feil'
+
+    $statusMessage = statusMessage(
+        "Ikke lagret",
+        "Se feilmeldingen over skjemaet.",
+        "feil"
     );
 }
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/new-password.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/new-password.inc.php";
+require __DIR__ . "/views/footer.inc.php";

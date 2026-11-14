@@ -1,54 +1,59 @@
 <?php
-// Henvendelsen lagres i $_SESSION til databasen kommer.
+// Kontakt oss. The message is saved in swx_innboks as a "henvendelse",
+// which T1, T2 and admin see in the inbox.
 
-// ---------------------------------- OPPSETT ----------------------------------
-// Åpen side, så login-guard.inc.php lastes ikke.
-require_once __DIR__ . '/includes/setup.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+// Open page, so requireLogin() is not called.
+require_once __DIR__ . "/includes/db.inc.php";
+checkCsrf();
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Kontakt oss | SpillKrasj';
-$aktivSide = 'kontakt';
+// ------------------------------- PAGE SETTINGS -------------------------------
+$pageTitle = "Kontakt oss | SpillKrasj";
+$activePage = "contact";
 
-// ------------------------------- STARTVERDIER --------------------------------
-$feil = [];
-$statusmelding = null;
-$epost = $loggetInn ? $bruker->epost : '';
-$emne = '';
-$melding = '';
+// ------------------------------- START VALUES --------------------------------
+$errors = [];
+$statusMessage = null;
+$epost = "";
+$emne = "";
+$melding = "";
 
-// ----------------------------- SKJEMABEHANDLING ------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$loggetInn) {
-        $epost = mb_trim(hentTekst($_POST, 'epost'));
-    }
-    $emne = mb_trim(hentTekst($_POST, 'emne'));
-    $melding = mb_trim(hentTekst($_POST, 'melding'));
-
-    if (!erGyldigEpost($epost)) {
-        $feil[] = 'Skriv inn en gyldig e-postadresse.';
-    }
-    if ($emne === '' || mb_strlen($emne) > EMNE_MAKS) {
-        $feil[] = 'Emnet må være mellom 1 og ' . EMNE_MAKS . ' tegn.';
-    }
-    if ($melding === '' || mb_strlen($melding) > MELDING_MAKS) {
-        $feil[] = 'Meldingen må være mellom 1 og ' . MELDING_MAKS . ' tegn.';
-    }
-
-    if (empty($feil)) {
-        $_SESSION['henvendelser'][] = [
-            'fra'       => $epost,
-            'emne'      => $emne,
-            'melding'   => $melding,
-            'opprettet' => date('Y-m-d H:i'),
-        ];
-        $_SESSION['sisteHenvendelse'] = $emne;
-        header('Location: confirmation.php');
-        exit;
-    }
-    $statusmelding = lagStatusmelding('Ikke sendt', $feil[0], 'feil');
+// A logged-in user always sends from the e-mail on the account.
+if (isLoggedIn()) {
+    $user = findUser($pdo, "bruker_id", $_SESSION["bruker_id"]);
+    $epost = $user["epost"];
 }
 
-// ---------------------------------- VISNING ----------------------------------
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/contact.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// ------------------------------- FORM HANDLING -------------------------------
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    if (!isLoggedIn()) {
+        $epost = mb_trim(inputText($_POST, "epost"));
+    }
+
+    $emne = mb_trim(inputText($_POST, "emne"));
+    $melding = mb_trim(inputText($_POST, "melding"));
+
+    $errors = array_merge(
+        emailErrors($epost),
+        lengthErrors($emne, EMNE_MAX, "Emnet"),
+        lengthErrors($melding, MELDING_MAX, "Meldingen")
+    );
+
+    if (empty($errors)) {
+        $stmt = $pdo->prepare(
+            "INSERT INTO swx_innboks (type, epost, emne, melding)
+             VALUES ('henvendelse', ?, ?, ?)"
+        );
+        $stmt->execute([$epost, $emne, $melding]);
+
+        $_SESSION["last_contact"] = $emne;
+        redirect("confirmation.php");
+    }
+
+    $statusMessage = statusMessage("Ikke sendt", $errors[0], "feil");
+}
+
+// ----------------------------------- VIEW ------------------------------------
+require __DIR__ . "/views/header.inc.php";
+require __DIR__ . "/views/pages/contact.inc.php";
+require __DIR__ . "/views/footer.inc.php";

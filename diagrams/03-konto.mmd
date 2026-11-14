@@ -5,41 +5,47 @@ config:
     rankSpacing: 40
 ---
 flowchart TB
-    subgraph sesjonBlokk["Sesjon: setup.inc.php på hver side"]
+    subgraph sesjonBlokk["Sesjon og CSRF: db.inc.php og security.inc.php"]
         direction LR
-        start["session_start()<br/>HttpOnly: JavaScript kan ikke lese cookien"] --> sjekk{"POST: hash_equals()<br/>mot $_SESSION['csrf']?"}
+        start["session_start()<br/>HttpOnly og SameSite=Strict"] --> felt["csrfField()<br/>random_bytes(32) i skjemaet"] --> sjekk{"checkCsrf(): hash_equals()<br/>mot $_SESSION['csrf']?"}
         sjekk -->|"Nei"| nekt["403"]
-        sjekk -->|"Ja, eller GET"| nyKode["Ny engangskode<br/>random_bytes(32), mot replay"]
-        nyKode --> flagg["$loggetInn =<br/>isset($_SESSION['loggetInn'])"]
+        sjekk -->|"Ja"| kastKode["Koden kastes<br/>mot replay"]
+    end
+
+    subgraph registreringBlokk["Registrering: registration.php"]
+        direction LR
+        regSkjema["POST brukernavn, e-post, passord"] --> regSjekk["usernameErrors(), emailErrors(),<br/>passwordErrors()"] --> opprett["createUser()<br/>swx_brukere og swx_roller<br/>i en transaksjon"] --> sammeSvar["Samme svar uansett<br/>om e-posten finnes"]
     end
 
     subgraph innloggingBlokk["Innlogging: login.php"]
         direction LR
-        loginSkjema["POST e-post og passord"] --> sjekkBegge["harEpost() og erRiktigPassord()<br/>begge kjøres alltid (timing)"]
-        sjekkBegge -->|"Feil"| feilmelding["Feil e-post eller passord"]
-        sjekkBegge -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
-        regenerer --> settFlagg["$_SESSION['loggetInn'] = true"] --> forside["index.php"]
+        loginSkjema["POST e-post og passord"] --> sjekkPassord["findUser() og password_verify()<br/>kjøres alltid (timing)"]
+        sjekkPassord -->|"Feil eller sperret"| feilmelding["Feil e-post eller passord"]
+        sjekkPassord -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
+        regenerer --> settSesjon["$_SESSION: bruker_id,<br/>brukernavn, rolle"] --> forside["home.php"]
     end
 
-    subgraph vaktBlokk["Låste sider: login-guard.inc.php"]
+    subgraph vaktBlokk["Låste sider: requireLogin($pdo)"]
         direction LR
-        vakt{"$loggetInn?"} -->|"Nei"| tilLogin["login.php"]
-        vakt -->|"Ja"| laastSide["Siden vises"]
+        vakt{"isLoggedIn()?"} -->|"Nei"| tilLogin["login.php"]
+        vakt -->|"Ja"| aktivSjekk{"aktiv = 1<br/>i swx_brukere?"}
+        aktivSjekk -->|"Nei, sperret"| kastUt["login.php?message=banned"]
+        aktivSjekk -->|"Ja"| rolleSjekk["Siden vises<br/>hasRole() og isStaff()<br/>styrer handlingene"]
     end
 
     subgraph utloggingBlokk["Utlogging: logout.php, bare POST"]
         direction LR
-        tomming["$_SESSION tømmes<br/>bare passord beholdes"] --> regenererUt["session_regenerate_id(true)"] --> loggetUt["login.php?loggetut=1"]
+        tomming["$_SESSION tømmes"] --> regenererUt["session_regenerate_id(true)"] --> loggetUt["login.php?message=loggedout"]
     end
 
     subgraph glemtBlokk["Glemt passord"]
         direction LR
-        reset["password-reset.php<br/>samme svar uansett"] -->|"Bruker: lagLenke()"| errorLog["error.log<br/>HMAC-lenke, 60 sek"]
-        errorLog --> nyttPassord["new-password.php<br/>Bruker: erGyldigLenke()"]
-        nyttPassord -->|"byttPassord() Argon2id, lagre()"| endret["login.php?passord=endret"]
+        reset["password-reset.php<br/>samme svar uansett"] -->|"resetLink()"| errorLog["error.log<br/>HMAC-lenke, 60 sek"]
+        errorLog --> nyttPassord["new-password.php<br/>isValidResetLink()"]
+        nyttPassord -->|"changePassword() Argon2id"| endret["login.php?message=passwordchanged"]
     end
 
-    sesjonBlokk ~~~ innloggingBlokk ~~~ vaktBlokk ~~~ utloggingBlokk ~~~ glemtBlokk
+    sesjonBlokk ~~~ registreringBlokk ~~~ innloggingBlokk ~~~ vaktBlokk ~~~ utloggingBlokk ~~~ glemtBlokk
 
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
@@ -47,8 +53,8 @@ flowchart TB
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
     classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
-    class start,sjekk,nyKode,flagg,vakt includes
-    class loginSkjema,sjekkBegge,feilmelding,regenerer,forside,tilLogin,laastSide,loggetUt,reset,nyttPassord,endret rot
-    class settFlagg,tomming,regenererUt lager
+    class start,felt,sjekk,kastKode,vakt,aktivSjekk includes
+    class regSkjema,regSjekk,sammeSvar,loginSkjema,sjekkPassord,feilmelding,regenerer,forside,tilLogin,rolleSjekk,loggetUt,reset,nyttPassord,endret rot
+    class opprett,settSesjon,tomming,regenererUt lager
     class errorLog ute
-    class nekt laas
+    class nekt,kastUt laas

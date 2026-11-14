@@ -1,32 +1,33 @@
 <?php
-// Sporingen logges ikke, fordi den kan inneholde passord.
-// Fanger ikke fatale feil og syntaksfeil.
+// The stack trace is not logged, because it can contain passwords.
+// Does not catch fatal errors and syntax errors.
 
-// ----------------------------------- FEIL ------------------------------------
-// Advarsler som "Undefined array key" blir unntak, så de stopper siden i
-// stedet for å gå videre med feil data.
+// ---------------------------------- ERRORS -----------------------------------
+// Warnings like "Undefined array key" become exceptions, so they stop the
+// page instead of going on with wrong data.
 
 set_error_handler(function (
-    int $feilniva,
-    string $feilmelding,
-    string $filnavn,
-    int $linje
+    int $level,
+    string $message,
+    string $file,
+    int $line
 ): bool {
-    // Feil som ikke skal rapporteres, for eksempel med @, går videre til
-    // PHPs egen feilhåndtering.
-    if (!(error_reporting() & $feilniva)) {
+    // Errors that should not be reported, for example with @, go on to
+    // PHP's own error handling.
+    if (!(error_reporting() & $level)) {
         return false;
     }
-    throw new ErrorException($feilmelding, 0, $feilniva, $filnavn, $linje);
+    throw new ErrorException($message, 0, $level, $file, $line);
 });
 
-// ---------------------------------- UNNTAK -----------------------------------
-// Kjøres når et unntak ikke blir fanget av try/catch. Siden stopper etterpå.
-set_exception_handler(function (Throwable $unntak): void {
-    error_log(get_class($unntak) . ': ' . $unntak->getMessage() . ' i '
-        . $unntak->getFile() . ':' . $unntak->getLine());
+// -------------------------------- EXCEPTIONS ---------------------------------
+// Runs when an exception is not caught by try/catch, for example a
+// PDOException from a query. The page stops afterwards.
+set_exception_handler(function (Throwable $exception): void {
+    error_log(get_class($exception) . ": " . $exception->getMessage()
+        . " in " . $exception->getFile() . ":" . $exception->getLine());
     if (!headers_sent()) {
         http_response_code(500);
     }
-    echo 'Noe gikk galt. Prøv igjen senere.';
+    echo "Noe gikk galt. Prøv igjen senere.";
 });

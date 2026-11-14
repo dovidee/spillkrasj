@@ -1,22 +1,36 @@
 <?php
-// $sideTittel, $aktivSide og $visToppbilde er valgfrie.
+// $pageTitle, $activePage and $showHero are optional.
 
-if (!isset($aktivSide)) {
-    $aktivSide = '';
+// The header loads the database file itself, so a new page works with only
+// the header and the footer.
+require_once __DIR__ . "/../includes/db.inc.php";
+
+if (!isset($activePage)) {
+    $activePage = "";
 }
 
-// Samme lenker brukes i menyen for store skjermer og i mobilmenyen. Nøkkelen
-// sammenlignes med $aktivSide.
-$hovedLenker = [
-    'hovedside' => ['adresse' => 'index.php', 'tekst' => 'Hovedside'],
-    'saker'     => ['adresse' => 'tickets.php', 'tekst' => 'Saker'],
-    'innboks'   => ['adresse' => 'inbox.php', 'tekst' => 'Innboks'],
-    'profil'    => ['adresse' => 'profile.php', 'tekst' => 'Profil'],
+// The same page is called Saker for staff and Spill for standard users,
+// who pick a game to see their own reports.
+$ticketsText = "Spill";
+$openTicketCount = 0;
+
+if (isStaff()) {
+    $ticketsText = "Saker";
+    $openTicketCount = openTicketCount($pdo);
+}
+
+// The same links are used in the menu for large screens and in the mobile
+// menu. The key is compared with $activePage.
+$mainLinks = [
+    "home"    => ["url" => "home.php", "text" => "Hovedside"],
+    "tickets" => ["url" => "tickets.php", "text" => $ticketsText],
+    "inbox"   => ["url" => "inbox.php", "text" => "Innboks"],
+    "profile" => ["url" => "profile.php", "text" => "Profil"],
 ];
-$infoLenker = [
-    'vilkar'     => ['adresse' => 'terms.php', 'tekst' => 'Vilkår'],
-    'personvern' => ['adresse' => 'terms.php#personvern', 'tekst' => 'Personvern'],
-    'kontakt'    => ['adresse' => 'contact.php', 'tekst' => 'Kontakt oss'],
+$infoLinks = [
+    "terms"   => ["url" => "terms.php", "text" => "Vilkår"],
+    "privacy" => ["url" => "terms.php#personvern", "text" => "Personvern"],
+    "contact" => ["url" => "contact.php", "text" => "Kontakt oss"],
 ];
 ?>
 <!DOCTYPE html>
@@ -24,11 +38,9 @@ $infoLenker = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= sikreTekst($sideTittel ?? 'SpillKrasj') ?></title>
+    <title><?= escapeHtml($pageTitle ?? "SpillKrasj") ?></title>
 
-    <link rel="icon" href="frontend/favicon.ico" sizes="any">
-    <link rel="icon" href="frontend/favicon-32.png" type="image/png">
-    <link rel="apple-touch-icon" href="frontend/apple-touch-icon.png">
+    <link rel="icon" href="frontend/mascot.svg" type="image/svg+xml">
 
     <link rel="stylesheet" href="frontend/css/app.css">
 
@@ -39,13 +51,13 @@ $infoLenker = [
 
 <header data-skh-nav class="panel border-b sticky top-0 z-50">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-    <?php require __DIR__ . '/../frontend/navbar-logo.html'; ?>
+    <?php require __DIR__ . "/../frontend/navbar-logo.html"; ?>
 
-    <?php if ($loggetInn): ?>
+    <?php if (isLoggedIn()): ?>
       <nav class="hidden lg:flex items-center gap-6 text-sm font-medium" aria-label="Hovedmeny">
-        <?php foreach ($hovedLenker as $menySide => $lenke): ?>
-          <a href="<?= sikreTekst($lenke['adresse']) ?>" class="nav-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>>
-            <?= sikreTekst($lenke['tekst']) ?><?php if ($menySide === 'saker'): ?> <span class="teller"><?= $antallSaker ?></span><?php endif; ?>
+        <?php foreach ($mainLinks as $page => $link): ?>
+          <a href="<?= escapeHtml($link["url"]) ?>" class="nav-lenke" <?= currentPageAttribute($activePage === $page) ?>>
+            <?= escapeHtml($link["text"]) ?><?php if ($page === "tickets" && isStaff()): ?> <span class="teller"><?= $openTicketCount ?></span><?php endif; ?>
           </a>
         <?php endforeach; ?>
       </nav>
@@ -53,12 +65,12 @@ $infoLenker = [
 
     <div class="flex items-center gap-4">
       <nav class="hidden md:flex items-center gap-4 text-sm" aria-label="Informasjon">
-        <?php foreach ($infoLenker as $menySide => $lenke): ?>
-          <a href="<?= sikreTekst($lenke['adresse']) ?>" class="info-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($lenke['tekst']) ?></a>
+        <?php foreach ($infoLinks as $page => $link): ?>
+          <a href="<?= escapeHtml($link["url"]) ?>" class="info-lenke" <?= currentPageAttribute($activePage === $page) ?>><?= escapeHtml($link["text"]) ?></a>
         <?php endforeach; ?>
       </nav>
 
-      <?php if ($loggetInn): ?>
+      <?php if (isLoggedIn()): ?>
         <button type="button" class="knapp-hoved knapp-liten" data-apne-modal="loggut-modal">
           <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#user-shield"></use></svg><span>Logg ut</span>
         </button>
@@ -76,17 +88,17 @@ $infoLenker = [
   </div>
 
   <nav id="mobilmeny" hidden class="lg:hidden panel border-t px-4 pt-2 pb-4 space-y-1 text-sm font-medium" aria-label="Meny">
-    <?php if ($loggetInn): ?>
-      <?php foreach ($hovedLenker as $menySide => $lenke): ?>
-        <a href="<?= sikreTekst($lenke['adresse']) ?>" class="mobil-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($lenke['tekst']) ?><?php if ($menySide === 'saker'): ?> (<?= $antallSaker ?>)<?php endif; ?></a>
+    <?php if (isLoggedIn()): ?>
+      <?php foreach ($mainLinks as $page => $link): ?>
+        <a href="<?= escapeHtml($link["url"]) ?>" class="mobil-lenke" <?= currentPageAttribute($activePage === $page) ?>><?= escapeHtml($link["text"]) ?><?php if ($page === "tickets" && isStaff()): ?> (<?= $openTicketCount ?>)<?php endif; ?></a>
       <?php endforeach; ?>
     <?php endif; ?>
-    <?php foreach ($infoLenker as $menySide => $lenke): ?>
-      <a href="<?= sikreTekst($lenke['adresse']) ?>" class="mobil-lenke" <?= markerGjeldendeSide($aktivSide === $menySide) ?>><?= sikreTekst($lenke['tekst']) ?></a>
+    <?php foreach ($infoLinks as $page => $link): ?>
+      <a href="<?= escapeHtml($link["url"]) ?>" class="mobil-lenke" <?= currentPageAttribute($activePage === $page) ?>><?= escapeHtml($link["text"]) ?></a>
     <?php endforeach; ?>
   </nav>
 </header>
 
-<?php if (!empty($visToppbilde)) require __DIR__ . '/../frontend/hero.html'; ?>
+<?php if (!empty($showHero)) require __DIR__ . "/../frontend/hero.html"; ?>
 
 <main class="grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">

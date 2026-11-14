@@ -7,37 +7,38 @@ config:
 flowchart TB
     nettleser(["Nettleser"])
 
-    subgraph oppsett["1. OPPSETT: includes/setup.inc.php"]
+    subgraph oppsett["1. OPPSETT: includes/db.inc.php"]
         direction LR
-        feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"] --> sesjonStart["session_start()<br/>HttpOnly-cookie"] --> filer["config.local, functions,<br/>de tre klassene"] --> objekter["$bruker, $sakKilde, $spillKatalog<br/>fra data/ og $_SESSION"]
+        feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox,<br/>config.local.inc.php"] --> tilkobling{"new PDO(...)<br/>koblet til?"}
+        tilkobling -->|"Nei"| startskjerm["Startskjermen<br/>500 og Prøv igjen"]
     end
 
-    subgraph csrfBlokk["2. CSRF: setup.inc.php"]
+    subgraph vaktBlokk["2. VAKT: requireLogin($pdo)"]
+        direction LR
+        vakt{"isLoggedIn() og<br/>aktiv i databasen?"} -->|"Nei"| tilLogin["login.php"]
+    end
+
+    subgraph csrfBlokk["3. CSRF: checkCsrf()"]
         direction LR
         csrfSjekk{"POST: gyldig<br/>engangskode?"} -->|"Nei"| stopp["403 og exit"]
-        csrfSjekk -->|"Ja, eller GET"| nyKode["Ny engangskode<br/>$_SESSION['csrf']"] --> menyData["$loggetInn, $antallSaker"]
-    end
-
-    subgraph vaktBlokk["3. VAKT: login-guard.inc.php"]
-        direction LR
-        vakt{"innlogget?"} -->|"Nei"| tilLogin["login.php"]
+        csrfSjekk -->|"Ja"| kastKode["Koden kastes<br/>mot replay"]
     end
 
     subgraph logikk["4. LOGIKK: siden i roten, f.eks. tickets.php"]
         direction LR
-        skjema["SKJEMABEHANDLING<br/>hentTekst(), validering, $feil"] -->|"Ingen feil"| lagring["Lagre i $_SESSION<br/>header('Location: ...'), exit"] --> prg["Ny GET (PRG)"]
-        skjema -->|"Feil, eller GET"| sidedata["SIDEDATA<br/>variabler til visningen"]
+        skjema["SKJEMABEHANDLING<br/>inputText(), ...Errors(), $errors"] -->|"Ingen feil"| lagring["Lagre med PDO<br/>prepare() og execute()"] --> videresending["redirect()<br/>303 See Other"] --> prg["Ny GET (PRG)"]
+        skjema -->|"Feil, eller GET"| sidedata["SIDEDATA<br/>spørringer til visningen"]
     end
 
     subgraph visning["5. VISNING: views/"]
         direction LR
-        header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>sikreTekst() mot XSS"] --> footer["footer.inc.php"] --> ferdig["Ferdig HTML<br/>til nettleseren"]
+        header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>escapeHtml() mot XSS"] --> footer["footer.inc.php"] --> ferdig["Ferdig HTML<br/>til nettleseren"]
     end
 
     nettleser -->|"forespørsel"| oppsett
-    oppsett --> csrfBlokk
-    csrfBlokk -->|"Ja, eller GET"| vaktBlokk
-    vaktBlokk -->|"Ja, eller åpen side"| logikk
+    oppsett -->|"Koblet til"| vaktBlokk
+    vaktBlokk -->|"Ja, eller åpen side"| csrfBlokk
+    csrfBlokk -->|"Ja, eller GET"| logikk
     logikk -->|"Feil, eller GET"| visning
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
@@ -47,7 +48,7 @@ flowchart TB
     classDef laas fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
 
     class nettleser ute
-    class feilhandtering,sesjonStart,filer,objekter,csrfSjekk,nyKode,menyData includes
-    class vakt,skjema,lagring,sidedata,tilLogin,prg rot
+    class feilhandtering,sesjonStart,filer,tilkobling,vakt,csrfSjekk,kastKode includes
+    class skjema,lagring,videresending,sidedata,tilLogin,prg rot
     class header,sideMal,footer,ferdig visningStil
-    class stopp laas
+    class stopp,startskjerm laas

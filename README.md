@@ -4,98 +4,230 @@
 
 # SpillKrasj
 
-SpillKrasj er et ticketsystem hvor gamere kan laste opp .DMP-filer og skjermbilder for å feilsøke krasj i alle spill.
+SpillKrasj er et ticketsystem hvor gamere sender inn krasjrapporter og skjermbilder, og kundestøtten feilsøker krasjene.
 
 ## Innhold
 
-- [Kom i gang](#kom-i-gang)
-- [Prosjektstruktur](#prosjektstruktur)
-- [Sikkerhet og arkitektur](#sikkerhet-og-arkitektur)
-- [Diagrammer](docs/architecture.md)
-- [Gjenstår](docs/GJENSTAR.md)
+- [Minimumskrav](#minimumskrav)
+- [Oppsett fra bunnen](#oppsett-fra-bunnen)
+- [Feilsøking](#feilsøking)
+- [Prøv det](#prøv-det)
+- [Kodestandard](#kodestandard)
+- [Systemarkitektur](#systemarkitektur)
+- [Ressurser](#ressurser)
 
-## Kom i gang
+## Minimumskrav
 
-**Krav:** XAMPP med PHP 8.4 eller nyere, fordi `mb_trim()` kom i 8.4. mbstring må være på (`mb_trim()`, `mb_strlen()`).
+- XAMPP med **PHP 8.4 eller nyere**, fordi `mb_trim()` kom i 8.4.
+- Apache og MySQL (MariaDB) fra XAMPP.
+- PHP-utvidelsene mbstring og pdo_mysql. Begge er på som standard i XAMPP.
+- Internett i nettleseren. Tailwind og skriftene hentes fra nettet.
 
+## Oppsett fra bunnen
 
-1. Legg mappen i `C:\xampp\htdocs\spillkrasj\`.
-2. Lag includes/config.local.inc.php (ligger ikke i git):
-   ```php
-   <?php
-   /**
-    * Lokale innstillinger for nettstedet. Ligger ikke i Git.
-    *
-    * @since 2.0.0
-    */
+Du gjør fem ting, og du trenger ikke å redigere noen filer.
 
-   // ---------------------------------- NØKKEL -----------------------------------
-   // ALDRI I GIT: Tilfeldig 256-bits nøkkel som signerer tilbakestillingslenken
-   // med HMAC. Alle som har den, kan forfalske lenker.
+### 1. Legg mappen på plass
 
-   const HEMMELIG_NOKKEL = 'lim inn 64 tegn fra bin2hex(random_bytes(32))';
+Mappen skal ligge i `C:\xampp\htdocs\spillkrasj\`.
 
-   // ---------------------------------- ADRESSE ----------------------------------
-   // Et forfalsket Host-felt i HTTP-hodet kan la en angriper lage falske
-   // lenker. Det kan gi forgiftede lenker for nytt passord, for eksempel med
-   // "Host: evil.no". NETTSTED_URL beskytter mot dette.
+### 2. Start Apache og MySQL
 
-   const NETTSTED_URL = 'http://localhost/spillkrasj/';
-   ```
-3. Start Apache i XAMPP og åpne http://localhost/spillkrasj/.
-4. Logg inn med `admin@spillkrasj.no` / `admin`.
+Åpne XAMPP Control Panel og trykk **Start** på både Apache og MySQL.
 
-**Tilbakestille passord:** be om ny lenke på password-reset.php. Lenken skrives til XAMPP sin apache/logs/error.log i stedet for å sendes på e-post, og varer i 60 sekunder. For å se alle dummy-e-poster (registrering og tilbakestilling), åpne PowerShell og skriv:
+### 3. Lag databasen og databasebrukeren
+
+Åpne http://localhost/phpmyadmin, velg fanen **SQL**, lim inn dette og trykk **Utfør**:
+
+```sql
+CREATE DATABASE spillkrasj CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'app_user'@'localhost' IDENTIFIED BY 'donotuseinproduction949';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `spillkrasj`.* TO 'app_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Tabellene lager nettstedet selv i steg 4.
+
+### 4. Åpne nettstedet
+
+Gå til http://localhost/spillkrasj/.
+
+Første besøk lager de 12 tabellene og demodataene, viser hvert steg i statusloggen på startskjermen, og sender deg videre til innloggingen.
+
+Innstillingene ligger ferdige i `includes/config.local.inc.php`: nøkkelen, adressen `http://localhost/spillkrasj/` og databasepassordet fra steg 3. Filen ligger i git under utvikling. I produksjon skal den i .gitignore, med ny nøkkel og nytt passord.
+
+Oppsettet låser seg med filen `includes/installed.lock`, så det kjører bare en gang.
+
+### 5. Logg inn
+
+Alle demobrukerne har passordet `admin`.
+
+| E-post | Rolle | Ser |
+|---|---|---|
+| `mika@spillkrasj.no`, `nora@spillkrasj.no` | bruker | Bare egne saker |
+| `lukas@spillkrasj.no` | t1 | Alle saker, KrasjQL |
+| `elias@spillkrasj.no` | t2 | Alle saker, får eskalerte saker i innboksen |
+| `admin@spillkrasj.no` | admin | Alt, kan slette svar og sperre brukere |
+
+## Feilsøking
+
+Startskjermen sier hva som er galt. Detaljene står i `C:\xampp\apache\logs\error.log`.
+
+| Startskjermen sier | Gjør dette |
+|---|---|
+| Kunne ikke koble til databasen | Sjekk at MySQL er startet i XAMPP og at SQL-en i steg 3 er kjørt. Hadde du `app_user` fra før med et annet passord, skriv det passordet i `DB_PASS` i includes/config.local.inc.php. |
+| Oppsettet stoppet | `app_user` mangler trolig `CREATE` på databasen. Kjør `GRANT`-linjen i steg 3 på nytt. |
+
+**Begynne på nytt:**
+
+- **Kjøre oppsettet en gang til:** slett `includes/installed.lock` og åpne http://localhost/spillkrasj/. Tabeller som finnes blir stående, og demodata legges bare inn når brukertabellen er tom.
+- **Tømme alt:** kjør `DROP DATABASE spillkrasj;` i phpMyAdmin som root, kjør SQL-en i steg 3 på nytt, slett `includes/installed.lock` og åpne nettstedet.
+
+## Prøv det
+
+**Som bruker (mika):**
+
+1. Gå til **Spill**, velg RuneLite og trykk **Ny sak**.
+2. Velg Krasjrapport og lim inn `runelite,0xC0000005,jvm.dll,42`. Dette er en kjent krasj, så `bot_spillkrasj` svarer med løsningen og lukker saken.
+3. Trykk **Gjenåpne saken** for å åpne den igjen.
+4. Lag en sak til med Skjermbilde. Den har ingen feilkode før kundestøtten fyller den inn.
+
+**Som kundestøtte (lukas):**
+
+1. Gå til **Saker**, velg Rainbow Six Siege og bruk KrasjQL-feltet øverst. De tre knappene under feltet er ferdige eksempler.
+2. Kjør `GAME r6 TICKET 1 STATUS+` to ganger. Saken blir eskalert.
+3. Logg inn som elias. Varselet ligger i **Innboks**, med en knapp rett til saken.
+4. Åpne en sak og trykk **Endre sak** under profilbildet for å sette status, prioritet, feilkode og ansvarlige, eller låse saken.
+
+**Som admin:** åpne en sak for å slette et svar, eller trykk på et brukernavn for å se profilen og sperre brukeren.
+
+**Tilbakestille passord:** be om ny lenke på password-reset.php. Lenken skrives til `C:\xampp\apache\logs\error.log` i stedet for å sendes på e-post, og varer i 60 sekunder. For å se alle test-e-postene, åpne PowerShell og skriv:
+
 ```powershell
 Select-String -Path C:\xampp\apache\logs\error.log -Pattern "TEST-E-POST"
 ```
+
 Åpne lenken i samme nettleser.
 
-## Prosjektstruktur
+## Kodestandard
 
-PHP og frontend er skilt: frontend/ har ingen PHP, bare CSS, JavaScript og bilder.
+Reglene står i [docs/STANDARD.md](docs/STANDARD.md) og [docs/KOMMENTAR.md](docs/KOMMENTAR.md). De viktigste:
+
+- Databasekolonner, skjemafelt og tekst brukeren ser er på norsk. Funksjonsnavn, hjelpevariabler, kommentarer og filnavn er på engelsk.
+- En funksjon heter det den returnerer. `emailErrors()` returnerer en liste med feil.
+- Forberedte spørringer med `?` og `execute([...])`. Ikke `bindValue()`, `bindParam()` eller `declare(strict_types=1)`.
+- Rekkefølgen øverst i en side er `db.inc.php`, `requireLogin()`, `checkCsrf()`, og til slutt visningen.
+- Linjer under 80 tegn i PHP-koden, og ingen avsluttende `?>` i rene PHP-filer.
+
+Utseendet følger [docs/PALETT.md](docs/PALETT.md): fargene, terminalskriftene og CRT-stilen.
+
+## Systemarkitektur
+
+### Prosjektstruktur
+
+PHP og frontend er skilt. frontend/ har ingen PHP, bare CSS, JavaScript og bilder.
 
 | Mappe | Inneholder | Filtype |
 |---|---|---|
-| / (rot) | Sidene man åpner i nettleseren, f.eks. profile.php. **Bare PHP**: leser skjemaet, sjekker det, husker det i `$_SESSION`, og tar til slutt med views/header.inc.php, `views/pages/<samme navn>.inc.php` og views/footer.inc.php | .php |
-| includes/ | Felles PHP for alle sidene: setup.inc.php (lastes først på hver side og lager objektene), error-handling.inc.php (gjør PHP-feil om til unntak og viser en generell feilside), config.local.inc.php (hemmelig nøkkel og `NETTSTED_URL`, ikke i git), functions.inc.php (konstanter, sikreTekst(), validering), login-guard.inc.php | .inc.php |
-| includes/classes/ | Tre klasser, en per fil: Bruker (user), SakKilde (ticket-source) og Spillkatalog (game-catalog) | .lib.php |
-| includes/data/ | Testdata til databasen kommer: bruker, tickets, spill, innboks | .inc.php |
-| views/ | PHP-filer som skriver ut HTML-en, med `<?= ?>`, `foreach` og `if` (som gangetabellen i kapittel 4): header.inc.php, footer.inc.php, form-errors.inc.php, status-popup.inc.php, form-logo.inc.php, new-ticket-popup.inc.php, logout-popup.inc.php | .inc.php |
-| views/pages/ | HTML-en for hver side, samme navn som siden i roten. Sider med faner eller flere kort (index, profile, tickets) har en undermappe med delene | .inc.php |
-| frontend/ | **Ingen PHP.** hero.html (3D-heroen), navbar-logo.html (logoen), css/, js/, logo, favicon, covers/ (spillbilder), models/ (3D-modeller til heroen) | CSS, JS, bilder |
+| / (rot) | Sidene man åpner i nettleseren. index.php er oppsettet og sender videre til home.php, som er hovedsiden. Hver side leser skjemaet, sjekker det, lagrer i databasen, og tar til slutt med views/header.inc.php, `views/pages/<samme navn>.inc.php` og views/footer.inc.php | .php |
+| includes/ | Felles PHP, se listen under | .inc.php |
+| views/ | PHP-filer som skriver ut HTML-en: header, footer, feilmeldinger, popuper og startskjermen (start-screen.inc.php, en hel side uten header) | .inc.php |
+| views/pages/ | HTML-en for hver side, samme navn som siden i roten. Sider med flere deler (home, profile, tickets, ticket) har en undermappe | .inc.php |
+| frontend/ | hero.html (3D-heroen), navbar-logo.html (logoen), mascot.svg (maskoten og favicon), css/, js/, covers/ (spillbilder), models/ (3D-modeller) | CSS, JS, bilder |
 
-**3D-modeller (CC BY og CC BY-NC, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` og `dead_by_daylight_legion/`. Skaperne står nederst i heroen. Finnes ikke en modell, vises coverbildet i stedet.
+**Filene i includes/:**
 
-## Sikkerhet og arkitektur
-
-Diagrammer over dataflyten: [docs/architecture.md](docs/architecture.md).
-
-**Klasser:** tre klasser for det som har data: Bruker (konto, passord og tilbakestillingslenke), SakKilde (saker) og Spillkatalog (spill). Objektene lages i setup.inc.php med testdataene fra includes/data/. `$_SESSION` brukes direkte, uten egne klasser rundt. I sprint 4 bytter vi testdataene med PDO-spørringer i de samme klassene.
-
-**Sikkerhet:**
-- **CSRF:** engangskode i alle skjemaer, sjekket med `hash_equals()` på hver POST og byttet etterpå (setup.inc.php).
-- **Passord:** Argon2id (`password_hash()`), og regler etter NIST SP 800-63B-4 (`finnPassordFeil()`).
-- **Innlogging:** `session_regenerate_id(true)` mot sesjonsfiksering, og HttpOnly på sesjonscookien. Registrering og glemt passord gir samme svar uansett om e-posten finnes.
-- **Tilbakestilling:** HMAC-signert lenke som utløper og slutter å virke når passordet endres, `NETTSTED_URL` mot falske lenker, og `Referrer-Policy: no-referrer`.
-- **XSS:** tekst fra brukere og data skrives ut med `sikreTekst()`.
-- **Feil:** advarsler blir unntak, og brukeren ser bare en generell feilmelding (error-handling.inc.php).
+| Fil | Gjør |
+|---|---|
+| db.inc.php | Lastes først på hver side. Starter sesjonen, laster de andre filene og kobler til databasen |
+| config.local.inc.php | Nøkkel, adresse og databasepassord. Ligger i git under utvikling, skal i .gitignore i produksjon |
+| error-handling.inc.php | Gjør PHP-feil om til unntak og viser en generell feilmelding |
+| security.inc.php | `escapeHtml()`, CSRF, `requireLogin()`, `hasRole()`, `redirect()` |
+| validation.inc.php | All validering |
+| functions.inc.php | Hjelpere for visningene, og `showStartScreen()` |
+| users.inc.php, tickets.inc.php, inbox.inc.php | Spørringene for brukere, saker og innboks |
+| krasjql.inc.php | KrasjQL |
+| new-ticket.inc.php, ticket-actions.inc.php | Skjemabehandling som lastes av tickets.php og ticket.php |
+| setup.inc.php | Lager tabellene og demodataene |
 
 includes/ og views/ er stengt for nettleseren med .htaccess (`Require all denied`). frontend/ er åpen, så nettleseren får hentet CSS, JS og bilder.
 
 > **Sjekk:** .htaccess virker bare hvis Apache tillater det (`AllowOverride`). Åpne includes/functions.inc.php og views/header.inc.php under siden i XAMPP og bekreft at du får 403 på begge.
 
+Diagrammer over dataflyten: [docs/architecture.md](docs/architecture.md).
+
+### Database
+
+12 InnoDB-tabeller med prefikset `swx_`, laget i includes/setup.inc.php. Tabellene følger tredje normalform.
+
+| Tabell | Inneholder |
+|---|---|
+| `swx_brukere`, `swx_roller` | Brukerne, og en rolle per bruker (bruker, t1, t2, admin, bot) |
+| `swx_spill`, `swx_bruker_spill` | Spillene med alias (r6, rl, dbd), og hvilke spill en bruker har valgt |
+| `swx_feilkoder`, `swx_moduler`, `swx_krasj` | En rad fra en krasjrapport: `spill,feilkode,modul,sekunder_til_krasj` |
+| `swx_kjente_krasj` | Løsningen for en kjent krasj (spill, feilkode og modul) |
+| `swx_saker`, `swx_sak_ansvarlige`, `swx_innlegg` | Saken, kundestøtten som jobber med den, og innleggene i tråden |
+| `swx_innboks` | Varsler til en bruker (`varsel`) og meldinger fra Kontakt oss (`henvendelse`) |
+
+### Roller
+
+`hasRole()` og `isStaff()` i security.inc.php sjekker rollen der handlingen skjer.
+
+- **Bruker:** ser og svarer bare på egne saker, og kan gjenåpne en lukket sak.
+- **T1 og T2:** ser alle saker, endrer status, prioritet, feilkode og ansvarlige, og kan låse en sak.
+- **Admin:** det samme, og kan slette svar og sperre brukere.
+
+### KrasjQL
+
+Søkefeltet på tickets.php for kundestøtte. Med `TICKET` gjelder kommandoen den ene saken, uten filtrerer den listen.
+
+```
+GAME r6 EXCEPTION C5       filtrerer på spill og feilkode
+GAME rl STATUS åpen        filtrerer på status
+GAME r6 TICKET 1           åpner sak 1
+GAME r6 TICKET 1 STATUS+   flytter sak 1 ett steg fram (STATUS- ett tilbake)
+```
+
+Statusene går i denne rekkefølgen: åpen, under behandling, eskalert, lukket.
+
+### Krasjrapport og bot
+
+Ny sak tar en rad `spill,feilkode,modul,sekunder_til_krasj` eller et skjermbilde. Finnes spill, feilkode og modul i `swx_kjente_krasj`, svarer `bot_spillkrasj` med løsningen og lukker saken. Filopplasting kommer i sprint 5.
+
+### Sikkerhet
+
+- **CSRF:** engangskode i alle skjemaer (`csrfField()`). Hver side som tar imot POST kaller `checkCsrf()`, som sjekker med `hash_equals()` og kaster koden etterpå.
+- **SQL-injection:** forberedte spørringer uten emulering (`PDO::ATTR_EMULATE_PREPARES => false`), `swx_`-prefiks, og en databasebruker uten `DROP`.
+- **Passord:** Argon2id (`password_hash()`), og regler etter NIST SP 800-63B-4 (`passwordErrors()`).
+- **Innlogging:** `session_regenerate_id(true)` mot sesjonsfiksering, HttpOnly og SameSite=Strict på sesjonscookien. Registrering og glemt passord gir samme svar uansett om e-posten finnes. `requireLogin()` leser `aktiv` på hver side, så en sperret bruker kastes ut.
+- **Tilbakestilling:** HMAC-signert lenke som utløper og slutter å virke når passordet endres, `SITE_URL` mot falske lenker, og `Referrer-Policy: no-referrer`.
+- **Nøkkel og adresse:** `SECRET_KEY` og `SITE_URL` står i includes/config.local.inc.php. Adressen er fast, så et forfalsket Host-felt ikke kan endre lenkene. En ny nøkkel lages med `bin2hex(random_bytes(32))`.
+- **XSS:** tekst fra brukere og data skrives ut med `escapeHtml()`.
+- **Videresending:** `redirect()` sender 303 See Other etter POST (Post/Redirect/Get).
+- **Feil:** advarsler blir unntak, databasefeil logges med `error_log()`, og brukeren ser bare en generell feilmelding.
+
 **Produksjon:** ikke nødvendig for lokal utvikling. Skjul serverversjonen i xampp/apache/conf/extra/httpd-default.conf:
+
 ```
 ServerTokens Prod
 ServerSignature Off
 ```
+
 Med `ServerTokens Full` (standard) står det `Apache/2.4.58 (Win64) OpenSSL/3.1.3`. Etter endringen sier Server-headeren bare Apache, uten versjon. Filen brukes bare hvis `Include conf/extra/httpd-default.conf` i httpd.conf ikke har `#` foran.
 
 Skjul PHP-versjonen i xampp/php/php.ini:
+
 ```
 expose_php = Off
 ```
+
 Da forsvinner `X-Powered-By: PHP/8.4.27`. `ServerTokens` rører ikke denne headeren. Start Apache på nytt etterpå, PHP leser php.ini bare når Apache starter.
 
 Dette er herding som gjør det vanskeligere å finne kjente sårbarheter, men erstatter ikke oppdatert programvare.
+
+## Ressurser
+
+- **Database:** `spillkrasj`, med brukeren `app_user` som bare har SELECT, INSERT, UPDATE, DELETE og CREATE på denne ene databasen.
+- **Gjenstår:** [docs/GJENSTAR.md](docs/GJENSTAR.md).
+- **3D-modeller (CC BY og CC BY-NC, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` og `dead_by_daylight_legion/`. Skaperne står nederst i heroen. Finnes ikke en modell, vises coverbildet i stedet.
+- **Skrifter (Google Fonts):** Share Tech Mono, VT323 og JetBrains Mono.

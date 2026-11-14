@@ -1,21 +1,21 @@
 <section class="mx-auto max-w-md py-8">
-  <?php require __DIR__ . '/../form-logo.inc.php'; ?>
+  <?php require __DIR__ . "/../form-logo.inc.php"; ?>
 
   <div class="kort p-6 sm:p-8 space-y-6">
-    <h1 class="text-xl md:text-2xl font-bold text-white">Logg inn på kontoen din</h1>
+    <h1 class="text-3xl md:text-4xl text-white">Logg inn på kontoen din</h1>
 
-    <?php require __DIR__ . '/../form-errors.inc.php'; ?>
+    <?php require __DIR__ . "/../form-errors.inc.php"; ?>
 
     <form method="post" action="login.php" class="space-y-5">
-      <?= lagCsrfFelt() ?>
+      <?= csrfField() ?>
       <div>
         <label for="epost" class="etikett">Din e-post</label>
-        <input type="email" name="epost" id="epost" maxlength="<?= EPOST_MAKS ?>" value="<?= sikreTekst($epost) ?>"
+        <input type="email" name="epost" id="epost" maxlength="<?= EPOST_MAX ?>" value="<?= escapeHtml($epost) ?>"
                class="felt" placeholder="navn@spillkrasj.no" required>
       </div>
       <div>
         <label for="passord" class="etikett">Passord</label>
-        <input type="password" name="passord" id="passord" maxlength="<?= PASSORD_MAKS ?>"
+        <input type="password" name="passord" id="passord" maxlength="<?= PASSORD_MAX ?>"
                class="felt" placeholder="••••••••" required>
       </div>
       <div class="flex items-center justify-end">

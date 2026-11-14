@@ -1,75 +1,78 @@
+<?php
+// One list for everything, newest first. Each message is closed until it
+// is clicked, with <details>, so no JavaScript is needed.
+?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
-    <h1 class="text-2xl font-black text-white">Innboks</h1>
-    <p class="text-sm dempet mt-1">Meldinger og oppdateringer fra kundestøtten.</p>
+    <h1 class="text-4xl text-white flex items-center gap-3">
+      <span>Innboks</span>
+      <span class="teller"><?= count($messages) ?></span>
+    </h1>
+    <p class="text-sm dempet mt-1">
+      <?php if (isStaff()): ?>
+        Endringer i sakene du jobber med, og henvendelser fra Kontakt oss.
+      <?php else: ?>
+        Endringer i sakene dine og beskjeder fra systemet.
+      <?php endif; ?>
+    </p>
   </div>
 
-  <?php if ($seHenvendelser): ?>
-    <section class="space-y-4">
-      <h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider dempet">
-        Henvendelser fra Kontakt oss
-        <span class="teller"><?= count($henvendelser) ?></span>
-      </h2>
-
-      <?php if (empty($henvendelser)): ?>
-        <div class="kort p-8 text-center space-y-4">
-          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-400/10 text-2xl text-yellow-400">
-            <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#inbox"></use></svg>
-          </div>
-          <h3 class="text-lg font-bold text-white">Ingen henvendelser ennå</h3>
-          <p class="text-sm dempet max-w-md mx-auto">Når noen sender inn skjemaet på Kontakt oss, finner du meldingen her.</p>
-        </div>
-      <?php else: ?>
-        <ul class="space-y-4">
-          <?php foreach ($henvendelser as $henvendelse): ?>
-            <li class="kort kort-hover p-6 min-w-0">
-              <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3 border-b skillelinje">
-                <h3 class="font-bold text-white lang-tekst"><?= sikreTekst($henvendelse['emne']) ?></h3>
-                <span class="text-xs font-mono dempet shrink-0"><?= sikreTekst($henvendelse['opprettet']) ?></span>
-              </div>
-              <p class="mt-3 text-xs dempet lang-tekst">Fra: <?= sikreTekst($henvendelse['fra']) ?></p>
-              <p class="mt-2 text-sm text-gray-300 whitespace-pre-line lang-tekst rullefelt"><?= sikreTekst($henvendelse['melding']) ?></p>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
-    </section>
-  <?php endif; ?>
-
-  <section class="space-y-4">
-    <h2 class="text-sm font-bold uppercase tracking-wider dempet">Meldinger</h2>
-
-    <?php if (empty($innboks)): ?>
-      <div class="kort p-8 text-center space-y-4">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-400/10 text-2xl text-yellow-400">
-          <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#inbox"></use></svg>
-        </div>
-        <h3 class="text-lg font-bold text-white">Ingen nye meldinger</h3>
-        <p class="text-sm dempet max-w-md mx-auto">Når kundestøtten svarer på dine krasj-rapporter eller oppdaterer saker, vil du finne samtalene her.</p>
+  <?php if (empty($messages)): ?>
+    <div class="kort p-8 text-center space-y-4">
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-400/10 text-2xl text-yellow-400">
+        <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#inbox"></use></svg>
       </div>
-    <?php else: ?>
-      <ul class="space-y-4">
-        <?php foreach ($innboks as $melding): ?>
-          <li class="kort p-6 min-w-0">
-            <div class="flex items-start justify-between gap-4">
-              <h3 class="font-bold text-white lang-tekst"><?= sikreTekst($melding['emne']) ?></h3>
-              <form method="post" action="inbox.php" class="shrink-0">
-                <?= lagCsrfFelt() ?>
-                <input type="hidden" name="handling" value="skjul">
-                <input type="hidden" name="melding" value="<?= sikreTekst($melding['id']) ?>">
-                <button type="submit" class="tekstknapp text-xs" aria-label="Skjul meldingen <?= sikreTekst($melding['emne']) ?>">
-                  <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#xmark"></use></svg> Skjul
-                </button>
-              </form>
+      <h2 class="text-lg font-bold text-white">Ingen meldinger</h2>
+      <p class="text-sm dempet max-w-md mx-auto">Når noe skjer i en sak du er med på, finner du det her.</p>
+    </div>
+  <?php else: ?>
+    <ul class="kort divide-y divide-white/10">
+      <?php foreach ($messages as $message): ?>
+        <li>
+          <details class="group">
+            <summary class="flex items-center gap-4 px-4 py-3 cursor-pointer hover:bg-white/5 list-none">
+              <?php if ($message["type"] === "henvendelse"): ?>
+                <span class="merke merke-oransje shrink-0">Kontakt oss</span>
+                <span class="hidden sm:block w-48 shrink-0 truncate text-sm font-semibold text-white"><?= escapeHtml($message["epost"]) ?></span>
+              <?php else: ?>
+                <span class="merke merke-gul shrink-0">Varsel</span>
+                <span class="hidden sm:block w-48 shrink-0 truncate text-sm font-semibold text-white">SpillKrasj</span>
+              <?php endif; ?>
+              <span class="min-w-0 flex-1 truncate text-sm">
+                <span class="font-semibold text-white"><?= escapeHtml($message["emne"]) ?></span>
+                <span class="dempet group-open:hidden"> - <?= escapeHtml($message["melding"]) ?></span>
+              </span>
+              <time datetime="<?= escapeHtml($message["opprettet"]) ?>" class="shrink-0 text-xs font-mono dempet"><?= escapeHtml(formatDateTime($message["opprettet"])) ?></time>
+            </summary>
+
+            <div class="px-4 pb-4 pt-1 space-y-4">
+              <?php if ($message["type"] === "henvendelse"): ?>
+                <p class="text-xs dempet lang-tekst">Fra: <?= escapeHtml($message["epost"]) ?></p>
+              <?php endif; ?>
+              <p class="text-sm text-gray-300 whitespace-pre-line lang-tekst rullefelt"><?= escapeHtml($message["melding"]) ?></p>
+
+              <div class="flex items-center justify-between gap-4">
+                <?php if ($message["sak_id"] !== null): ?>
+                  <a href="ticket.php?sak_id=<?= $message["sak_id"] ?>" class="knapp-hoved knapp-liten">
+                    <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#ticket"></use></svg><span>Åpne sak #<?= $message["sak_id"] ?></span>
+                  </a>
+                <?php else: ?>
+                  <span></span>
+                <?php endif; ?>
+
+                <form method="post" action="inbox.php">
+                  <?= csrfField() ?>
+                  <input type="hidden" name="handling" value="slett">
+                  <input type="hidden" name="innboks_id" value="<?= $message["innboks_id"] ?>">
+                  <button type="submit" class="tekstknapp text-xs" aria-label="Slett meldingen <?= escapeHtml($message["emne"]) ?>">
+                    <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#xmark"></use></svg> Slett
+                  </button>
+                </form>
+              </div>
             </div>
-            <p class="mt-1 text-xs dempet">
-              Fra: <?= sikreTekst($melding['fra']) ?>,
-              <time datetime="<?= sikreTekst($melding['opprettet']) ?>"><?= sikreTekst(formaterDato($melding['opprettet'])) ?></time>
-            </p>
-            <p class="mt-3 text-sm text-gray-300 lang-tekst rullefelt"><?= sikreTekst($melding['melding']) ?></p>
-          </li>
-        <?php endforeach; ?>
-      </ul>
-    <?php endif; ?>
-  </section>
+          </details>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  <?php endif; ?>
 </div>

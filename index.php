@@ -1,27 +1,52 @@
 <?php
-// Sidekontroller: henter dataene og tar med malen fra views/ til slutt.
+// The first page of the site. The first visit creates the tables and the
+// demo data and shows the start screen. After that everyone is sent on to
+// home.php.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
-require __DIR__ . '/includes/login-guard.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+// Shows the start screen with an error by itself, when the database
+// cannot be reached.
+require_once __DIR__ . "/includes/db.inc.php";
 
-// ----------------------------- SIDEINNSTILLINGER -----------------------------
-$sideTittel = 'Hovedside | SpillKrasj';
-$aktivSide = 'hovedside';
-$visToppbilde = true;
+// Lock file, the setup runs once and then locks itself out.
+$lockFile = __DIR__ . "/includes/installed.lock";
 
-// --------------------------------- SIDEDATA ----------------------------------
-$sisteSaker = array_slice($sakKilde->hentSaker(), 0, 2);
-$spill = $spillKatalog->hentSpill($bruker->spillIder);
+// The lock file can follow the folder to a machine with an empty database,
+// so the tables are checked too. fetch() gives false when the table is
+// missing.
+$stmt = $pdo->query("SHOW TABLES LIKE 'swx_brukere'");
+$hasTables = $stmt->fetch() !== false;
 
-$antallUleste = $sakKilde->tellUleste();
-// ['Rainbow Six Siege', ...] blir 'Rainbow Six Siege, RuneLite'
-$spillNavn = implode(', ', array_column($spill, 'tittel'));
-$antallBrukere = count($testBrukere);
+if (file_exists($lockFile) && $hasTables) {
+    redirect("home.php");
+}
 
-// ---------------------------------- VISNING ----------------------------------
-// header() (videresending) må kjøres før HTML sendes, derfor kommer
-// visningen sist.
-require __DIR__ . '/views/header.inc.php';
-require __DIR__ . '/views/pages/index.inc.php';
-require __DIR__ . '/views/footer.inc.php';
+// --------------------------- TABLES AND DEMO DATA ----------------------------
+// Every step that is done is added to $steps, which becomes the log on
+// the start screen.
+$steps = [
+    ["text" => "Leste includes/config.local.inc.php.", "ok" => true],
+    ["text" => "Koblet til databasen " . DB_NAME . ".", "ok" => true],
+];
+
+try {
+    require __DIR__ . "/includes/setup.inc.php";
+
+    // Lock the setup after a successful run.
+    file_put_contents($lockFile, "done");
+    $steps[] = [
+        "text" => "Låste oppsettet med includes/installed.lock.",
+        "ok" => true
+    ];
+} catch (Throwable $e) {
+    // A PDOException from the database, or an ErrorException when the
+    // lock file cannot be written. Log it without exposing details.
+    error_log($e->getMessage());
+    $steps[] = [
+        "text" => "Oppsettet stoppet. Detaljene står i error.log.",
+        "ok" => false
+    ];
+}
+
+// ----------------------------------- VIEW ------------------------------------
+showStartScreen($steps);

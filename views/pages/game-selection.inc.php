@@ -1,24 +1,24 @@
 <div class="mx-auto max-w-5xl space-y-8">
   <div class="border-b skillelinje pb-6">
-    <h1 class="text-3xl font-black text-white">Velg favorittspillene dine</h1>
+    <h1 class="text-5xl text-white">Velg favorittspillene dine</h1>
     <p class="text-sm dempet mt-1">Klikk på et spill for å legge det til eller fjerne det. Du må ha minst ett spill.</p>
   </div>
 
   <?php
-  $feilKlasse = 'max-w-xl';
-  require __DIR__ . '/../form-errors.inc.php';
+  $errorClass = "max-w-xl";
+  require __DIR__ . "/../form-errors.inc.php";
   ?>
 
   <form method="post" action="game-selection.php" class="space-y-8">
-    <?= lagCsrfFelt() ?>
+    <?= csrfField() ?>
     <div class="grid grid-cols-2 gap-6 md:grid-cols-4">
-      <?php foreach ($spillKatalog->spill as $spillId => $spill): ?>
+      <?php foreach ($games as $game): ?>
         <label class="group relative block cursor-pointer">
-          <input type="checkbox" name="spill[]" value="<?= sikreTekst($spillId) ?>" class="peer sr-only"
-                 <?= in_array($spillId, $valgte, true) ? 'checked' : '' ?>>
+          <input type="checkbox" name="spill[]" value="<?= escapeHtml($game["alias"]) ?>" class="peer sr-only"
+                 <?= in_array($game["spill_id"], $selectedIds, true) ? "checked" : "" ?>>
 
           <div class="cover peer-checked:border-orange-600 peer-focus-visible:ring-4 peer-focus-visible:ring-yellow-400/40">
-            <img src="<?= sikreTekst($spill['bilde']) ?>" alt="<?= sikreTekst($spill['tittel']) ?>"
+            <img src="<?= escapeHtml($game["bilde"]) ?>" alt="<?= escapeHtml($game["spillnavn"]) ?>"
                  class="aspect-3/4 w-full object-cover transition duration-200 group-hover:scale-105">
           </div>
 
@@ -32,7 +32,7 @@
             <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#check"></use></svg>
           </span>
 
-          <p class="mt-3 text-center text-sm font-medium"><?= sikreTekst($spill['tittel']) ?></p>
+          <p class="mt-3 text-center text-sm font-medium"><?= escapeHtml($game["spillnavn"]) ?></p>
         </label>
       <?php endforeach; ?>
     </div>
@@ -41,7 +41,7 @@
       <button type="submit" class="knapp-hoved">
         <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#floppy-disk"></use></svg><span>Lagre spill</span>
       </button>
-      <?php if ($kanAvbryte): ?>
+      <?php if ($canCancel): ?>
         <a href="profile.php" class="knapp-sekundar">Avbryt</a>
       <?php endif; ?>
     </div>

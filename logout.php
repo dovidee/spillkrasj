@@ -1,22 +1,18 @@
 <?php
-// Bare POST, så en lenke på en annen side ikke kan logge deg ut.
+// Only POST, so a link on another site cannot log you out.
 
-// ---------------------------------- OPPSETT ----------------------------------
-require_once __DIR__ . '/includes/setup.inc.php';
+// ----------------------------------- SETUP -----------------------------------
+require_once __DIR__ . "/includes/db.inc.php";
+checkCsrf();
 
-// --------------------------------- UTLOGGING ---------------------------------
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: index.php');
-    exit;
+// ---------------------------------- LOGOUT -----------------------------------
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    redirect("home.php");
 }
 
-// Beholder nytt passord, som ellers ville forsvunnet fra $_SESSION.
-$passord = $_SESSION['passord'] ?? null;
-if ($passord === null) {
-    $_SESSION = [];
-} else {
-    $_SESSION = ['passord' => $passord];
-}
+// The data is safe in the database, so the whole session is emptied. The
+// new session id makes the old cookie worthless.
+$_SESSION = [];
 session_regenerate_id(true);
-header('Location: login.php?loggetut=1');
-exit;
+
+redirect("login.php?message=loggedout");
