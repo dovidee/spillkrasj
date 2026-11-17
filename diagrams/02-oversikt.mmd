@@ -5,19 +5,19 @@ config:
     rankSpacing: 50
 ---
 flowchart LR
-    subgraph sider["Sidene i roten"]
-        oppsettSide["index.php<br/>initialiser eller gjenopprett"]
+    subgraph sider["Pages in the root"]
+        oppsettSide["index.php<br/>initialise or restore"]
         kontoSider["login.php, registration.php,<br/>profile.php, user.php"]
         sakSider["home.php, tickets.php,<br/>ticket.php"]
         innboksSider["inbox.php,<br/>contact.php"]
     end
 
-    subgraph funksjoner["includes/: funksjoner"]
-        oppsettFil["setup.inc.php<br/>CREATE TABLE og demodata"]
+    subgraph funksjoner["includes/: functions"]
+        oppsettFil["setup.inc.php<br/>CREATE TABLE and demo data"]
         brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink()"]
         sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), updateCrash(),<br/>closeKnownCrash(), addPost()"]
         krasjqlFil["krasjql.inc.php<br/>krasjqlParts(),<br/>runKrasjql()"]
-        handlere["new-ticket.inc.php,<br/>ticket-actions.inc.php<br/>skjemabehandling"]
+        handlere["new-ticket.inc.php,<br/>ticket-actions.inc.php<br/>form handling"]
         innboksFil["inbox.inc.php<br/>notifyTicket(), inboxMessages(),<br/>deleteInboxMessage()"]
         backupFil["backup.inc.php<br/>createBackup(), restoreBackup(),<br/>tableChecksums()"]
     end
@@ -27,7 +27,7 @@ flowchart LR
     backupConfig["config.local.cnf<br/>backup_user"]
     backupLager[("C:\ProgramData\SpillKrasj<br/>spillkrasj.sql<br/>spillkrasj.checksum")]
 
-    subgraph database["Databasen spillkrasj: 12 tabeller, InnoDB"]
+    subgraph database["Database spillkrasj: 12 tables, InnoDB"]
         brukerTabeller[("swx_brukere<br/>swx_roller")]
         spillTabeller[("swx_spill<br/>swx_bruker_spill")]
         krasjTabeller[("swx_krasj<br/>swx_feilkoder<br/>swx_moduler")]
@@ -37,8 +37,8 @@ flowchart LR
     end
 
     oppsettSide --> oppsettFil
-    oppsettSide -->|"gjenopprett"| backupFil
-    kontoSider -->|"profile.php, bare admin"| backupFil
+    oppsettSide -->|"restore"| backupFil
+    kontoSider -->|"profile.php, admin only"| backupFil
     kontoSider --> brukerFil
     sakSider --> sakFil
     sakSider --> krasjqlFil
@@ -48,20 +48,20 @@ flowchart LR
     handlere --> sakFil
     sakFil -->|"setStatus()"| innboksFil
 
-    oppsettFil -->|"lager alle"| database
+    oppsettFil -->|"creates all"| database
     brukerFil --> brukerTabeller
     sakFil --> spillTabeller
     sakFil --> krasjTabeller
-    sakFil -->|"boten"| kjenteKrasj
+    sakFil -->|"the bot"| kjenteKrasj
     sakFil --> sakTabeller
     innboksFil --> innboksTabell
-    backupFil -->|"CHECKSUM TABLE,<br/>mysqldump og mysql"| database
+    backupFil -->|"CHECKSUM TABLE,<br/>mysqldump and mysql"| database
     backupFil --> backupLager
 
     config -.->|"DB_HOST, DB_USER, DB_PASS"| tilkobling
     config -.->|"resetLink()"| brukerFil
     backupConfig -.->|"--defaults-file"| backupFil
-    tilkobling -.->|"$pdo til alle funksjonene"| funksjoner
+    tilkobling -.->|"$pdo to all the functions"| funksjoner
 
     classDef lager fill:#E6E6FA,stroke:#333,stroke-width:2px,color:darkblue
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen

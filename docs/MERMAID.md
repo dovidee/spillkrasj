@@ -1,9 +1,9 @@
 # Mermaid
-1. `flowchart`, ikke `graph`.
-2. Anførselstegn rundt nodetekst med spesialtegn: `A["Input (navn)"]`.
-3. Escape `<` `>` `&` i tekst som `&lt;` `&gt;` `&amp;`. Unntak: `<br/>` for linjeskift.
-4. Beskrivende, unike node-ID-er. Ikke reserverte ord (`end`, `sub`, `graph`).
-5. Maks 50 noder, ellers del opp.
-6. `subgraph` for gruppering, unike ID-er.
-7. `classDef` for stil, ikke inline.
-8. Test med `npx mmdc -i diagram.mmd -o diagram.png`.
+1. `flowchart`, not `graph`.
+2. Quotes around node text with special characters: `A["Input (navn)"]`.
+3. Escape `<` `>` `&` in text as `&lt;` `&gt;` `&amp;`. Exception: `<br/>` for line breaks.
+4. Descriptive, unique node IDs. No reserved words (`end`, `sub`, `graph`).
+5. Max 50 nodes, otherwise split up.
+6. `subgraph` for grouping, unique IDs.
+7. `classDef` for style, not inline.
+8. Test with `npx mmdc -i diagram.mmd -o diagram.png`.

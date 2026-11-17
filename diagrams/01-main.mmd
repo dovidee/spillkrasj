@@ -5,41 +5,41 @@ config:
     rankSpacing: 40
 ---
 flowchart TB
-    nettleser(["Nettleser"])
+    nettleser(["Browser"])
 
-    subgraph oppsett["1. OPPSETT: includes/db.inc.php"]
+    subgraph oppsett["1. SETUP: includes/db.inc.php"]
         direction LR
-        feilhandtering["error-handling.inc.php<br/>advarsler blir unntak"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox,<br/>config.local.inc.php"] --> tilkobling{"new PDO(...)<br/>koblet til?"}
-        tilkobling -->|"Nei"| startskjerm["Startskjermen<br/>500 og Prøv igjen"]
+        feilhandtering["error-handling.inc.php<br/>warnings become exceptions"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox,<br/>config.local.inc.php"] --> tilkobling{"new PDO(...)<br/>connected?"}
+        tilkobling -->|"No"| startskjerm["Start screen<br/>500 and Prøv igjen"]
     end
 
-    subgraph vaktBlokk["2. VAKT: requireLogin($pdo)"]
+    subgraph vaktBlokk["2. GUARD: requireLogin($pdo)"]
         direction LR
-        vakt{"isLoggedIn() og<br/>ikke sperret i databasen?"} -->|"Nei"| tilLogin["login.php"]
+        vakt{"isLoggedIn() and<br/>not blocked in the database?"} -->|"No"| tilLogin["login.php"]
     end
 
     subgraph csrfBlokk["3. CSRF: checkCsrf()"]
         direction LR
-        csrfSjekk{"POST: gyldig<br/>engangskode?"} -->|"Nei"| stopp["403 og exit"]
-        csrfSjekk -->|"Ja"| kastKode["Koden kastes<br/>mot replay"]
+        csrfSjekk{"POST: valid<br/>one-time token?"} -->|"No"| stopp["403 and exit"]
+        csrfSjekk -->|"Yes"| kastKode["Token is discarded<br/>against replay"]
     end
 
-    subgraph logikk["4. LOGIKK: siden i roten, f.eks. tickets.php"]
+    subgraph logikk["4. LOGIC: the page in the root, e.g. tickets.php"]
         direction LR
-        skjema["SKJEMABEHANDLING<br/>inputText(), ...Errors(), $errors"] -->|"Ingen feil"| lagring["Lagre med PDO<br/>prepare() og execute()"] --> videresending["redirect()<br/>303 See Other"] --> prg["Ny GET (PRG)"]
-        skjema -->|"Feil, eller GET"| sidedata["SIDEDATA<br/>spørringer til visningen"]
+        skjema["FORM HANDLING<br/>inputText(), ...Errors(), $errors"] -->|"No errors"| lagring["Save with PDO<br/>prepare() and execute()"] --> videresending["redirect()<br/>303 See Other"] --> prg["New GET (PRG)"]
+        skjema -->|"Errors, or GET"| sidedata["PAGE DATA<br/>queries for the view"]
     end
 
-    subgraph visning["5. VISNING: views/"]
+    subgraph visning["5. VIEW: views/"]
         direction LR
-        header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>escapeHtml() mot XSS"] --> footer["footer.inc.php"] --> ferdig["Ferdig HTML<br/>til nettleseren"]
+        header["header.inc.php"] --> sideMal["pages/tickets.inc.php<br/>escapeHtml() against XSS"] --> footer["footer.inc.php"] --> ferdig["Finished HTML<br/>to the browser"]
     end
 
-    nettleser -->|"forespørsel"| oppsett
-    oppsett -->|"Koblet til"| vaktBlokk
-    vaktBlokk -->|"Ja, eller åpen side"| csrfBlokk
-    csrfBlokk -->|"Ja, eller GET"| logikk
-    logikk -->|"Feil, eller GET"| visning
+    nettleser -->|"request"| oppsett
+    oppsett -->|"Connected"| vaktBlokk
+    vaktBlokk -->|"Yes, or open page"| csrfBlokk
+    csrfBlokk -->|"Yes, or GET"| logikk
+    logikk -->|"Errors, or GET"| visning
 
     classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
