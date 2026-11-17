@@ -1,6 +1,6 @@
-# Palett
-- Bright (hoved): #fdc700 #f54900
-- Opposite (feil/haster): #ff637e #c800de
+# Palette
+- Bright (main): #fdc700 #f54900
+- Opposite (error/urgent): #ff637e #c800de
 - Rare (ok): #05df72 #7ccf00
 
 # SpillKrasj: Master Aesthetic & Design Blueprint
@@ -19,7 +19,7 @@
 - **Retro Box Art & Color Gradients:** Rich, dramatic contrasts (deep space reds, burning oranges, and electric ocean blues) mirroring classic 16-bit shoot-'em-up cover art and dense, layered sprite details.
 - **The Mascot & Boss Identity:** Blending the project's jagged-K sun logo mascot with intimidating, high-contrast retro arcade styling to give UI states the weight of a boss encounter.
 
-# Slik er det brukt i koden
-- **Skrifter:** Share Tech Mono for all tekst, VT323 for sidetitler (`h1`) og tittelen i heroen, JetBrains Mono for koder, ID-er og tidspunkter (`font-mono`). Satt som `--skrift-tekst`, `--skrift-tittel` og `--skrift-data` i frontend/css/app.css.
-- **Scanlines:** `body::after` i frontend/css/app.css, på alle sider.
-- **Maskot:** sola i frontend/mascot.svg. Når et steg feiler på startskjermen, pulserer glorien rødt (`.mascot-heat` i frontend/css/start-screen.css).
+# How it is used in the code
+- **Fonts:** Share Tech Mono for all text, VT323 for page titles (`h1`) and the title in the hero, JetBrains Mono for codes, IDs and timestamps (`font-mono`). Set as `--skrift-tekst`, `--skrift-tittel` and `--skrift-data` in frontend/css/app.css.
+- **Scanlines:** `body::after` in frontend/css/app.css, on all pages.
+- **Mascot:** the sun in frontend/mascot.svg. When a step fails on the start screen, the halo pulses red (`.mascot-heat` in frontend/css/start-screen.css).

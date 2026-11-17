@@ -1,56 +1,56 @@
-# Kodestandard og feil fra sprint 4
-Bestemt 13. nov 2026 under arbeidet med `sprint4`. Gjelder også her.
-Ved konflikt om kommentarer og docblocks gjelder KOMMENTAR.md.
+# Code standard and mistakes from sprint 4
+Decided 13 Nov 2026 while working on `sprint4`. Applies here too.
+If comments and docblocks conflict, COMMENTS.md applies.
 
-## Navngivning
-- En verdi som er en databasekolonne eller et skjemafelt bruker nøyaktig det ordet overalt: `$navn`, `$_POST["navn"]`, `$_SESSION["navn"]`, `$rolle`, `$epost`, `$passord`. Aldri et engelsk synonym (`$name`, `$role`).
-- Alt annet er engelsk: funksjonsnavn, hjelpevariabler, kommentarer, URL-parametre.
-- Tekst som brukeren ser er norsk.
-- Navnet sier hva funksjonen returnerer. En funksjon som returnerer en liste med feil heter `emailErrors()`, ikke `validateEmail()`.
-- Sjekk om en kolonne eller et skjemafelt allerede har et navn for tingen før du finner på et nytt.
+## Naming
+- A value that is a database column or a form field uses exactly that word everywhere: `$navn`, `$_POST["navn"]`, `$_SESSION["navn"]`, `$rolle`, `$epost`, `$passord`. Never an English synonym (`$name`, `$role`).
+- Everything else is English: function names, helper variables, comments, URL parameters.
+- Text the user sees is Norwegian.
+- The name says what the function returns. A function that returns a list of errors is called `emailErrors()`, not `validateEmail()`.
+- Check whether a column or form field already has a name for the thing before you invent a new one.
 
 ## Database
-- `?` som plassholder og `execute([$a, $b])`.
-- Ikke `bindValue()` eller `bindParam()`.
-- Ikke `declare(strict_types=1)`.
+- `?` as placeholder and `execute([$a, $b])`.
+- No `bindValue()` or `bindParam()`.
+- No `declare(strict_types=1)`.
 
-## Sider og include-filer
-- Rekkefølge øverst i en side: `db.inc.php`, så `requireLogin()`, så `checkCsrf()`, så header.
-- Alt som sender header eller statuskode kjører før første utskrift. `header()` følges av `exit`.
-- En side som tar imot POST kaller `checkCsrf()` selv og har `csrfField()` i skjemaet. Ingen skjult sjekk i en fellesfil.
-- Header laster `db.inc.php` selv, slik at en ny side virker med bare header og footer.
-- Handlere lastes direkte i siden med `require`, ikke via en variabel som footer leser.
-- Innlogget er definert ett sted, `isLoggedIn()`. Sider leser ikke sesjonsnøkler for å avgjøre det selv.
-- Kode som hører sammen ligger i samme fil. All validering i `validation.inc.php`, ikke delt mellom filer.
-- Samme kodeblokk i to filer blir en funksjon.
+## Pages and include files
+- Order at the top of a page: `db.inc.php`, then `requireLogin()`, then `checkCsrf()`, then header.
+- Everything that sends a header or status code runs before the first output. `header()` is followed by `exit`.
+- A page that accepts POST calls `checkCsrf()` itself and has `csrfField()` in the form. No hidden check in a shared file.
+- Header loads `db.inc.php` itself, so a new page works with only header and footer.
+- Handlers are loaded directly in the page with `require`, not via a variable that footer reads.
+- Logged in is defined in one place, `isLoggedIn()`. Pages do not read session keys to decide it themselves.
+- Code that belongs together is in the same file. All validation in `validation.inc.php`, not split between files.
+- The same code block in two files becomes a function.
 
-## Sikkerhet og feil
-- Sesjonscookie og andre cookies har `SameSite=Strict` og `httponly`.
-- Sjekk `is_string()` på input før `trim()` og oppslag, en tabell i URL eller skjema skal ikke krasje siden.
-- Databasefeil logges med `error_log()`, brukeren får en generell melding.
-- Ingen PIN på oppsettet. Oppsettet låses med en låsfil, og meldingen sier hvilken fil som må slettes.
+## Security and errors
+- Session cookie and other cookies have `SameSite=Strict` and `httponly`.
+- Check `is_string()` on input before `trim()` and lookups, an array in the URL or form must not crash the page.
+- Database errors are logged with `error_log()`, the user gets a generic message.
+- No PIN on the setup. The setup is locked with a lock file, and the message says which file must be deleted.
 
-## Stil
-- Behold kommentarene mine ordrett når kode flyttes eller skrives om.
-- Kommentarer er hele setninger med komma, uten kolon.
-- Linjer under 80 tegn. Ingen avsluttende `?>` i rene PHP-filer.
-- `===`, doble anførselstegn rundt nøkler, `if (` med mellomrom.
-- `.gitignore` har `*.sql`, låsfilen og lokale konfigurasjonsfiler.
+## Style
+- Keep my comments word for word when code is moved or rewritten.
+- Comments are full sentences with commas, without colons.
+- Lines under 80 characters. No closing `?>` in pure PHP files.
+- `===`, double quotes around keys, `if (` with a space.
+- `.gitignore` has `*.sql`, the lock file and local configuration files.
 
-## Arbeidsmåte
-- Gjør fiksen i filene når jeg har sagt at jeg vil ha den. Ikke beskriv den og spør.
-- Velg den enkleste formen jeg kan skrive selv på eksamen og i livekoding.
-- Si fra når en endring gir en avhengighet som ikke synes i filen jeg ser på.
-- Si hva som ikke er testet.
+## Way of working
+- Make the fix in the files when I have said I want it. Do not describe it and ask.
+- Choose the simplest form I can write myself at the exam and in live coding.
+- Say so when a change creates a dependency that is not visible in the file I am looking at.
+- Say what has not been tested.
 
-## Feil Claude gjorde
-- Beskrev en fiks med linjenummer i stedet for å gjøre den.
-- Ga sesjonsnøklene engelske navn (`name`, `role`) mens kolonnene het `navn` og `rolle`. Siden krasjet med "Undefined array key" på en sesjon som allerede fantes. Testet bare med fersk innlogging.
-- Skrev om kommentarene mine til egen stil med kolon.
-- La passordreglene i `security.inc.php` mens resten av valideringen lå i `register.inc.php`.
-- La `declare(strict_types=1)` i alle filer, også footer uten kode, og `bindValue()` med typer. Mer komplisert enn nødvendig.
-- Flyttet CSRF-sjekken til `db.inc.php` og fjernet `db.inc.php` fra header. Sidene fikk skjulte avhengigheter.
-- Slettet sesjoner stille i `db.inc.php` for å skjule feilen med sesjonsnøklene.
-- Kalte funksjoner `validate...()` selv om de returnerte en feilliste, så `if (validateEmail(...))` ble sann ved feil.
-- Skjulte `mysqldump`-feilen i loggen på en side bare admin ser.
-- Meldte "ingen rester" etter et søk som hoppet over filer i `.gitignore`. Les slike filer direkte.
+## Mistakes Claude made
+- Described a fix with line numbers instead of making it.
+- Gave the session keys English names (`name`, `role`) while the columns were called `navn` and `rolle`. The page crashed with "Undefined array key" on a session that already existed. Only tested with a fresh login.
+- Rewrote my comments into its own style with colons.
+- Left the password rules in `security.inc.php` while the rest of the validation was in `register.inc.php`.
+- Left `declare(strict_types=1)` in all files, also a footer without code, and `bindValue()` with types. More complicated than necessary.
+- Moved the CSRF check to `db.inc.php` and removed `db.inc.php` from header. The pages got hidden dependencies.
+- Silently deleted sessions in `db.inc.php` to hide the bug with the session keys.
+- Named functions `validate...()` even though they returned an error list, so `if (validateEmail(...))` became true on error.
+- Hid the `mysqldump` error in the log on a page only admin sees.
+- Reported "no leftovers" after a search that skipped files in `.gitignore`. Read such files directly.

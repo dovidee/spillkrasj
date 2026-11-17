@@ -5,42 +5,42 @@ config:
     rankSpacing: 40
 ---
 flowchart TB
-    subgraph sesjonBlokk["Sesjon og CSRF: db.inc.php og security.inc.php"]
+    subgraph sesjonBlokk["Session and CSRF: db.inc.php and security.inc.php"]
         direction LR
-        start["session_start()<br/>HttpOnly og SameSite=Strict"] --> felt["csrfField()<br/>random_bytes(32) i skjemaet"] --> sjekk{"checkCsrf(): hash_equals()<br/>mot $_SESSION['csrf']?"}
-        sjekk -->|"Nei"| nekt["403"]
-        sjekk -->|"Ja"| kastKode["Koden kastes<br/>mot replay"]
+        start["session_start()<br/>HttpOnly and SameSite=Strict"] --> felt["csrfField()<br/>random_bytes(32) in the form"] --> sjekk{"checkCsrf(): hash_equals()<br/>against $_SESSION['csrf']?"}
+        sjekk -->|"No"| nekt["403"]
+        sjekk -->|"Yes"| kastKode["Token is discarded<br/>against replay"]
     end
 
-    subgraph registreringBlokk["Registrering: registration.php"]
+    subgraph registreringBlokk["Registration: registration.php"]
         direction LR
-        regSkjema["POST brukernavn, e-post, passord"] --> regSjekk["usernameErrors(), emailErrors(),<br/>passwordErrors()"] --> opprett["createUser()<br/>swx_brukere og swx_roller<br/>i en transaksjon"] --> sammeSvar["Samme svar uansett<br/>om e-posten finnes"]
+        regSkjema["POST username, email, password"] --> regSjekk["usernameErrors(), emailErrors(),<br/>passwordErrors()"] --> opprett["createUser()<br/>swx_brukere and swx_roller<br/>in one transaction"] --> sammeSvar["Same answer whether<br/>the email exists or not"]
     end
 
-    subgraph innloggingBlokk["Innlogging: login.php"]
+    subgraph innloggingBlokk["Login: login.php"]
         direction LR
-        loginSkjema["POST e-post og passord"] --> sjekkPassord["findUser() og password_verify()<br/>kjøres alltid (timing)"]
-        sjekkPassord -->|"Feil, sperret eller låst<br/>(5 feil gir 15 min)"| feilmelding["Feil e-post eller passord"]
-        sjekkPassord -->|"Riktig"| regenerer["session_regenerate_id(true)<br/>mot sesjonsfiksering"]
+        loginSkjema["POST email and password"] --> sjekkPassord["findUser() and password_verify()<br/>always run (timing)"]
+        sjekkPassord -->|"Wrong, blocked or locked<br/>(5 wrong gives 15 min)"| feilmelding["Feil e-post eller passord"]
+        sjekkPassord -->|"Right"| regenerer["session_regenerate_id(true)<br/>against session fixation"]
         regenerer --> settSesjon["$_SESSION: bruker_id,<br/>brukernavn, rolle"] --> forside["home.php"]
     end
 
-    subgraph vaktBlokk["Låste sider: requireLogin($pdo)"]
+    subgraph vaktBlokk["Locked pages: requireLogin($pdo)"]
         direction LR
-        vakt{"isLoggedIn()?"} -->|"Nei"| tilLogin["login.php"]
-        vakt -->|"Ja"| aktivSjekk{"sperret = 0<br/>i swx_brukere?"}
-        aktivSjekk -->|"Nei, sperret"| kastUt["login.php?message=banned"]
-        aktivSjekk -->|"Ja"| rolleSjekk["Siden vises<br/>hasRole() og isStaff()<br/>styrer handlingene"]
+        vakt{"isLoggedIn()?"} -->|"No"| tilLogin["login.php"]
+        vakt -->|"Yes"| aktivSjekk{"sperret = 0<br/>in swx_brukere?"}
+        aktivSjekk -->|"No, blocked"| kastUt["login.php?message=banned"]
+        aktivSjekk -->|"Yes"| rolleSjekk["The page is shown<br/>hasRole() and isStaff()<br/>control the actions"]
     end
 
-    subgraph utloggingBlokk["Utlogging: logout.php, bare POST"]
+    subgraph utloggingBlokk["Logout: logout.php, POST only"]
         direction LR
-        tomming["$_SESSION tømmes"] --> regenererUt["session_regenerate_id(true)"] --> loggetUt["login.php?message=loggedout"]
+        tomming["$_SESSION is emptied"] --> regenererUt["session_regenerate_id(true)"] --> loggetUt["login.php?message=loggedout"]
     end
 
-    subgraph glemtBlokk["Glemt passord"]
+    subgraph glemtBlokk["Forgotten password"]
         direction LR
-        reset["password-reset.php<br/>samme svar uansett"] -->|"resetLink()"| errorLog["error.log<br/>HMAC-lenke, 60 sek"]
+        reset["password-reset.php<br/>same answer either way"] -->|"resetLink()"| errorLog["error.log<br/>HMAC link, 60 sec"]
         errorLog --> nyttPassord["new-password.php<br/>isValidResetLink()"]
         nyttPassord -->|"changePassword() Argon2id"| endret["login.php?message=passwordchanged"]
     end

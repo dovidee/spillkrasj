@@ -129,7 +129,7 @@ Select-String -Path C:\xampp\apache\logs\error.log -Pattern "SIKKERHETSKOPI"
 
 ## Code standard
 
-The rules are in [docs/STANDARD.md](docs/STANDARD.md) and [docs/KOMMENTAR.md](docs/KOMMENTAR.md). The most important:
+The rules are in [docs/STANDARD.md](docs/STANDARD.md) and [docs/COMMENTS.md](docs/COMMENTS.md). The most important:
 
 - Database columns, form fields and text the user sees are in Norwegian. Function names, helper variables, comments and file names are in English.
 - A function is named after what it returns. `emailErrors()` returns a list of errors.
@@ -137,7 +137,7 @@ The rules are in [docs/STANDARD.md](docs/STANDARD.md) and [docs/KOMMENTAR.md](do
 - The order at the top of a page is `db.inc.php`, `requireLogin()`, `checkCsrf()`, and finally the view.
 - Lines under 80 characters in the PHP code, and no closing `?>` in pure PHP files.
 
-The look follows [docs/PALETT.md](docs/PALETT.md): the colours, the terminal fonts and the CRT style.
+The look follows [docs/PALETTE.md](docs/PALETTE.md): the colours, the terminal fonts and the CRT style.
 
 ## System architecture
 
@@ -173,7 +173,7 @@ includes/ and views/ are closed to the browser with .htaccess (`Require all deni
 
 > **Check:** .htaccess only works if Apache allows it (`AllowOverride`). Open includes/functions.inc.php and views/header.inc.php under the site in XAMPP and confirm that you get 403 on both.
 
-Data flow diagrams: [docs/architecture.md](docs/architecture.md).
+Data flow diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Database
 
@@ -265,6 +265,6 @@ This is hardening that makes known vulnerabilities harder to find, but it does n
 ## Resources
 
 - **Database:** `spillkrasj`, with the user `app_user` that only has SELECT, INSERT, UPDATE, DELETE and CREATE on this one database. `backup_user` has SELECT for the backup, and CREATE and INSERT for the restore.
-- **Remaining work:** [docs/GJENSTAR.md](docs/GJENSTAR.md).
+- **Remaining work:** [docs/TODO.md](docs/TODO.md).
 - **3D models (CC BY and CC BY-NC, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` and `dead_by_daylight_legion/`. The creators are credited at the bottom of the hero. If a model is missing, the cover image is shown instead.
 - **Fonts (Google Fonts):** Share Tech Mono, VT323 and JetBrains Mono.
