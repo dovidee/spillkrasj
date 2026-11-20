@@ -89,33 +89,33 @@ function newsletterHtml(string $logoSrc): string {
  * @return bool True when mail() handed the message to the mail server.
  */
 function sendNewsletter(string $epost): bool {
-    $grense = bin2hex(random_bytes(16));
+    $boundary = bin2hex(random_bytes(16));
     $logo = file_get_contents(LOGO_FILE);
 
     $headere = [
         "MIME-Version" => "1.0",
         "From" => "SpillKrasj <nyhetsbrev@spillkrasj.no>",
-        "Content-Type" => "multipart/related; boundary=\"" . $grense . "\"",
+        "Content-Type" => "multipart/related; boundary=\"" . $boundary . "\"",
     ];
 
     // Base64 keeps æ, ø, å and the picture intact, and chunk_split()
     // breaks the text into lines of 76 characters, as e-mail requires.
-    $innhold = "--" . $grense . "\r\n"
+    $body = "--" . $boundary . "\r\n"
         . "Content-Type: text/html; charset=UTF-8\r\n"
         . "Content-Transfer-Encoding: base64\r\n\r\n"
         . chunk_split(base64_encode(newsletterHtml("cid:logo")))
-        . "--" . $grense . "\r\n"
+        . "--" . $boundary . "\r\n"
         . "Content-Type: image/png\r\n"
         . "Content-Transfer-Encoding: base64\r\n"
         . "Content-ID: <logo>\r\n"
         . "Content-Disposition: inline\r\n\r\n"
         . chunk_split(base64_encode($logo))
-        . "--" . $grense . "--\r\n";
+        . "--" . $boundary . "--\r\n";
 
     return mail(
         emailRecipient($epost),
         "Nyhetsbrev fra SpillKrasj",
-        $innhold,
+        $body,
         $headere
     );
 }

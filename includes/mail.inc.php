@@ -35,7 +35,7 @@ function sendTicketEmail(
     array $post,
     int $sakId
 ): bool {
-    $grense = bin2hex(random_bytes(16));
+    $boundary = bin2hex(random_bytes(16));
     $threadId = "<sak-" . $sakId . "@spillkrasj.no>";
     $iconFile = null;
 
@@ -63,21 +63,21 @@ function sendTicketEmail(
     $headers = [
         "MIME-Version" => "1.0",
         "From" => "SpillKrasj <noreply@spillkrasj.no>",
-        "Content-Type" => "multipart/related; boundary=\"" . $grense . "\"",
+        "Content-Type" => "multipart/related; boundary=\"" . $boundary . "\"",
         "Message-ID" => "<" . bin2hex(random_bytes(8)) . ".sak-" . $sakId
             . "@spillkrasj.no>",
         "In-Reply-To" => $threadId,
         "References" => $threadId,
     ];
 
-    $innhold = "--" . $grense . "\r\n"
+    $body = "--" . $boundary . "\r\n"
         . "Content-Type: text/html; charset=UTF-8\r\n"
         . "Content-Transfer-Encoding: base64\r\n\r\n"
         . chunk_split(base64_encode($html));
 
     if ($hasIcon) {
         $extension = pathinfo($iconFile, PATHINFO_EXTENSION);
-        $innhold .= "--" . $grense . "\r\n"
+        $body .= "--" . $boundary . "\r\n"
             . "Content-Type: " . DOWNLOAD_TYPES[$extension] . "\r\n"
             . "Content-Transfer-Encoding: base64\r\n"
             . "Content-ID: <ikon>\r\n"
@@ -85,12 +85,12 @@ function sendTicketEmail(
             . chunk_split(base64_encode(file_get_contents($iconFile)));
     }
 
-    $innhold .= "--" . $grense . "--\r\n";
+    $body .= "--" . $boundary . "--\r\n";
 
     $sent = @mail(
         emailRecipient($epost),
         "=?UTF-8?B?" . base64_encode($emne) . "?=",
-        $innhold,
+        $body,
         $headers
     );
 

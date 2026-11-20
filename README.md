@@ -87,6 +87,17 @@ The start screen says what is wrong. The details are in `C:\xampp\apache\logs\er
 **Starting over:**
 
 - **Run the setup again:** delete `includes/installed.lock` and open http://localhost/spillkrasj/. Existing tables are kept, and demo data is only inserted when the user table is empty.
+- **Upgrade an older database:** tables made before file upload, email and profile pictures were added lack four columns, and the setup does not change existing tables. Run this in phpMyAdmin as root. Existing data is kept:
+
+  ```sql
+  ALTER TABLE swx_brukere
+      ADD COLUMN IF NOT EXISTS varsel_svar TINYINT(1) NOT NULL DEFAULT 1,
+      ADD COLUMN IF NOT EXISTS nyhetsbrev TINYINT(1) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS profilbilde VARCHAR(40) NULL;
+  ALTER TABLE swx_saker
+      ADD COLUMN IF NOT EXISTS vedlegg_fil VARCHAR(40) NULL AFTER vedlegg;
+  ```
+
 - **Wipe everything:** run `DROP DATABASE spillkrasj;` in phpMyAdmin as root, run the SQL from step 3 again, delete `includes/installed.lock` and open the site.
 
 ## Try it

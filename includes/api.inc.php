@@ -16,7 +16,7 @@
  *                          and can be shown to the user.
  */
 function fetchJson(string $url): array {
-    $kontekst = stream_context_create([
+    $context = stream_context_create([
         "http" => [
             "timeout" => 5,
             "ignore_errors" => true,
@@ -25,19 +25,19 @@ function fetchJson(string $url): array {
     ]);
 
     // @ hides the PHP warning, the error is handled with the exception.
-    $svar = @file_get_contents($url, false, $kontekst);
-    if ($svar === false) {
+    $response = @file_get_contents($url, false, $context);
+    if ($response === false) {
         throw new RuntimeException("API-et svarer ikke.");
     }
 
     // PHP 8.4 fills in http_get_last_response_headers(). The first line
     // is the status line, for example "HTTP/1.1 200 OK".
-    $statusLinje = http_get_last_response_headers()[0] ?? "";
-    if (!str_contains($statusLinje, " 200")) {
-        throw new RuntimeException("API-et svarte med feil: " . $statusLinje);
+    $statusLine = http_get_last_response_headers()[0] ?? "";
+    if (!str_contains($statusLine, " 200")) {
+        throw new RuntimeException("API-et svarte med feil: " . $statusLine);
     }
 
-    $data = json_decode($svar, true);
+    $data = json_decode($response, true);
     if (!is_array($data)) {
         throw new RuntimeException("API-et sendte ikke gyldig JSON.");
     }

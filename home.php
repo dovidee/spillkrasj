@@ -50,11 +50,7 @@ foreach (gamesByRecentCrashes($pdo) as $game) {
     $appId = STEAM_APP_IDS[$game["alias"]] ?? null;
 
     if ($appId !== null) {
-        try {
-            $game["spillere"] = currentPlayers($appId);
-        } catch (RuntimeException $e) {
-            error_log($e->getMessage());
-        }
+        $game["spillere"] = cachedPlayers($appId);
     }
 
     $heroGames[] = $game;

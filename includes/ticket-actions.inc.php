@@ -12,14 +12,15 @@ if ($handling === "svar" && $canReply) {
     $errors = lengthErrors($tekst, TEKST_MAX, "Svaret");
 
     if (empty($errors)) {
-        addPost($pdo, $sakId, $_SESSION["bruker_id"], $tekst);
+        $innleggId = addPost($pdo, $sakId, $_SESSION["bruker_id"], $tekst);
         notifyTicket(
             $pdo,
             $sakId,
             $_SESSION["bruker_id"],
             "Nytt svar i sak #" . $sakId,
             "svarte:\n" . $tekst,
-            sendEmail: true
+            sendEmail: true,
+            innleggId: $innleggId
         );
         redirect($url);
     }

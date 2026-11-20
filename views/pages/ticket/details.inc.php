@@ -1,5 +1,6 @@
 <?php
-// Dates, assigned staff, the crash and the attachment.
+// Dates, assigned staff, the crash and the attachment. The attachment is
+// the uploaded file, so the link downloads it through attachment.php.
 $attachmentName = "krasjdump.dmp";
 
 if ($ticket["vedlegg"] === "skjermbilde") {

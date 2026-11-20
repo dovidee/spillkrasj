@@ -14,15 +14,21 @@ const LOG_FILE = DATA_DIR . "\\events.log";
  * @return bool False when the file could not be written to.
  */
 function logEvent(string $message): bool {
-    if (!is_dir(DATA_DIR) && !mkdir(DATA_DIR, recursive: true)) {
+    if (!is_dir(DATA_DIR) && !@mkdir(DATA_DIR, recursive: true)) {
+        error_log("[LOGG] Kunne ikke lage " . DATA_DIR);
         return false;
     }
 
     $oneLine = str_replace(["\r\n", "\r", "\n"], " ", trim($message));
     $line = date("Y-m-d H:i:s") . " | " . $oneLine . PHP_EOL;
 
-    return file_put_contents(LOG_FILE, $line, FILE_APPEND | LOCK_EX)
-        !== false;
+    $written = @file_put_contents(LOG_FILE, $line, FILE_APPEND | LOCK_EX);
+
+    if ($written === false) {
+        error_log("[LOGG] Kunne ikke skrive til " . LOG_FILE);
+    }
+
+    return $written !== false;
 }
 
 /**

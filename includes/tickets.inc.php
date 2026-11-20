@@ -204,7 +204,8 @@ function setStatus(
         "Sak #" . $ticket["sak_id"] . " er nå " . label($status),
         "endret status fra " . label($ticket["status"]) . " til "
             . label($status) . ".",
-        $status === "eskalert"
+        $status === "eskalert",
+        sendEmail: $status === "eskalert"
     );
 }
 
@@ -291,14 +292,15 @@ function closeKnownCrash(PDO $pdo, array $ticket): void {
     $tekst = "Dette er en kjent krasj. " . $losning . " Saken er lukket "
         . "automatisk. Du kan gjenåpne den hvis løsningen ikke hjelper.";
 
-    addPost($pdo, $ticket["sak_id"], $bot["bruker_id"], $tekst);
+    $innleggId = addPost($pdo, $ticket["sak_id"], $bot["bruker_id"], $tekst);
     notifyTicket(
         $pdo,
         $ticket["sak_id"],
         $bot["bruker_id"],
         "Nytt svar i sak #" . $ticket["sak_id"],
         "svarte:\n" . $tekst,
-        sendEmail: true
+        sendEmail: true,
+        innleggId: $innleggId
     );
     setStatus($pdo, $ticket, "lukket", $bot["bruker_id"]);
 }
@@ -319,17 +321,32 @@ function ticketPosts(PDO $pdo, int $sakId): array {
 }
 
 // A new post also counts as a change to the ticket, so oppdatert is set.
-function addPost(PDO $pdo, int $sakId, int $brukerId, string $tekst): void {
+function addPost(PDO $pdo, int $sakId, int $brukerId, string $tekst): int {
     $stmt = $pdo->prepare(
         "INSERT INTO swx_innlegg (sak_id, bruker_id, tekst)
          VALUES (?, ?, ?)"
     );
     $stmt->execute([$sakId, $brukerId, $tekst]);
+    $innleggId = (int) $pdo->lastInsertId();
 
     $stmt = $pdo->prepare(
         "UPDATE swx_saker SET oppdatert = NOW() WHERE sak_id = ?"
     );
     $stmt->execute([$sakId]);
+
+    return $innleggId;
+}
+
+function findPost(PDO $pdo, int $innleggId): array|false {
+    $stmt = $pdo->prepare(
+        "SELECT i.*, b.brukernavn, b.profilbilde, r.rolle FROM swx_innlegg i
+         JOIN swx_brukere b ON b.bruker_id = i.bruker_id
+         JOIN swx_roller r ON r.bruker_id = i.bruker_id
+         WHERE i.innlegg_id = ?"
+    );
+    $stmt->execute([$innleggId]);
+
+    return $stmt->fetch();
 }
 
 /**

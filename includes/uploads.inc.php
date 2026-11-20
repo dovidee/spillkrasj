@@ -22,32 +22,6 @@ function uploadExtension(array $file): string {
     return strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
 }
 
-function uploadErrors(mixed $file): array {
-    if (!is_array($file) || !is_int($file["error"] ?? null)
-        || !is_string($file["name"] ?? null)
-        || !is_string($file["tmp_name"] ?? null)
-        || $file["error"] === UPLOAD_ERR_NO_FILE) {
-        return ["Velg en fil å laste opp."];
-    }
-
-    if ($file["error"] === UPLOAD_ERR_INI_SIZE
-        || $file["error"] === UPLOAD_ERR_FORM_SIZE
-        || $file["size"] > MAX_UPLOAD_BYTES) {
-        return ["Filen kan ikke være større enn 2 MB."];
-    }
-
-    if ($file["error"] !== UPLOAD_ERR_OK
-        || !is_uploaded_file($file["tmp_name"])) {
-        return ["Filen ble ikke lastet opp. Prøv igjen."];
-    }
-
-    if (!array_key_exists(uploadExtension($file), ATTACHMENT_TYPES)) {
-        return ["Bare .dmp, .png, .jpg og .jpeg kan lastes opp."];
-    }
-
-    return [];
-}
-
 function createUploadDir(): bool {
     return is_dir(UPLOAD_DIR) || mkdir(UPLOAD_DIR, recursive: true);
 }
