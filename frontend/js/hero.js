@@ -9,11 +9,8 @@ function skhStart() {
   const assets = root.dataset.assets || '';
 
   const bus = (cls, on) => { root.classList.toggle(cls, on); };
-  let lastHeat = '';
-  const setHeat = v => { const s = (+v).toFixed(2); if (s === lastHeat) return; lastHeat = s; root.style.setProperty('--skh-heat', s); };
 
   const OK = { yellow: [0.852, 0.199, 91.9], orange: [0.646, 0.222, 41.1], rose: [0.712, 0.194, 13.4],
-               fuchsia: [0.591, 0.293, 322.9], green: [0.792, 0.209, 151.7], lime: [0.768, 0.233, 130.9],
                red: [0.577, 0.245, 27.3] };
   function lin([L, C, h]) {
     const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
@@ -39,10 +36,11 @@ function skhStart() {
     $('skh-rank').textContent = `Trender #${i + 1} av ${N}`;
     $('skh-status').textContent = g.status;
     $('skh-game').textContent = g.navn;
-    const up = g.endring >= 0, strong = document.createElement('strong'), em = document.createElement('em');
-    strong.textContent = g.rapporter; em.className = up ? 'up' : 'down';
-    em.textContent = `${up ? '▲' : '▼'} ${Math.abs(g.endring)} %`;
-    $('skh-meta').replaceChildren(strong, ' krasj-rapporter denne uka · ', em);
+    const players = document.createElement('strong'), strong = document.createElement('strong');
+    if (g.spillere === null) $('skh-players').textContent = 'Spillertall fra Steam er ikke tilgjengelig';
+    else { players.textContent = g.spillere.toLocaleString('nb-NO'); $('skh-players').replaceChildren(players, ' spillere på Steam nå'); }
+    strong.textContent = g.rapporter;
+    $('skh-meta').replaceChildren(strong, ' krasj-rapporter siste 7 dager');
     $('skh-code').textContent = g.kode; $('skh-err').textContent = g.feil;
     [...dots.children].forEach((d, k) => { d.classList.toggle('is-on', k === i); d.setAttribute('aria-selected', String(k === i)); });
   }
@@ -103,17 +101,16 @@ function skhStart() {
   function cssCrashLoop() {
     const cycle = () => {
       if (held || root.hidden) { setTimeout(cycle, 500); return; }
-      bus('is-warn', true); const t0 = performance.now();
-      const heatT = setInterval(() => setHeat(Math.min(1, (performance.now() - t0) / (WARN * 1000))), 60);
+      bus('is-warn', true);
       setTimeout(() => {
-        clearInterval(heatT); bus('is-warn', false); bus('is-glitch', true); bus('is-crashing', true);
+        bus('is-warn', false); bus('is-glitch', true); bus('is-crashing', true);
         const next = (current + 1) % N, g = games[next]; setHud('FATAL', g.kode, g.feil, true);
         setTimeout(() => {
           bus('is-glitch', false); bus('is-impact', true); bus('is-dazed', true);
           current = next; swapCard(next); setHud('DUMP', 'written', `${g.id}.dmp`, true);
           setTimeout(() => bus('is-impact', false), 110);
           setTimeout(() => {
-            bus('is-crashing', false); bus('is-dazed', false); setHeat(0);
+            bus('is-crashing', false); bus('is-dazed', false);
             setHud('STATUS', '0x00000000', 'running', false); setTimeout(cycle, IDLE * 1000);
           }, 1500);
         }, 800);
@@ -141,7 +138,7 @@ function skhStart() {
     const lg = x.createLinearGradient(0, 0, 512, 0);
     lg.addColorStop(0, '#3a1a08'); lg.addColorStop(0.45, '#2a120a'); lg.addColorStop(1, '#1a0d0c');
     x.fillStyle = lg; x.fillRect(0, 0, 512, 256);
-    for (const [cx, cy, r, col] of [[360, 130, 300, 'rgba(245,110,20,0.30)'], [110, 150, 260, 'rgba(253,199,0,0.14)'], [250, 250, 320, 'rgba(200,0,222,0.10)']]) {
+    for (const [cx, cy, r, col] of [[360, 130, 300, 'rgba(245,110,20,0.30)'], [110, 150, 260, 'rgba(253,199,0,0.14)'], [250, 250, 320, 'rgba(220,60,10,0.12)']]) {
       const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = g; x.fillRect(0, 0, 512, 256);
     }
@@ -154,8 +151,8 @@ function skhStart() {
   const CAM = new THREE.Vector3(0, 0.3, 9);
   camera.position.copy(CAM);
   const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-3, 4, 5); scene.add(key);
-  const rimA = new THREE.PointLight(C('fuchsia'), 55, 12); scene.add(rimA);
-  const rimB = new THREE.PointLight(C('green'), 35, 12); scene.add(rimB);
+  const rimA = new THREE.PointLight(C('orange'), 55, 12); scene.add(rimA);
+  const rimB = new THREE.PointLight(C('yellow'), 35, 12); scene.add(rimB);
 
   const R = 0.95;
   const head = new THREE.Group(); scene.add(head);
@@ -200,7 +197,7 @@ function skhStart() {
   const UP = new THREE.Vector3(0, 1, 0);
   eyes.forEach((eye, i) => {
     const sx = i === 0 ? -1 : 1;
-    for (const [k, w, off] of [['fuchsia', 0.016, 0.07], ['yellow', 0.02, 0], ['green', 0.016, -0.07]]) {
+    for (const [k, w, off] of [['orange', 0.016, 0.07], ['yellow', 0.02, 0], ['red', 0.016, -0.07]]) {
       const len = 9, geo = new THREE.CylinderGeometry(w, w * 0.35, len, 8, 1, true); geo.translate(0, len / 2, 0);
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: C(k).multiplyScalar(2.6), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
       m.userData = { eye, dir: new THREE.Vector3(sx, -0.36 + off, 0.25).normalize() };
@@ -211,7 +208,7 @@ function skhStart() {
   const FLOOR = -1.6;
   const gridMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, extensions: { derivatives: true },
-    uniforms: { uTime: { value: 0 }, uNear: { value: C('orange') }, uFar: { value: C('fuchsia') }, uPulse: { value: 0 }, uCx: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uNear: { value: C('yellow') }, uFar: { value: C('red') }, uPulse: { value: 0 }, uCx: { value: 0 } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform float uTime,uPulse,uCx; uniform vec3 uNear,uFar; varying vec3 vW;
       void main(){ vec2 g = vW.xz*0.9 + vec2(0., uTime*1.1); vec2 f = abs(fract(g)-.5)/fwidth(g);
@@ -219,8 +216,8 @@ function skhStart() {
         float fade = smoothstep(24.,1.5,d);
         if (fade <= 0.) discard;
         float ring = uPulse * smoothstep(1.1,0.,abs(d-(1.-uPulse)*8.));
-        vec3 col = mix(uFar,uNear,smoothstep(12.,0.,d))*(1.3+ring*3.5);
-        gl_FragColor = vec4(col,(line*0.75+ring*0.7)*fade); }`
+        vec3 col = mix(uFar,uNear,smoothstep(12.,0.,d))*(0.9+ring*3.5);
+        gl_FragColor = vec4(col,(line*0.55+ring*0.7)*fade); }`
   });
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(60, 50), gridMat);
   grid.rotation.x = -Math.PI / 2; grid.position.y = FLOOR; scene.add(grid);
@@ -270,8 +267,6 @@ function skhStart() {
     x.restore();
     x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     x.font = '700 22px ui-monospace, Consolas, monospace'; x.fillStyle = rgbStr(g.farge); x.fillText(`#${i + 1} TRENDER`, 24, 42);
-    x.textAlign = 'right'; x.fillStyle = g.endring >= 0 ? rgbStr('rose') : rgbStr('green');
-    x.fillText(`${g.endring >= 0 ? '▲' : '▼'}${Math.abs(g.endring)}%`, TW - 24, 42);
     x.textAlign = 'center'; x.font = '800 30px system-ui, "Segoe UI", sans-serif'; x.fillStyle = 'rgba(248,246,242,0.95)';
     const name = g.navn.length > 22 ? g.navn.slice(0, 21) + '…' : g.navn;
     x.fillText(name, TW / 2, TH - 38);
@@ -345,13 +340,13 @@ function skhStart() {
   }
   function splatter(g, n = 34) {
     const words = [g.kode, g.feil, 'spillkrasj.dmp', ...HEX];
-    for (let i = 0; i < n; i++) emit({ word: pick(words), tint: pick([g.farge, 'orange', 'yellow', 'rose', 'green']), fromMouth: true,
+    for (let i = 0; i < n; i++) emit({ word: pick(words), tint: pick([g.farge, 'orange', 'yellow', 'rose', 'red']), fromMouth: true,
       vel: new THREE.Vector3(rand(-3.4, 3.4), rand(0.6, 3.4), rand(-1.8, 0.1)), life: rand(1.2, 1.9), delay: i * 0.005, size: 0.45 });
   }
   const STACK_MAX = 10, SLOT_H = 0.16, WORD_W = 0.95;
   const stacks = [
-    { side: -1, tints: ['green', 'lime'],    items: [], pushT: 0,   fireT: 1.4 },
-    { side: 1,  tints: ['rose', 'fuchsia'],  items: [], pushT: 0.3, fireT: 2.3 }
+    { side: -1, tints: ['yellow', 'orange'], items: [], pushT: 0,   fireT: 1.4 },
+    { side: 1,  tints: ['rose', 'red'],      items: [], pushT: 0.3, fireT: 2.3 }
   ];
   const shots = [];
   const stackX = s => base.x + s.side * 1.55 * head.scale.x;
@@ -631,7 +626,6 @@ function skhStart() {
     const { sx, sy, jx, tilt } = runState(dt);
     const sc = head.scale.x;
     bus('is-warn', state === 'warn');
-    setHeat(heat);
 
     const physical = state === 'grab' || state === 'thrown' || state === 'return';
     dodgeTarget.set(0, 0);
@@ -654,7 +648,7 @@ function skhStart() {
 
     const hurt = state === 'glitch' || state === 'fall' || state === 'impact';
     const flick = state === 'warn' && Math.random() < heat * 0.35;
-    if (hurt || flick) eyeGlow.color.copy(COL.fuchsia).multiplyScalar(2.8 + Math.random() * 1.6);
+    if (hurt || flick) eyeGlow.color.copy(COL.red).multiplyScalar(2.8 + Math.random() * 1.6);
     else eyeGlow.color.setRGB(1, 1, 1).multiplyScalar(1.8 + Math.sin(t * 5) * 0.3);
     candy.emissive.copy(COL.orange).lerp(COL.rose, heat);
     candy.emissiveIntensity = 0.12 + heat * (0.45 + Math.sin(t * 18) * 0.15);

@@ -1,8 +1,8 @@
 <div class="space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b skillelinje pb-6">
     <div class="min-w-0">
-      <p class="text-xs dempet"><?= escapeHtml($ticket["spillnavn"]) ?>, sak #<?= $ticket["sak_id"] ?></p>
-      <h1 class="text-4xl text-white lang-tekst mt-1"><?= escapeHtml($ticket["kort_beskrivelse"]) ?></h1>
+      <p class="text-xs dempet"><?= escapeHtml($ticket["spillnavn"]) ?>, <span class="font-mono uthevet">sak #<?= $ticket["sak_id"] ?></span></p>
+      <h1 class="text-5xl text-white lang-tekst mt-2"><?= escapeHtml($ticket["kort_beskrivelse"]) ?></h1>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <span class="merke <?= badgeClass($ticket["prioritet"]) ?>"><?= escapeHtml(label($ticket["prioritet"])) ?> prioritet</span>
         <span class="merke <?= badgeClass($ticket["status"]) ?>"><?= escapeHtml(label($ticket["status"])) ?></span>

@@ -1,14 +1,14 @@
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b skillelinje pb-6">
   <div>
-    <h1 class="text-4xl text-white flex items-center gap-3">
+    <h1 class="text-5xl text-white flex items-center gap-3">
       <?php if ($game === false): ?>
         <span><?= isStaff() ? "Saker" : "Spill" ?></span>
       <?php else: ?>
         <span><?= escapeHtml($game["spillnavn"]) ?></span>
-        <span class="rounded-full bg-linear-to-r from-yellow-400 to-orange-600 px-2.5 py-0.5 font-mono text-sm font-bold tracking-normal text-neutral-950 text-shadow-none"><?= count($tickets) ?></span>
+        <span class="teller text-base"><?= count($tickets) ?></span>
       <?php endif; ?>
     </h1>
-    <p class="text-sm dempet mt-1">
+    <p class="text-sm dempet mt-2">
       <?php if ($game === false): ?>
         Velg et spill for å se sakene.
       <?php elseif (isStaff()): ?>

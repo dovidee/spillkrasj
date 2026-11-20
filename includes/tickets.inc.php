@@ -26,6 +26,36 @@ function findGame(PDO $pdo, string $alias): array|false {
     return $stmt->fetch();
 }
 
+function gamesByRecentCrashes(PDO $pdo): array {
+    $stmt = $pdo->query(
+        "SELECT sp.spill_id, sp.spillnavn, sp.alias,
+                COUNT(s.sak_id) AS rapporter
+         FROM swx_spill sp
+         LEFT JOIN swx_krasj k ON k.spill_id = sp.spill_id
+         LEFT JOIN swx_saker s ON s.krasj_id = k.krasj_id
+             AND s.opprettet >= NOW() - INTERVAL 7 DAY
+         GROUP BY sp.spill_id
+         ORDER BY rapporter DESC, sp.spill_id"
+    );
+
+    return $stmt->fetchAll();
+}
+
+function mostFrequentErrorCode(PDO $pdo, int $spillId): array|false {
+    $stmt = $pdo->prepare(
+        "SELECT k.feilkode, f.beskrivelse, COUNT(*) AS antall
+         FROM swx_krasj k
+         JOIN swx_feilkoder f ON f.feilkode = k.feilkode
+         WHERE k.spill_id = ?
+         GROUP BY k.feilkode, f.beskrivelse
+         ORDER BY antall DESC, k.feilkode
+         LIMIT 1"
+    );
+    $stmt->execute([$spillId]);
+
+    return $stmt->fetch();
+}
+
 // The games a user has selected on game-selection.php.
 function userGames(PDO $pdo, int $brukerId): array {
     $stmt = $pdo->prepare(
@@ -110,7 +140,8 @@ function createTicket(
     int $spillId,
     string $kortBeskrivelse,
     string $tekst,
-    string $vedlegg
+    string $vedlegg,
+    ?string $vedleggFil = null
 ): int {
     $pdo->beginTransaction();
 
@@ -123,10 +154,16 @@ function createTicket(
 
         $stmt = $pdo->prepare(
             "INSERT INTO swx_saker
-             (bruker_id, krasj_id, kort_beskrivelse, vedlegg)
-             VALUES (?, ?, ?, ?)"
+             (bruker_id, krasj_id, kort_beskrivelse, vedlegg, vedlegg_fil)
+             VALUES (?, ?, ?, ?, ?)"
         );
-        $stmt->execute([$brukerId, $krasjId, $kortBeskrivelse, $vedlegg]);
+        $stmt->execute([
+            $brukerId,
+            $krasjId,
+            $kortBeskrivelse,
+            $vedlegg,
+            $vedleggFil
+        ]);
         $sakId = (int) $pdo->lastInsertId();
 
         $stmt = $pdo->prepare(
@@ -165,8 +202,10 @@ function setStatus(
         $ticket["sak_id"],
         $actorId,
         "Sak #" . $ticket["sak_id"] . " er nå " . label($status),
-        $ticket["kort_beskrivelse"],
-        $status === "eskalert"
+        "endret status fra " . label($ticket["status"]) . " til "
+            . label($status) . ".",
+        $status === "eskalert",
+        sendEmail: $status === "eskalert"
     );
 }
 
@@ -250,12 +289,18 @@ function closeKnownCrash(PDO $pdo, array $ticket): void {
 
     $bot = findUser($pdo, "brukernavn", BOT_BRUKERNAVN);
 
-    addPost(
+    $tekst = "Dette er en kjent krasj. " . $losning . " Saken er lukket "
+        . "automatisk. Du kan gjenåpne den hvis løsningen ikke hjelper.";
+
+    $innleggId = addPost($pdo, $ticket["sak_id"], $bot["bruker_id"], $tekst);
+    notifyTicket(
         $pdo,
         $ticket["sak_id"],
         $bot["bruker_id"],
-        "Dette er en kjent krasj. " . $losning . " Saken er lukket "
-            . "automatisk. Du kan gjenåpne den hvis løsningen ikke hjelper."
+        "Nytt svar i sak #" . $ticket["sak_id"],
+        "svarte:\n" . $tekst,
+        sendEmail: true,
+        innleggId: $innleggId
     );
     setStatus($pdo, $ticket, "lukket", $bot["bruker_id"]);
 }
@@ -264,7 +309,7 @@ function closeKnownCrash(PDO $pdo, array $ticket): void {
 // The posts in a ticket, oldest first, with the author's name and role.
 function ticketPosts(PDO $pdo, int $sakId): array {
     $stmt = $pdo->prepare(
-        "SELECT i.*, b.brukernavn, r.rolle FROM swx_innlegg i
+        "SELECT i.*, b.brukernavn, b.profilbilde, r.rolle FROM swx_innlegg i
          JOIN swx_brukere b ON b.bruker_id = i.bruker_id
          JOIN swx_roller r ON r.bruker_id = i.bruker_id
          WHERE i.sak_id = ?
@@ -276,17 +321,32 @@ function ticketPosts(PDO $pdo, int $sakId): array {
 }
 
 // A new post also counts as a change to the ticket, so oppdatert is set.
-function addPost(PDO $pdo, int $sakId, int $brukerId, string $tekst): void {
+function addPost(PDO $pdo, int $sakId, int $brukerId, string $tekst): int {
     $stmt = $pdo->prepare(
         "INSERT INTO swx_innlegg (sak_id, bruker_id, tekst)
          VALUES (?, ?, ?)"
     );
     $stmt->execute([$sakId, $brukerId, $tekst]);
+    $innleggId = (int) $pdo->lastInsertId();
 
     $stmt = $pdo->prepare(
         "UPDATE swx_saker SET oppdatert = NOW() WHERE sak_id = ?"
     );
     $stmt->execute([$sakId]);
+
+    return $innleggId;
+}
+
+function findPost(PDO $pdo, int $innleggId): array|false {
+    $stmt = $pdo->prepare(
+        "SELECT i.*, b.brukernavn, b.profilbilde, r.rolle FROM swx_innlegg i
+         JOIN swx_brukere b ON b.bruker_id = i.bruker_id
+         JOIN swx_roller r ON r.bruker_id = i.bruker_id
+         WHERE i.innlegg_id = ?"
+    );
+    $stmt->execute([$innleggId]);
+
+    return $stmt->fetch();
 }
 
 /**

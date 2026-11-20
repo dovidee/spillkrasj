@@ -17,6 +17,9 @@ const SECRET_KEY = '33e33b51cff7c06430c532139a959aff5699e735d9847af35ff05b34cbf1
 // new password. SITE_URL protects against this.
 const SITE_URL = 'http://localhost/spillkrasj/';
 
+const DATA_DIR = "C:\\ProgramData\\SpillKrasj";
+
+const MAIL_REDIRECT_TO = "imaptest56@gmail.com";
 // --------------------------------- DATABASE ----------------------------------
 // app_user only has SELECT, INSERT, UPDATE, DELETE and CREATE on this one
 // database. Never connect as root.

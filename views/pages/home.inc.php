@@ -1,4 +1,4 @@
-<div class="space-y-8">
+<div class="space-y-10">
   <?php require __DIR__ . "/home/welcome.inc.php"; ?>
   <?php require __DIR__ . "/home/stats.inc.php"; ?>
 

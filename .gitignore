@@ -5,7 +5,6 @@
 *.bak
 *.sql.gz
 
-config.local.php
 
 .vscode/
 *.code-workspace
@@ -24,3 +23,5 @@ uploads/temp/
 
 *:Zone.Identifier
 installed.lock
+
+.claude/settings.local.json

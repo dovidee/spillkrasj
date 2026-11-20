@@ -7,6 +7,22 @@ function escapeHtml(string $text): string {
     return htmlspecialchars($text, ENT_QUOTES, "UTF-8");
 }
 
+/**
+ * Makes a value safe to open in Excel (CSV injection).
+ *
+ * Excel runs a cell that starts with =, +, -, @, tab or carriage return
+ * as a formula. A ' in front makes Excel show the value as text instead.
+ *
+ * @return string The value, with a ' in front when it could be a formula.
+ */
+function csvSafeValue(string $value): string {
+    if ($value !== "" && str_contains("=+-@\t\r", $value[0])) {
+        return "'" . $value;
+    }
+
+    return $value;
+}
+
 // ----------------------------------- CSRF ------------------------------------
 /**
  * Builds a hidden form field with the session's CSRF token.
@@ -43,8 +59,8 @@ function checkCsrf(): void {
     if (!is_string($token) || empty($_SESSION["csrf"])
         || !hash_equals($_SESSION["csrf"], $token)) {
         http_response_code(403);
-        exit("Skjemaet er utløpt eller kom fra en annen side. "
-            . "Gå tilbake, last siden på nytt og prøv igjen.");
+        require __DIR__ . "/../views/error-page.inc.php";
+        exit;
     }
 
     // A used token is thrown away, so the same form cannot be sent again.
@@ -88,8 +104,8 @@ function checkBot(): void {
 
     if ($userAgent === "" || !$isTime || $seconds < FORM_MIN_SECONDS) {
         http_response_code(429);
-        exit("Skjemaet ble sendt for raskt. Gå tilbake, last siden på "
-            . "nytt og prøv igjen.");
+        require __DIR__ . "/../views/error-page.inc.php";
+        exit;
     }
 }
 
@@ -118,7 +134,7 @@ function isLoginLocked(PDO $pdo, int $brukerId): bool {
  * both counted. The second UPDATE only finds the row when the limit is
  * reached, and starts the count again for the next round.
  */
-function addFailedLogin(PDO $pdo, int $brukerId): void {
+function addFailedLogin(PDO $pdo, int $brukerId): bool {
     $stmt = $pdo->prepare(
         "UPDATE swx_brukere
          SET feilede_innlogginger = feilede_innlogginger + 1
@@ -133,6 +149,8 @@ function addFailedLogin(PDO $pdo, int $brukerId): void {
          WHERE bruker_id = ? AND feilede_innlogginger >= ?"
     );
     $stmt->execute([LOGIN_LOCK_MINUTES, $brukerId, LOGIN_MAX_ATTEMPTS]);
+
+    return $stmt->rowCount() === 1;
 }
 
 // After a login that works, the count starts from 0 again.

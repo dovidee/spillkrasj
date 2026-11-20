@@ -6,7 +6,7 @@
 
     <?php require __DIR__ . "/../form-errors.inc.php"; ?>
 
-    <form method="post" action="login.php" class="space-y-5">
+    <form method="post" action="login.php" class="space-y-5" data-laster="Logger inn">
       <?= csrfField() ?>
       <?= botField() ?>
       <div>

@@ -6,6 +6,12 @@
 // First, so it also covers errors in the session and the files below.
 require_once __DIR__ . "/error-handling.inc.php";
 
+if (!empty($_SERVER["PATH_INFO"])) {
+    http_response_code(404);
+    require __DIR__ . "/../views/error-page.inc.php";
+    exit;
+}
+
 // ---------------------------------- SESSION ----------------------------------
 // Set before session_start(), otherwise ignored. HttpOnly hides the cookie
 // from JavaScript (XSS), SameSite=Strict stops other sites sending it.
@@ -23,6 +29,11 @@ if (isset($_GET["debug"])) {
     $_SESSION["debug"] = $_GET["debug"] === "1";
 }
 
+if (isset($_GET["test500"]) && !empty($_SESSION["debug"])
+    && ($_SESSION["rolle"] ?? "") === "admin") {
+    throw new RuntimeException("Testfeil fra ?test500.");
+}
+
 // ----------------------------------- FILES -----------------------------------
 // Loaded before the database, so the start screen can be shown when the
 // connection fails.
@@ -32,10 +43,13 @@ require_once __DIR__ . "/functions.inc.php";
 require_once __DIR__ . "/users.inc.php";
 require_once __DIR__ . "/tickets.inc.php";
 require_once __DIR__ . "/inbox.inc.php";
+require_once __DIR__ . "/mail.inc.php";
 
 // --------------------------------- SETTINGS ----------------------------------
 // The key, the address and the database login.
 require_once __DIR__ . "/config.local.inc.php";
+require_once __DIR__ . "/logger.inc.php";
+require_once __DIR__ . "/uploads.inc.php";
 
 // --------------------------------- DATABASE ----------------------------------
 // PDO connection string.

@@ -39,6 +39,7 @@ if ($isValidLink && $_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (empty($errors)) {
         changePassword($pdo, $user["bruker_id"], $passord);
+        resetFailedLogins($pdo, $user["bruker_id"]);
         redirect("login.php?message=passwordchanged");
     }
 

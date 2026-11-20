@@ -23,9 +23,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $user = findUser($pdo, "epost", $epost);
 
         if ($user !== false) {
-            // Ends up in C:\xampp\apache\logs\error.log instead of e-mail.
-            error_log("[PASSORD-ENDRING] Til: " . $epost . " | "
-                . resetLink($user));
+            sendEmail(
+                $epost,
+                "Tilbakestill passordet",
+                "Bruk lenken for å lage et nytt passord:\n"
+                    . resetLink($user)
+            );
         }
 
         // The same answer either way, so the answer does not reveal

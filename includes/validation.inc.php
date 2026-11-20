@@ -116,6 +116,33 @@ function lengthErrors(string $text, int $max, string $label): array {
     return $errors;
 }
 
+// ---------------------------------- UPLOAD -----------------------------------
+function uploadErrors(mixed $file): array {
+    if (!is_array($file) || !is_int($file["error"] ?? null)
+        || !is_string($file["name"] ?? null)
+        || !is_string($file["tmp_name"] ?? null)
+        || $file["error"] === UPLOAD_ERR_NO_FILE) {
+        return ["Velg en fil å laste opp."];
+    }
+
+    if ($file["error"] === UPLOAD_ERR_INI_SIZE
+        || $file["error"] === UPLOAD_ERR_FORM_SIZE
+        || $file["size"] > MAX_UPLOAD_BYTES) {
+        return ["Filen kan ikke være større enn 2 MB."];
+    }
+
+    if ($file["error"] !== UPLOAD_ERR_OK
+        || !is_uploaded_file($file["tmp_name"])) {
+        return ["Filen ble ikke lastet opp. Prøv igjen."];
+    }
+
+    if (!array_key_exists(uploadExtension($file), ATTACHMENT_TYPES)) {
+        return ["Bare .dmp, .png, .jpg og .jpeg kan lastes opp."];
+    }
+
+    return [];
+}
+
 // ------------------------------- CRASH REPORT --------------------------------
 /**
  * Splits one row from a crash report into its four fields.
@@ -163,13 +190,31 @@ function crashFieldErrors(
     return $errors;
 }
 
-function crashRowErrors(PDO $pdo, string $krasjrapport): array {
-    // str_getcsv() gives one empty field for an empty string.
-    if ($krasjrapport === "") {
-        return ["Lim inn en rad fra krasjrapporten."];
+function crashDumpFields(string $path): array {
+    $handle = fopen($path, "r");
+    $fields = [];
+
+    while (($row = fgetcsv($handle, null, ",", "\"", "")) !== false) {
+        if ($row[0] === null || trim($row[0]) === "spill") {
+            continue;
+        }
+
+        foreach ($row as $field) {
+            $fields[] = trim($field ?? "");
+        }
+
+        break;
     }
 
-    $fields = crashRowFields($krasjrapport);
+    fclose($handle);
+
+    return $fields;
+}
+
+function crashRowErrors(PDO $pdo, array $fields): array {
+    if (empty($fields)) {
+        return ["Krasjdumpen har ingen rad med data."];
+    }
 
     if (count($fields) !== 4) {
         return ["Krasjrapporten må ha fire felt, spill, feilkode, modul "

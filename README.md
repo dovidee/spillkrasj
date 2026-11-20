@@ -22,8 +22,10 @@ The interface is in Norwegian. Buttons and menus below are written as they appea
 
 - XAMPP with **PHP 8.4 or newer**, because `mb_trim()` arrived in 8.4.
 - Apache and MySQL (MariaDB) from XAMPP.
-- The PHP extensions mbstring and pdo_mysql. Both are on by default in XAMPP.
+- The PHP extensions mbstring, pdo_mysql and gd. If gd is off, remove the `;` in front of `extension=gd` in `C:\xampp\php\php.ini` and restart Apache. gd scales down screenshots and profile pictures.
 - Internet access in the browser. Tailwind and the fonts are loaded from the web.
+- Internet access for Apache. The player count on the front page comes from the Steam Web API.
+- sendmail in XAMPP with an SMTP account, for email. See [Email](#email).
 
 ## Setup from scratch
 
@@ -58,7 +60,7 @@ Go to http://localhost/spillkrasj/.
 
 The first visit gives two choices: **Initialiser databasen** creates the 12 tables and the demo data, **Gjenopprett fra sikkerhetskopi** reads in `C:\ProgramData\SpillKrasj\spillkrasj.sql`. Each step is shown in the status log on the start screen, and you are sent on to the login.
 
-The settings are ready in `includes/config.local.inc.php`: the key, the address `http://localhost/spillkrasj/` and the database password from step 3. `includes/config.local.cnf` holds the login for `backup_user`, which `mysqldump` and `mysql` read. The file is in git during development. In production it goes in .gitignore, with a new key and a new password.
+The settings are ready in `includes/config.local.inc.php`: the key, the address `http://localhost/spillkrasj/`, the database password from step 3, `DATA_DIR` (`C:\ProgramData\SpillKrasj`, where backups, uploaded files and the event log are stored) and `MAIL_REDIRECT_TO`. `includes/config.local.cnf` holds the login for `backup_user`, which `mysqldump` and `mysql` read. The file is in git during development. In production it goes in .gitignore, with a new key and a new password.
 
 The setup locks itself with the file `includes/installed.lock`, so it only runs once.
 
@@ -68,7 +70,7 @@ All demo users have the password `admin`.
 
 | Email | Role | Sees |
 |---|---|---|
-| `mika@spillkrasj.no`, `nora@spillkrasj.no` | bruker | Only their own tickets |
+| `mika@example.com`, `nora@example.com` | bruker | Only their own tickets |
 | `lukas@spillkrasj.no` | t1 | All tickets, KrasjQL |
 | `elias@spillkrasj.no` | t2 | All tickets, gets escalated tickets in the inbox |
 | `admin@spillkrasj.no` | admin | Everything, can delete replies and block users |
@@ -85,6 +87,17 @@ The start screen says what is wrong. The details are in `C:\xampp\apache\logs\er
 **Starting over:**
 
 - **Run the setup again:** delete `includes/installed.lock` and open http://localhost/spillkrasj/. Existing tables are kept, and demo data is only inserted when the user table is empty.
+- **Upgrade an older database:** tables made before file upload, email and profile pictures were added lack four columns, and the setup does not change existing tables. Run this in phpMyAdmin as root. Existing data is kept:
+
+  ```sql
+  ALTER TABLE swx_brukere
+      ADD COLUMN IF NOT EXISTS varsel_svar TINYINT(1) NOT NULL DEFAULT 1,
+      ADD COLUMN IF NOT EXISTS nyhetsbrev TINYINT(1) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS profilbilde VARCHAR(40) NULL;
+  ALTER TABLE swx_saker
+      ADD COLUMN IF NOT EXISTS vedlegg_fil VARCHAR(40) NULL AFTER vedlegg;
+  ```
+
 - **Wipe everything:** run `DROP DATABASE spillkrasj;` in phpMyAdmin as root, run the SQL from step 3 again, delete `includes/installed.lock` and open the site.
 
 ## Try it
@@ -92,9 +105,11 @@ The start screen says what is wrong. The details are in `C:\xampp\apache\logs\er
 **As a user (mika):**
 
 1. Go to **Spill**, choose RuneLite and press **Ny sak**.
-2. Choose Krasjrapport and paste `runelite,0xC0000005,jvm.dll,42`. This is a known crash, so `spillkrasj` replies with the fix and closes the ticket.
+2. Save `runelite,0xC0000005,jvm.dll,42` in a text file named `runelite.dmp`, and drop it in the striped box. This is a known crash, so `spillkrasj` replies with the fix and closes the ticket. With **E-postvarsling ved svar på en sak** on under **Profil**, **Varsler**, the reply also arrives by email.
 3. Press **Gjenåpne saken** to open it again.
-4. Create another ticket with Skjermbilde. It has no error code until customer support fills it in.
+4. Create another ticket with a PNG or JPEG screenshot. It has no error code until customer support fills it in.
+5. Open the ticket and press the attachment to download it, or **Eksport** to download the ticket as CSV.
+6. Under **Profil**, press the round profile picture to upload a new one. It is scaled down to 500 x 500 pixels.
 
 **As customer support (lukas):**
 
@@ -103,29 +118,43 @@ The start screen says what is wrong. The details are in `C:\xampp\apache\logs\er
 3. Log in as elias. The notification is in **Innboks**, with a button straight to the ticket.
 4. Open a ticket and press **Endre sak** under the profile picture to set status, priority, error code and assignees, or to lock the ticket.
 
-**As admin:** open a ticket to delete a reply, or press a username to see the profile, block the user or change the role. **Profil** has **Sikkerhetskopi av database**.
+**As admin:** open a ticket to delete a reply, or press a username to see the profile, block the user or change the role. **Admin** in the menu has the newsletter, **Sikkerhetskopi av database** and the 20 newest events in the log.
 
-**Reset a password:** request a new link on password-reset.php. The link is written to `C:\xampp\apache\logs\error.log` instead of being emailed, and lasts 60 seconds. Open the link in the same browser.
+**Reset a password:** request a new link on password-reset.php. The link is sent by email and lasts 60 seconds. Open the link in the same browser.
 
-**Find events in the log:** each type of event has its own tag in `error.log`.
+**Find events in the log:** admin actions are written to `C:\ProgramData\SpillKrasj\events.log`, one line per event with the time and a tag. The **Admin** page shows the newest.
 
 | Tag | Event | Example line |
 |---|---|---|
-| `[PASSORD-ENDRING]` | Link for a new password | `[PASSORD-ENDRING] Til: mika@spillkrasj.no \| http://localhost/spillkrasj/new-password.php?epost=...` |
-| `[KONTO-FINNES]` | Registration with an email that already has an account | `[KONTO-FINNES] Til: mika@spillkrasj.no \| Du har allerede en konto. Logg inn eller tilbakestill passordet.` |
-| `[SPERRET-BRUKER]` | Admin blocks or unblocks a user | `[SPERRET-BRUKER] admin sperret mika.` |
-| `[ROLLE-ENDRING]` | Admin changes a role | `[ROLLE-ENDRING] admin endret rollen til mika fra bruker til t1.` |
-| `[SIKKERHETSKOPI]` | Admin takes a backup, or a checksum does not match | `[SIKKERHETSKOPI] admin tok sikkerhetskopi av databasen.` |
+| `[SPERRET-BRUKER]` | Admin blocks or unblocks a user | `2026-11-20 21:34:00 \| [SPERRET-BRUKER] admin sperret mika.` |
+| `[ROLLE-ENDRING]` | Admin changes a role | `2026-11-20 21:34:00 \| [ROLLE-ENDRING] admin endret rollen til mika fra bruker til t1.` |
+| `[SLETTET-INNLEGG]` | Admin deletes a reply | `2026-11-20 21:34:00 \| [SLETTET-INNLEGG] admin slettet innlegg #12 i sak #9.` |
+| `[SIKKERHETSKOPI]` | Admin takes a backup, or the database is restored | `2026-11-20 21:34:00 \| [SIKKERHETSKOPI] admin tok sikkerhetskopi av databasen.` |
+| `[NYHETSBREV]` | Admin sends the newsletter | `2026-11-20 21:34:00 \| [NYHETSBREV] admin sendte nyhetsbrevet til 2 av 2 abonnenter.` |
 
 Open PowerShell and filter on a tag:
 
 ```powershell
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "PASSORD-ENDRING"
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "KONTO-FINNES"
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "SPERRET-BRUKER"
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "ROLLE-ENDRING"
-Select-String -Path C:\xampp\apache\logs\error.log -Pattern "SIKKERHETSKOPI"
+Select-String -Path C:\ProgramData\SpillKrasj\events.log -Pattern "SPERRET-BRUKER"
 ```
+
+### Email
+
+`mail()` hands the email to sendmail in XAMPP, which sends it through an SMTP account.
+
+1. In `C:\xampp\php\php.ini`, under `[mail function]`, set `sendmail_path = "\"C:\xampp\sendmail\sendmail.exe\" -t"`.
+2. In `C:\xampp\sendmail\sendmail.ini`, fill in `smtp_server`, `smtp_port`, `smtp_ssl`, `auth_username`, `auth_password` and `force_sender`. Gmail needs an app password.
+3. Restart Apache.
+
+The demo users have addresses that do not exist, so `MAIL_REDIRECT_TO` in `includes/config.local.inc.php` sends all email to one test inbox. Leave it empty in production. If sending fails, the reason is in `C:\xampp\sendmail\error.log`.
+
+| Email | Sent when |
+|---|---|
+| Du har allerede en konto | Someone registers with an email that already has an account |
+| Tilbakestill passordet | Someone asks for a new password |
+| Kontoen din er låst | Five wrong passwords in a row |
+| Nytt svar i sak #N | A new reply in the ticket, if **E-postvarsling ved svar på en sak** is on. Replies to the same ticket land in one thread |
+| Nyhetsbrev fra SpillKrasj | Admin sends the newsletter, only to users with **Motta nyhetsbrev på e-post** on |
 
 ## Code standard
 
@@ -147,18 +176,18 @@ PHP and frontend are separate. frontend/ has no PHP, only CSS, JavaScript and im
 
 | Folder | Contains | File type |
 |---|---|---|
-| / (root) | The pages you open in the browser. index.php is the setup and sends you on to home.php, the main page. Each page reads the form, checks it, saves to the database, and finally includes views/header.inc.php, `views/pages/<same name>.inc.php` and views/footer.inc.php | .php |
+| / (root) | The pages you open in the browser. attachment.php, avatar.php and export.php send a file instead of a page. index.php is the setup and sends you on to home.php, the main page. Each page reads the form, checks it, saves to the database, and finally includes views/header.inc.php, `views/pages/<same name>.inc.php` and views/footer.inc.php | .php |
 | includes/ | Shared PHP, see the list below | .inc.php |
-| views/ | PHP files that print the HTML: header, footer, error messages, popups and the start screen (start-screen.inc.php, a full page without header) | .inc.php |
+| views/ | PHP files that print the HTML: header, footer, the 3D hero (hero.inc.php), error messages, popups and the start screen (start-screen.inc.php, a full page without header) | .inc.php |
 | views/pages/ | The HTML for each page, same name as the page in the root. Pages with several parts (home, profile, tickets, ticket) have a subfolder | .inc.php |
-| frontend/ | hero.html (the 3D hero), navbar-logo.html (the logo), mascot.svg (the mascot and favicon), css/, js/, covers/ (game images), models/ (3D models) | CSS, JS, images |
+| frontend/ | navbar-logo.html (the logo), mascot.svg (the mascot and favicon), mascot-email.png and spillkrasj-logo-email.png (for email, which does not show SVG), css/, js/, covers/ (game images), models/ (3D models) | CSS, JS, images |
 
 **The files in includes/:**
 
 | File | Does |
 |---|---|
 | db.inc.php | Loaded first on every page. Starts the session, loads the other files and connects to the database |
-| config.local.inc.php | Key, address and database password. In git during development, goes in .gitignore in production |
+| config.local.inc.php | Key, address, database password, `DATA_DIR` and `MAIL_REDIRECT_TO`. In git during development, goes in .gitignore in production |
 | error-handling.inc.php | Turns PHP errors into exceptions and shows a generic error message |
 | security.inc.php | `escapeHtml()`, CSRF, `requireLogin()`, `hasRole()`, `redirect()` |
 | validation.inc.php | All validation |
@@ -168,6 +197,10 @@ PHP and frontend are separate. frontend/ has no PHP, only CSS, JavaScript and im
 | new-ticket.inc.php, ticket-actions.inc.php | Form handling loaded by tickets.php and ticket.php |
 | setup.inc.php | Creates the tables and the demo data |
 | backup.inc.php, config.local.cnf | Backup and restore with `mysqldump` and `mysql`, and the login they use |
+| uploads.inc.php | Checks uploaded files and saves them outside the web root |
+| mail.inc.php, newsletter.inc.php | Email with `mail()`, and the newsletter |
+| logger.inc.php | `logEvent()` and `latestEvents()` for events.log |
+| steam.inc.php, api.inc.php | The player count from the Steam Web API |
 
 includes/ and views/ are closed to the browser with .htaccess (`Require all denied`). frontend/ is open, so the browser can fetch CSS, JS and images.
 
@@ -210,11 +243,17 @@ SPILL r6 TKT 1      opens ticket 1
 
 ### Crash report and bot
 
-A new ticket takes a row `spill,feilkode,modul,sekunder_til_krasj` or a screenshot. If the game, error code and module are in `swx_kjente_krasj`, `spillkrasj` replies with the fix and closes the ticket. File upload comes in sprint 5.
+A new ticket takes either a `.dmp` file or a screenshot (PNG or JPEG), at most 2 MB. The `.dmp` file holds one row `spill,feilkode,modul,sekunder_til_krasj`. If the game, error code and module are in `swx_kjente_krasj`, `spillkrasj` replies with the fix and closes the ticket.
+
+### Files
+
+Only the extensions `.dmp`, `.png`, `.jpg` and `.jpeg` are accepted (an allowlist). Screenshots and profile pictures are drawn again with gd, at most 1280 and 500 pixels on the longest side, so anything hidden in the image is not kept. Every file gets a random name and is saved in `C:\ProgramData\SpillKrasj\vedlegg`, outside the web root. attachment.php and avatar.php send the file only to a logged in user, and an attachment only to the owner of the ticket or to staff, with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+
+export.php gives one ticket as CSV with `;` as separator and a UTF-8 BOM, so Excel shows æ, ø and å. Values that start with `=`, `+`, `-` or `@` are made harmless with `csvSafeValue()`, so Excel does not run them as formulas.
 
 ### Backup
 
-Admin takes a backup from **Profil**. `createBackup()` runs `mysqldump` and writes two files in `C:\ProgramData\SpillKrasj\`, outside the web root, so the browser can never fetch them:
+Admin takes a backup from **Admin**. `createBackup()` runs `mysqldump` and writes two files in `C:\ProgramData\SpillKrasj\`, outside the web root, so the browser can never fetch them:
 
 | File | Content |
 |---|---|
@@ -240,7 +279,7 @@ Each point refers to its category in [OWASP Top 10:2025](https://owasp.org/Top10
 - **XSS:** text from users and data is printed with `escapeHtml()`. OWASP A05:2025 Injection.
 - **Redirects:** `redirect()` sends 303 See Other after POST (Post/Redirect/Get). No OWASP category of its own.
 - **Errors:** warnings become exceptions, database errors are logged with `error_log()`, and the user only sees a generic error message. OWASP A10:2025 Mishandling of Exceptional Conditions.
-- **Logging of admin actions:** blocking, role changes and backups are written to `error.log` with `[SPERRET-BRUKER]`, `[ROLLE-ENDRING]` and `[SIKKERHETSKOPI]`, including who did it. OWASP A09:2025 Security Logging and Alerting Failures.
+- **Logging of admin actions:** blocking, role changes, deleted replies, backups and newsletters are written to `events.log` with a tag, including who did it. Only admin sees the log. OWASP A09:2025 Security Logging and Alerting Failures.
 - **Backup:** only admin can take a backup. `CHECKSUM TABLE` runs before and after `mysqldump`, and after a restore the tables must have the same checksums, otherwise `IntegrityException` is thrown. OWASP A08:2025 Software or Data Integrity Failures.
 
 **Production:** not needed for local development. Hide the server version in xampp/apache/conf/extra/httpd-default.conf:

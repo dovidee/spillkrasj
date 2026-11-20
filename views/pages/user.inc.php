@@ -7,9 +7,11 @@
       <?php if ($profile["rolle"] === "bot"): ?>
         <img src="frontend/mascot.svg" alt="" width="64" height="64" class="h-16 w-16">
       <?php else: ?>
-        <span class="flex h-16 w-16 items-center justify-center rounded-full bg-linear-to-tr from-yellow-400 to-orange-600 text-xl font-black text-neutral-950">
-          <?= escapeHtml(initials($profile["brukernavn"])) ?>
-        </span>
+        <?php
+        $avatarUser = $profile;
+        $avatarClass = "h-16 w-16 text-xl";
+        require __DIR__ . "/../avatar.inc.php";
+        ?>
       <?php endif; ?>
       <div>
         <h1 class="text-4xl text-white"><?= escapeHtml($profile["brukernavn"]) ?></h1>
@@ -54,12 +56,12 @@
   </section>
 
   <section class="space-y-4">
-    <h2 class="text-sm font-bold uppercase tracking-wider dempet">Siste innlegg</h2>
+    <h2 class="seksjonstittel">Siste innlegg</h2>
 
     <?php if (empty($posts)): ?>
       <p class="kort p-6 text-sm dempet">Ingen innlegg å vise.</p>
     <?php else: ?>
-      <ul class="space-y-4">
+      <ul class="stabel space-y-4">
         <?php foreach ($posts as $post): ?>
           <li>
             <a href="ticket.php?sak_id=<?= $post["sak_id"] ?>#innlegg-<?= $post["innlegg_id"] ?>" class="kort kort-hover block p-6">

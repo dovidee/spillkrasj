@@ -29,7 +29,9 @@ function notifyTicket(
     int $actorId,
     string $emne,
     string $melding,
-    bool $includeT2 = false
+    bool $includeT2 = false,
+    bool $sendEmail = false,
+    ?int $innleggId = null
 ): void {
     $stmt = $pdo->prepare(
         "SELECT bruker_id FROM swx_saker WHERE sak_id = ?
@@ -49,10 +51,40 @@ function notifyTicket(
         );
     }
 
+    $actor = findUser($pdo, "bruker_id", (string) $actorId);
+    $melding = $actor["brukernavn"] . " " . $melding;
+
+    $post = false;
+
+    if ($innleggId !== null) {
+        $post = findPost($pdo, $innleggId);
+    }
+
     foreach (array_unique($recipients) as $brukerId) {
         // Nobody gets a message about their own change.
         if ((int) $brukerId !== $actorId) {
             addInboxMessage($pdo, (int) $brukerId, $sakId, $emne, $melding);
+
+            if ($sendEmail) {
+                $recipient = findUser($pdo, "bruker_id", (string) $brukerId);
+
+                if ($recipient !== false && $recipient["varsel_svar"]
+                    && $post !== false) {
+                    sendTicketEmail(
+                        $recipient["epost"],
+                        $emne,
+                        $post,
+                        $sakId
+                    );
+                } elseif ($recipient !== false && $recipient["varsel_svar"]) {
+                    sendEmail(
+                        $recipient["epost"],
+                        $emne,
+                        $melding . "\n\n" . SITE_URL . "ticket.php?sak_id="
+                            . $sakId
+                    );
+                }
+            }
         }
     }
 }

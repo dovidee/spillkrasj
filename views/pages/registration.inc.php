@@ -6,7 +6,7 @@
 
     <?php require __DIR__ . "/../form-errors.inc.php"; ?>
 
-    <form method="post" action="registration.php" class="space-y-5">
+    <form method="post" action="registration.php" class="space-y-5" data-laster="Oppretter kontoen">
       <?= csrfField() ?>
       <?= botField() ?>
       <div>

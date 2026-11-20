@@ -28,10 +28,15 @@ $statusMessage = null;
 $user = findUser($pdo, "bruker_id", $_SESSION["bruker_id"]);
 $userGames = userGames($pdo, $user["bruker_id"]);
 
-// The notification choices are not saved yet.
 $notifications = [
-    "svar"    => ["text" => "E-postvarsling ved svar på en sak", "on" => true],
-    "analyse" => ["text" => "Varsle når krasjdump er analysert", "on" => true],
+    "varsel_svar" => [
+        "text" => "E-postvarsling ved svar på en sak",
+        "on" => (bool) $user["varsel_svar"],
+    ],
+    "nyhetsbrev" => [
+        "text" => "Motta nyhetsbrev på e-post",
+        "on" => (bool) $user["nyhetsbrev"],
+    ],
 ];
 
 $message = inputText($_GET, "message");
@@ -148,26 +153,61 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             redirect("profile.php?message=gameremoved");
         }
-    } elseif ($handling === "sikkerhetskopi" && hasRole(["admin"])) {
-        require __DIR__ . "/includes/backup.inc.php";
+    } elseif ($handling === "profilbilde") {
+        require_once __DIR__ . "/includes/uploads.inc.php";
+        $upload = $_FILES["profilbilde"] ?? null;
+        $errors = uploadErrors($upload);
 
-        // The error text is shown, because only admin gets this far.
-        try {
-            createBackup($pdo);
-            error_log("[SIKKERHETSKOPI] " . $_SESSION["brukernavn"]
-                . " tok sikkerhetskopi av databasen.");
-            $statusMessage = statusMessage(
-                "Sikkerhetskopi tatt",
-                "Lagret i " . BACKUP_FILE . "."
+        if (empty($errors)
+            && ATTACHMENT_TYPES[uploadExtension($upload)] !== "skjermbilde") {
+            $errors[] = "Profilbildet må være PNG eller JPEG.";
+        }
+
+        if (empty($errors)) {
+            $profilbilde = saveResizedImage(
+                $upload["tmp_name"],
+                uploadExtension($upload),
+                PROFILE_PICTURE_MAX_SIDE
             );
-        } catch (RuntimeException $e) {
-            error_log("[SIKKERHETSKOPI] " . $e->getMessage());
-            $errors[] = $e->getMessage();
+
+            if ($profilbilde === false) {
+                $errors[] = "Bildet kunne ikke leses. Bruk PNG eller JPEG "
+                    . "under 4096 x 4096 piksler.";
+            }
+        }
+
+        if (empty($errors)) {
+            $stmt = $pdo->prepare(
+                "UPDATE swx_brukere SET profilbilde = ? WHERE bruker_id = ?"
+            );
+            $stmt->execute([$profilbilde, $user["bruker_id"]]);
+
+            $oldPath = UPLOAD_DIR . "\\" . basename($user["profilbilde"] ?? "");
+
+            if ($user["profilbilde"] !== null && is_file($oldPath)) {
+                unlink($oldPath);
+            }
+
+            $user["profilbilde"] = $profilbilde;
+            $statusMessage = statusMessage(
+                "Profilbilde lagret",
+                "Det nye bildet vises på profilen og i sakene dine."
+            );
         }
     } elseif ($handling === "varsler") {
         foreach ($notifications as $key => $notification) {
             $notifications[$key]["on"] = isset($_POST["varsler"][$key]);
         }
+
+        $stmt = $pdo->prepare(
+            "UPDATE swx_brukere SET varsel_svar = ?, nyhetsbrev = ?
+             WHERE bruker_id = ?"
+        );
+        $stmt->execute([
+            (int) $notifications["varsel_svar"]["on"],
+            (int) $notifications["nyhetsbrev"]["on"],
+            $user["bruker_id"]
+        ]);
 
         $statusMessage = statusMessage(
             "Varsler lagret",

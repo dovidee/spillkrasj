@@ -30,13 +30,14 @@ set_exception_handler(function (Throwable $exception): void {
     if (!headers_sent()) {
         http_response_code(500);
     }
-    echo "Noe gikk galt. Prøv igjen senere.";
+    $debugDetails = null;
 
     // After ?debug=1 a logged-in admin gets the real error. hasRole() is
     // not used, because the error can come before security.inc.php loads.
     if (!empty($_SESSION["debug"])
         && ($_SESSION["rolle"] ?? "") === "admin") {
-        echo "<pre>" . htmlspecialchars($details, ENT_QUOTES, "UTF-8")
-            . "</pre>";
+        $debugDetails = $details;
     }
+
+    require __DIR__ . "/../views/error-page.inc.php";
 });

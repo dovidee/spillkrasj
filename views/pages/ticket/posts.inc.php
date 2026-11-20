@@ -2,7 +2,7 @@
 // The thread, with the author on the left. $index 0 is the description
 // of the ticket, where staff find the form for changing the ticket.
 ?>
-<ol class="space-y-4">
+<ol class="stabel space-y-4">
   <?php foreach ($posts as $index => $post): ?>
     <li id="innlegg-<?= $post["innlegg_id"] ?>" class="kort p-6 flex flex-col sm:flex-row gap-6 scroll-mt-24">
       <div class="sm:w-48 shrink-0 space-y-3">
@@ -10,9 +10,11 @@
           <?php if ($post["rolle"] === "bot"): ?>
             <img src="frontend/mascot.svg" alt="" width="48" height="48" class="h-12 w-12">
           <?php else: ?>
-            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-linear-to-tr from-yellow-400 to-orange-600 text-sm font-black text-neutral-950">
-              <?= escapeHtml(initials($post["brukernavn"])) ?>
-            </span>
+            <?php
+            $avatarUser = $post;
+            $avatarClass = "h-12 w-12 text-sm";
+            require __DIR__ . "/../../avatar.inc.php";
+            ?>
           <?php endif; ?>
           <span>
             <span class="block text-sm font-bold text-white group-hover:underline"><?= escapeHtml($post["brukernavn"]) ?></span>

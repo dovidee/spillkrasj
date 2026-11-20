@@ -4,7 +4,7 @@
 $ticketUrl = "ticket.php?sak_id=" . $ticket["sak_id"];
 ?>
 <?php if ($canReply): ?>
-  <form method="post" action="<?= escapeHtml($ticketUrl) ?>" class="kort p-6 space-y-4">
+  <form method="post" action="<?= escapeHtml($ticketUrl) ?>" class="kort p-6 space-y-4" data-laster="Sender svaret">
     <?= csrfField() ?>
     <input type="hidden" name="handling" value="svar">
     <div>

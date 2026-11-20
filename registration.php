@@ -43,9 +43,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // which makes password guessing easier (user enumeration).
     if (empty($errors)) {
         if (findUser($pdo, "epost", $epost) !== false) {
-            // Goes to C:\xampp\apache\logs\error.log.
-            error_log("[KONTO-FINNES] Til: " . $epost . " | Du har allerede "
-                . "en konto. Logg inn eller tilbakestill passordet.");
+            sendEmail(
+                $epost,
+                "Du har allerede en konto",
+                "Du har allerede en konto på SpillKrasj. Logg inn eller "
+                    . "tilbakestill passordet på " . SITE_URL
+                    . "password-reset.php"
+            );
         } else {
             $brukerId = createUser(
                 $pdo,

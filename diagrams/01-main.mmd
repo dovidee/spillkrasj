@@ -9,7 +9,7 @@ flowchart TB
 
     subgraph oppsett["1. SETUP: includes/db.inc.php"]
         direction LR
-        feilhandtering["error-handling.inc.php<br/>warnings become exceptions"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox,<br/>config.local.inc.php"] --> tilkobling{"new PDO(...)<br/>connected?"}
+        feilhandtering["error-handling.inc.php<br/>warnings become exceptions"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox, mail,<br/>config.local, logger, uploads"] --> tilkobling{"new PDO(...)<br/>connected?"}
         tilkobling -->|"No"| startskjerm["Start screen<br/>500 and Prøv igjen"]
     end
 
