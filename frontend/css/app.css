@@ -7,16 +7,20 @@
   --gul:     oklch(85.2% 0.199 91.936);
   --oransje: oklch(64.6% 0.222 41.116);
   --rosa:    oklch(71.2% 0.194 13.428);
-  --fuchsia: oklch(59.1% 0.293 322.896);
   --gronn:   oklch(79.2% 0.209 151.711);
-  --lime:    oklch(76.8% 0.233 130.85);
 
-  --side:    oklch(14.5% 0 0);
-  --panel:   oklch(18.2% 0 0);
-  --kort:    oklch(21.8% 0 0);
-  --linje:   oklch(28.5% 0 0);
-  --tekst:   oklch(96.7% 0.001 286.375);
-  --dempet:  oklch(70.7% 0.022 261.325);
+  --side:    oklch(13.2% 0.008 55);
+  --panel:   oklch(16.4% 0.01 55);
+  --kort:    oklch(18.8% 0.012 55);
+  --linje:   oklch(29% 0.016 55);
+  --tekst:   oklch(94.5% 0.014 85);
+  --dempet:  oklch(72% 0.022 70);
+
+  --hjorne: 3px;
+  --ease-ut: cubic-bezier(0.22, 1, 0.36, 1);
+  --tid-rask: 120ms;
+  --tid: 200ms;
+  --tid-inn: 420ms;
 
   /* Text is Share Tech Mono, page titles are VT323, and codes, ids and
      timestamps are JetBrains Mono. --font-mono is what Tailwind's font-mono
@@ -32,7 +36,9 @@
 
 @layer base {
   body {
-    background: var(--side);
+    background:
+      radial-gradient(120% 80% at 50% -10%, oklch(20% 0.03 50), transparent 60%),
+      var(--side);
     color: var(--tekst);
     font-family: var(--skrift-tekst);
   }
@@ -45,6 +51,12 @@
     background: repeating-linear-gradient(to bottom, transparent 0 2px, oklch(0% 0 0 / 0.14) 2px 3px);
   }
 
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: 79; pointer-events: none;
+    background: radial-gradient(140% 100% at 50% 50%, transparent 60%, oklch(5% 0.01 50 / 0.55));
+  }
+
   /* Page titles in the pixel face of an old terminal, with a phosphor glow.
      VT323 has one weight, so the browser must not fake a bold one. */
   h1 {
@@ -52,28 +64,35 @@
     font-weight: 400;
     font-synthesis: none;
     letter-spacing: 0.02em;
+    line-height: 1;
     text-wrap: balance;
     text-shadow: 0 0 14px color-mix(in oklch, var(--oransje) 45%, transparent);
+  }
+  main h1::after {
+    content: "_";
+    margin-left: 0.1em;
+    color: var(--oransje);
+    animation: markor 1.1s steps(1) infinite;
   }
 
   code, kbd, samp, pre { font-family: var(--skrift-data); }
 
-  ::selection { background: var(--oransje); color: white; }
+  ::selection { background: var(--oransje); color: var(--side); }
+
+  :focus-visible { outline: 2px solid var(--gul); outline-offset: 2px; }
 
   ::-webkit-scrollbar { width: 12px; height: 12px; }
   ::-webkit-scrollbar-track { background: var(--side); }
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(in oklch 90deg, color-mix(in oklch, var(--oransje) 55%, var(--gul)), var(--oransje));
-    border: 2px solid color-mix(in oklch, var(--oransje) 55%, black);
-    border-radius: 6px;
+    background: var(--linje);
+    border: 3px solid var(--side);
+    border-radius: var(--hjorne);
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(in oklch 90deg, var(--gul), color-mix(in oklch, var(--oransje) 55%, var(--gul)));
-  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--oransje); }
   ::-webkit-scrollbar-corner { background: var(--side); }
 
   @supports not selector(::-webkit-scrollbar) {
-    html { scrollbar-color: var(--oransje) var(--side); }
+    html { scrollbar-color: var(--linje) var(--side); }
   }
 }
 
@@ -83,20 +102,194 @@
   .kort {
     background: var(--kort);
     border: 1px solid var(--linje);
-    border-radius: 1rem;
-    box-shadow: 0 10px 25px -10px oklch(0% 0 0 / 0.6);
+    border-radius: var(--hjorne);
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.04), 0 12px 24px -16px oklch(4% 0.01 50 / 0.8);
   }
-  .kort-hover { transition: border-color 0.15s; }
-  .kort-hover:hover { border-color: var(--gul); }
+  .kort-hover {
+    transition: border-color var(--tid) var(--ease-ut), transform var(--tid) var(--ease-ut),
+                background-color var(--tid) var(--ease-ut);
+  }
+  .kort-hover:hover {
+    border-color: color-mix(in oklch, var(--gul) 70%, var(--linje));
+    background-color: color-mix(in oklch, var(--gul) 3%, var(--kort));
+    transform: translateY(-2px);
+  }
+  .kort-hover:active { transform: translateY(0); }
 
   .innfelt {
     background: var(--panel);
     border: 1px solid var(--linje);
-    border-radius: 0.75rem;
+    border-radius: var(--hjorne);
   }
+
+  .seksjonstittel {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--dempet);
+  }
+  .seksjonstittel::before { content: "//"; color: var(--oransje); letter-spacing: 0; }
 
   .skillelinje { border-color: var(--linje); }
   .dempet { color: var(--dempet); }
+  .uthevet { color: var(--gul); }
+
+  .knapp-hoved, .knapp-sekundar {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0.625rem 1.25rem; border-radius: var(--hjorne);
+    font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    cursor: pointer; user-select: none;
+    transition: transform var(--tid-rask) var(--ease-ut), box-shadow var(--tid-rask) var(--ease-ut),
+                border-color var(--tid) var(--ease-ut), color var(--tid) var(--ease-ut),
+                background-color var(--tid) var(--ease-ut);
+  }
+  .knapp-hoved {
+    color: var(--side);
+    background: var(--gul);
+    border: 1px solid color-mix(in oklch, var(--gul) 60%, var(--oransje));
+    box-shadow: 3px 3px 0 0 var(--oransje);
+  }
+  .knapp-hoved:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 0 var(--oransje); }
+  .knapp-hoved:active { transform: translate(3px, 3px); box-shadow: 0 0 0 0 var(--oransje); }
+  .knapp-sekundar {
+    color: var(--tekst);
+    background: var(--panel);
+    border: 1px solid var(--linje);
+  }
+  .knapp-sekundar:hover { border-color: var(--gul); color: var(--gul); }
+  .knapp-sekundar:active { transform: scale(0.97); }
+  .knapp-liten { min-height: 2.25rem; padding: 0.375rem 0.875rem; font-size: 0.8125rem; }
+  .knapp-hoved:disabled, .knapp-sekundar:disabled {
+    opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none;
+  }
+  .knapp-hoved.er-opptatt, .knapp-sekundar.er-opptatt { pointer-events: none; opacity: 0.8; }
+  .knapp-hoved.er-opptatt::after, .knapp-sekundar.er-opptatt::after {
+    content: ""; width: 0.55em; height: 1em; background: currentColor;
+    animation: markor 0.6s steps(1) infinite;
+  }
+
+  .tekstknapp {
+    color: var(--oransje); font-weight: 600; cursor: pointer;
+    text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px;
+    transition: color var(--tid) var(--ease-ut), text-decoration-color var(--tid) var(--ease-ut);
+  }
+  .tekstknapp:hover { color: var(--gul); text-decoration-color: currentColor; }
+
+  .ikonknapp {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 2.25rem; height: 2.25rem; border-radius: var(--hjorne);
+    color: var(--dempet); border: 1px solid transparent; cursor: pointer;
+    transition: color var(--tid) var(--ease-ut), border-color var(--tid) var(--ease-ut),
+                background-color var(--tid) var(--ease-ut), transform var(--tid-rask) var(--ease-ut);
+  }
+  .ikonknapp:hover { color: var(--rosa); border-color: color-mix(in oklch, var(--rosa) 40%, transparent); background: color-mix(in oklch, var(--rosa) 8%, transparent); }
+  .ikonknapp:active { transform: scale(0.92); }
+
+  .etikett {
+    display: block; margin-bottom: 0.375rem;
+    font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dempet);
+  }
+  .felt {
+    display: block; width: 100%; min-height: 2.75rem;
+    padding: 0.625rem 0.875rem; border-radius: var(--hjorne);
+    background: var(--side); border: 1px solid var(--linje);
+    color: var(--tekst); caret-color: var(--gul);
+    transition: border-color var(--tid) var(--ease-ut), box-shadow var(--tid) var(--ease-ut);
+  }
+  .felt:hover { border-color: color-mix(in oklch, var(--dempet) 50%, var(--linje)); }
+  .felt::placeholder { color: oklch(52% 0.02 70); }
+  .felt:focus {
+    outline: none; border-color: var(--gul);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--gul) 18%, transparent);
+  }
+  .felt:disabled, .felt[readonly] { color: var(--dempet); cursor: not-allowed; background: var(--panel); }
+  .felt[readonly]:focus { border-color: var(--linje); box-shadow: none; }
+  textarea.felt { resize: vertical; }
+  select.felt { cursor: pointer; }
+  select.felt option:disabled { color: var(--rosa); }
+
+  .avkryssing { width: 1rem; height: 1rem; accent-color: var(--oransje); }
+
+  .opplasting {
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    padding: 1.5rem; border-radius: var(--hjorne); text-align: center; cursor: pointer;
+    border: 1px dashed var(--oransje);
+    background: repeating-linear-gradient(-45deg, transparent 0 10px,
+      color-mix(in oklch, var(--oransje) 8%, transparent) 10px 20px);
+    transition: border-color var(--tid) var(--ease-ut), background-color var(--tid) var(--ease-ut);
+  }
+  .opplasting:hover { border-color: var(--gul); background-color: color-mix(in oklch, var(--gul) 4%, transparent); }
+  .opplasting:focus-within { outline: 2px solid var(--gul); outline-offset: 2px; }
+  .opplasting.har-fil { border-style: solid; border-color: var(--gronn); }
+  .opplasting.har-fil [data-filnavn] { color: var(--gronn); animation: dukk-opp var(--tid) var(--ease-ut); }
+
+  .nav-lenke {
+    position: relative; display: inline-flex; align-items: center; gap: 0.25rem; padding-block: 0.5rem;
+    color: oklch(86% 0.014 80); transition: color var(--tid) var(--ease-ut);
+  }
+  .nav-lenke::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: var(--gul); transform: scaleX(0); transform-origin: left;
+    transition: transform var(--tid) var(--ease-ut);
+  }
+  .nav-lenke:hover { color: var(--gul); }
+  .nav-lenke:hover::after { transform: scaleX(0.4); }
+  .nav-lenke[aria-current="page"] { color: var(--gul); }
+  .nav-lenke[aria-current="page"]::after { transform: scaleX(1); }
+
+  .info-lenke { color: var(--dempet); transition: color var(--tid) var(--ease-ut); }
+  .info-lenke:hover { color: var(--tekst); }
+  .info-lenke[aria-current="page"] { color: var(--gul); }
+
+  .mobil-lenke {
+    display: flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.75rem;
+    border-radius: var(--hjorne); color: oklch(86% 0.014 80);
+  }
+  .mobil-lenke:hover { background: var(--linje); }
+  .mobil-lenke[aria-current="page"] { color: var(--gul); }
+  .mobil-lenke[aria-current="page"]::before { content: ">"; margin-right: 0.5rem; }
+
+  .teller {
+    margin-left: 0.25rem; padding: 0.0625rem 0.375rem; border-radius: 2px;
+    font-family: var(--skrift-data); font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0; text-shadow: none;
+    color: var(--oransje); background: color-mix(in oklch, var(--oransje) 18%, transparent);
+  }
+
+  .faner {
+    display: flex; flex-wrap: wrap; gap: 0.25rem; width: fit-content; padding: 0.25rem;
+    background: var(--panel); border: 1px solid var(--linje); border-radius: var(--hjorne);
+  }
+  .fane {
+    display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.375rem 1rem;
+    border-radius: 2px; color: var(--dempet); font-size: 0.875rem;
+    transition: color var(--tid) var(--ease-ut), background-color var(--tid) var(--ease-ut);
+  }
+  .fane:hover { color: var(--tekst); background: color-mix(in oklch, var(--tekst) 5%, transparent); }
+  .fane[aria-current="page"] { color: var(--side); background: var(--gul); }
+
+  .merke {
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    padding: 0.0625rem 0.5rem; border-radius: 2px;
+    font-size: 0.75rem; font-weight: 700; line-height: 1.25rem;
+    color: var(--c);
+    background: color-mix(in oklch, var(--c) 12%, transparent);
+    border: 1px solid color-mix(in oklch, var(--c) 28%, transparent);
+  }
+  .merke-gul     { --c: var(--gul); }
+  .merke-oransje { --c: var(--oransje); }
+  .merke-rosa    { --c: var(--rosa); }
+  .merke-fuchsia { --c: oklch(66.7% 0.295 322.15); }
+  .merke-gronn   { --c: var(--gronn); }
+  .merke-noytral { --c: var(--dempet); }
+
+  .ikonboks {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: 3rem; height: 3rem; border-radius: 0.75rem; font-size: 1.25rem;
+    color: var(--c); background: color-mix(in oklch, var(--c) 10%, transparent);
+    transition: transform 0.15s;
+  }
+  .kort:hover .ikonboks { transform: scale(1.1); }
 
   .gradient-tekst {
     background: linear-gradient(in oklch 90deg, var(--gul), var(--oransje));
@@ -107,159 +300,180 @@
     text-shadow: none;
   }
 
-  .knapp-hoved, .knapp-sekundar {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    padding: 0.75rem 1.5rem; border-radius: 0.75rem;
-    font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;
-    cursor: pointer; transition: filter 0.15s, border-color 0.15s, background 0.15s;
-  }
-  .knapp-hoved {
-    color: var(--side);
-    background: linear-gradient(in oklch 90deg, var(--gul), var(--oransje));
-    box-shadow: 0 10px 20px -10px var(--oransje);
-  }
-  .knapp-hoved:hover { filter: brightness(1.1); }
-  .knapp-sekundar {
-    color: var(--tekst);
-    background: var(--panel);
-    border: 1px solid var(--linje);
-    font-weight: 600;
-  }
-  .knapp-sekundar:hover { border-color: var(--gul); }
-  .knapp-liten { padding: 0.5rem 1rem; }
-  .knapp-hoved:focus-visible, .knapp-sekundar:focus-visible, .tekstknapp:focus-visible {
-    outline: 2px solid var(--gul); outline-offset: 2px;
-  }
-
-  .tekstknapp { color: var(--oransje); font-weight: 600; cursor: pointer; }
-  .tekstknapp:hover { text-decoration: underline; }
-
-  .etikett { display: block; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--dempet); }
-  .felt {
-    display: block; width: 100%;
-    padding: 0.625rem 1rem; border-radius: 0.75rem;
-    background: var(--panel); border: 1px solid var(--linje);
-    color: var(--tekst); font-weight: 500;
-  }
-  .felt::placeholder { color: oklch(55.1% 0.027 264.364); }
-  .felt:focus { outline: none; border-color: var(--gul); }
-  .felt:disabled, .felt[readonly] { color: var(--dempet); cursor: not-allowed; }
-  textarea.felt { resize: vertical; }
-  select.felt option:disabled { color: var(--rosa); }
-  .avkryssing { width: 1rem; height: 1rem; accent-color: var(--oransje); }
-
-  .nav-lenke {
-    display: inline-flex; align-items: center; gap: 0.25rem; padding-block: 0.5rem;
-    color: oklch(87.2% 0.01 258.338); border-bottom: 2px solid transparent;
-    transition: color 0.15s;
-  }
-  .nav-lenke:hover { color: var(--gul); }
-  .nav-lenke[aria-current="page"] { color: var(--gul); border-bottom-color: var(--gul); }
-
-  .info-lenke { color: var(--dempet); transition: color 0.15s; }
-  .info-lenke:hover { color: var(--tekst); }
-  .info-lenke[aria-current="page"] { color: var(--gul); }
-
-  .mobil-lenke { display: block; padding: 0.5rem 0.75rem; border-radius: 0.5rem; color: oklch(87.2% 0.01 258.338); }
-  .mobil-lenke:hover { background: var(--linje); }
-  .mobil-lenke[aria-current="page"] { color: var(--gul); }
-
-  .teller {
-    margin-left: 0.25rem; padding: 0.125rem 0.375rem; border-radius: 999px;
-    font-family: var(--skrift-data); font-size: 0.75rem; font-weight: 700;
-    letter-spacing: 0; text-shadow: none;
-    color: var(--oransje); background: color-mix(in oklch, var(--oransje) 20%, transparent);
-  }
-
-  .fane {
-    padding-bottom: 0.75rem; margin-bottom: -1px;
-    border-bottom: 2px solid transparent; color: var(--dempet); transition: color 0.15s;
-  }
-  .fane:hover { color: var(--tekst); }
-  .fane[aria-current="page"] { color: var(--oransje); border-bottom-color: var(--oransje); font-weight: 600; }
-
-  .merke {
-    display: inline-block; padding: 0.125rem 0.5rem; border-radius: 0.375rem;
-    font-size: 0.75rem; font-weight: 700; line-height: 1.25rem;
-    color: var(--c);
-    background: color-mix(in oklch, var(--c) 12%, transparent);
-    border: 1px solid color-mix(in oklch, var(--c) 25%, transparent);
-  }
-  .merke-gul     { --c: var(--gul); }
-  .merke-oransje { --c: var(--oransje); }
-  .merke-rosa    { --c: var(--rosa); }
-  .merke-fuchsia { --c: oklch(66.7% 0.295 322.15); }
-  .merke-gronn   { --c: var(--gronn); }
-  .merke-lime    { --c: var(--lime); }
-  .merke-noytral { --c: var(--dempet); }
-
   .ikon {
     display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -0.125em;
     fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   }
 
-  .ikonboks {
-    display: flex; align-items: center; justify-content: center; flex: none;
-    width: 3rem; height: 3rem; border-radius: 0.75rem; font-size: 1.25rem;
-    color: var(--c); background: color-mix(in oklch, var(--c) 10%, transparent);
-    transition: transform 0.15s;
+  .avlesning {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    overflow: hidden; border: 1px solid var(--linje); border-radius: var(--hjorne); background: var(--panel);
   }
-  .kort:hover .ikonboks { transform: scale(1.1); }
+  .avlesning > div { padding: 0.875rem 1.125rem; box-shadow: 1px 0 0 var(--linje), 0 1px 0 var(--linje); }
+  .avlesning dt { font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dempet); }
+  .avlesning dd { margin-top: 0.25rem; font-family: var(--skrift-tittel); font-size: 2rem; line-height: 1; color: var(--tekst); }
 
   .feilboks {
-    padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
+    padding: 0.75rem 1rem; border-radius: var(--hjorne); font-size: 0.875rem;
     color: var(--rosa);
     background: color-mix(in oklch, var(--rosa) 10%, transparent);
     border: 1px solid color-mix(in oklch, var(--rosa) 30%, transparent);
+    animation: rist 0.32s var(--ease-ut);
   }
 
   .lang-tekst { overflow-wrap: anywhere; min-width: 0; }
   .rullefelt { max-height: 16rem; overflow-y: auto; padding-right: 0.25rem; }
 
+  .avatar-velger { position: relative; display: inline-block; flex: none; cursor: pointer; border-radius: 999px; }
+  .avatar-velger > :first-child { transition: filter var(--tid) var(--ease-ut); }
+  .avatar-velger-tekst {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--gul); background: oklch(10% 0.01 50 / 0.7); opacity: 0;
+    transition: opacity var(--tid) var(--ease-ut);
+  }
+  .avatar-velger:hover .avatar-velger-tekst, .avatar-velger:focus-within .avatar-velger-tekst { opacity: 1; }
+  .avatar-velger:focus-within { outline: 2px solid var(--gul); outline-offset: 3px; }
+  .avatar-velger::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 999px;
+    border: 1px dashed color-mix(in oklch, var(--gul) 60%, transparent);
+    opacity: 0; transition: opacity var(--tid) var(--ease-ut);
+  }
+  .avatar-velger:hover::after { opacity: 1; }
+
   .toast {
     position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 70;
     display: flex; align-items: center; gap: 0.75rem;
     max-width: min(24rem, calc(100vw - 2.5rem));
-    padding: 0.75rem 1rem 0.75rem 1.25rem; border-radius: 0.75rem;
+    padding: 0.75rem 1rem 0.75rem 1.25rem; border-radius: var(--hjorne);
     background: var(--kort); border: 1px solid var(--c, var(--gul));
-    box-shadow: 0 25px 50px -12px oklch(0% 0 0 / 0.7);
-    transform: translateY(5rem); opacity: 0; pointer-events: none;
-    transition: transform 0.3s, opacity 0.3s;
+    box-shadow: 4px 4px 0 0 color-mix(in oklch, var(--c, var(--gul)) 40%, transparent);
+    transform: translateY(1.5rem); opacity: 0; pointer-events: none;
+    transition: transform var(--tid) var(--ease-ut), opacity var(--tid) var(--ease-ut);
   }
-  .toast.er-synlig { transform: none; opacity: 1; pointer-events: auto; }
+  .toast.er-synlig {
+    transform: none; opacity: 1; pointer-events: auto;
+    transition-duration: var(--tid-inn);
+  }
   .toast[data-type="ok"]   { --c: var(--gronn); }
   .toast[data-type="feil"] { --c: var(--rosa); }
   .toast[data-type="info"] { --c: var(--gul); }
   .toast-ikon {
     display: flex; align-items: center; justify-content: center; flex: none;
-    width: 2rem; height: 2rem; border-radius: 999px;
-    color: var(--c); background: color-mix(in oklch, var(--c) 20%, transparent);
+    width: 2rem; height: 2rem; border-radius: 2px;
+    color: var(--c); background: color-mix(in oklch, var(--c) 18%, transparent);
   }
-  .toast-tittel { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c); }
+  .toast-tittel { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c); }
 
   .modal {
     position: fixed; inset: 0; z-index: 60;
     display: flex; align-items: center; justify-content: center; padding: 1rem;
-    background: oklch(0% 0 0 / 0.8);
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    background: oklch(6% 0.01 50 / 0.82);
+    animation: ton-inn var(--tid) var(--ease-ut);
   }
-  .modal-innhold { width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto; }
-
-  .dropsone {
-    border: 2px dashed var(--linje); border-radius: 0.75rem; padding: 1.5rem; text-align: center;
+  .modal-innhold {
+    width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto;
+    animation: modal-inn var(--tid-inn) var(--ease-ut);
   }
 
   .cover {
-    overflow: hidden; border-radius: 0.75rem;
-    border: 4px solid var(--linje); background: var(--panel);
-    transition: border-color 0.15s;
+    overflow: hidden; border-radius: var(--hjorne);
+    border: 2px solid var(--linje); background: var(--panel);
+    transition: border-color var(--tid) var(--ease-ut), box-shadow var(--tid) var(--ease-ut);
   }
+  .cover img { transition: transform var(--tid-inn) var(--ease-ut), filter var(--tid-inn) var(--ease-ut); }
+  .group:hover .cover { border-color: color-mix(in oklch, var(--gul) 60%, var(--linje)); }
+  .group:hover .cover img { transform: scale(1.04); }
+
+  .spillvalg-merke {
+    position: absolute; right: 0.625rem; top: 0.625rem;
+    display: flex; align-items: center; justify-content: center;
+    width: 2rem; height: 2rem; border-radius: 2px;
+    color: var(--side); background: var(--gul);
+    transform: scale(0); transition: transform var(--tid) var(--ease-ut);
+  }
+  .spillvalg input:checked ~ .cover { border-color: var(--gul); box-shadow: 4px 4px 0 0 var(--oransje); }
+  .spillvalg input:not(:checked) ~ .cover img { filter: grayscale(0.7) brightness(0.7); }
+  .spillvalg:hover input:not(:checked) ~ .cover img { filter: grayscale(0.2) brightness(0.9); }
+  .spillvalg input:checked ~ .spillvalg-merke { transform: scale(1); }
+  .spillvalg input:focus-visible ~ .cover { outline: 2px solid var(--gul); outline-offset: 3px; }
+
+  .ledetekst { position: relative; flex: 1; }
+  .ledetekst::before {
+    content: ">"; position: absolute; left: 0.875rem; top: 50%; transform: translateY(-50%);
+    color: var(--oransje); font-family: var(--skrift-data); pointer-events: none;
+  }
+  .ledetekst .felt { padding-left: 2rem; }
+
+  .brikke {
+    display: inline-flex; align-items: center; min-height: 2rem; padding: 0.25rem 0.75rem;
+    border: 1px solid var(--linje); border-radius: 2px; background: var(--panel);
+    font-family: var(--skrift-data); color: var(--dempet); cursor: pointer;
+    transition: color var(--tid) var(--ease-ut), border-color var(--tid) var(--ease-ut), transform var(--tid-rask) var(--ease-ut);
+  }
+  .brikke:hover { color: var(--gul); border-color: var(--gul); }
+  .brikke:active { transform: scale(0.96); }
 
   .merknad {
-    overflow: hidden; border-radius: 0.375rem;
+    overflow: hidden; border-radius: var(--hjorne);
     background: var(--panel); border: 1px solid var(--linje);
     box-shadow: 4px 4px 0 0 var(--oransje);
   }
   .innholdsliste a { border-left: 2px solid transparent; color: var(--dempet); }
   .innholdsliste a:hover, .innholdsliste a:focus-visible { border-left-color: var(--oransje); color: var(--tekst); outline: none; }
+
+  .laster {
+    position: fixed; inset: 0; z-index: 65;
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+    background: oklch(6% 0.01 50 / 0.88);
+    animation: ton-inn var(--tid) var(--ease-ut);
+  }
+  .laster-boks { display: grid; justify-items: center; gap: 1rem; text-align: center; }
+  .laster-tekst {
+    font-family: var(--skrift-tittel); font-size: 2.25rem; line-height: 1; color: var(--tekst);
+    text-shadow: 0 0 14px color-mix(in oklch, var(--oransje) 45%, transparent);
+  }
+  .laster-tekst::after { content: "_"; color: var(--oransje); animation: markor 1.1s steps(1) infinite; }
+  .laster-hint { font-size: 0.8125rem; color: var(--dempet); }
+  .laster-vev { position: relative; width: 160px; height: 160px; }
+  .laster-nett {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    fill: none; stroke: color-mix(in oklch, var(--gul) 35%, transparent); stroke-width: 1;
+  }
+  .laster-edderkopp {
+    position: absolute; left: 0; top: 0; width: 30px; height: 30px;
+    offset-rotate: auto;
+    animation: laster-krabb 7s linear infinite;
+  }
+  .laster-bein-a, .laster-bein-b { animation: laster-bein 0.32s steps(1) infinite; }
+  .laster-bein-b { animation-delay: -0.16s; }
+
+  main > * { animation: rull-inn var(--tid-inn) var(--ease-ut) both; }
+  .stabel > * { animation: rull-inn var(--tid-inn) var(--ease-ut) both; }
+  .stabel > :nth-child(2) { animation-delay: 60ms; }
+  .stabel > :nth-child(3) { animation-delay: 120ms; }
+  .stabel > :nth-child(4) { animation-delay: 180ms; }
+  .stabel > :nth-child(5) { animation-delay: 240ms; }
+  .stabel > :nth-child(n + 6) { animation-delay: 300ms; }
+}
+
+@keyframes laster-krabb { to { offset-distance: 100%; } }
+@keyframes laster-bein { 50% { visibility: hidden; } }
+@keyframes markor { 50% { opacity: 0; } }
+@keyframes ton-inn { from { opacity: 0; } }
+@keyframes rull-inn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes modal-inn { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes dukk-opp { from { opacity: 0; transform: translateY(4px); } }
+@keyframes rist {
+  20% { transform: translateX(-4px); }
+  45% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

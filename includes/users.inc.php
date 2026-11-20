@@ -31,6 +31,14 @@ function findUser(PDO $pdo, string $column, string $value): array|false {
     return $stmt->fetch();
 }
 
+function newsletterRecipients(PDO $pdo): array {
+    $stmt = $pdo->query(
+        "SELECT epost FROM swx_brukere WHERE nyhetsbrev = 1 AND sperret = 0"
+    );
+
+    return $stmt->fetchAll(PDO::FETCH_COLUMN);
+}
+
 /**
  * Creates a user and the role in one transaction.
  *

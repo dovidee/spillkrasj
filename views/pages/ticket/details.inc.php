@@ -1,10 +1,9 @@
 <?php
-// Dates, assigned staff, the crash and the attachment. The attachment is
-// a placeholder, so the link opens a text file in a new tab.
-$attachmentName = "krasjrapport.csv";
+// Dates, assigned staff, the crash and the attachment.
+$attachmentName = "krasjdump.dmp";
 
 if ($ticket["vedlegg"] === "skjermbilde") {
-    $attachmentName = "skjermbilde.png";
+    $attachmentName = "skjermbilde";
 }
 ?>
 <section class="kort p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm" aria-label="Om saken">
@@ -44,8 +43,18 @@ if ($ticket["vedlegg"] === "skjermbilde") {
       <dd class="font-mono"><?= escapeHtml($ticket["sekunder_til_krasj"] ?? "Ikke registrert") ?></dd>
     </div>
     <div class="flex justify-between gap-4">
-      <dt class="dempet"><svg class="ikon mr-1 text-yellow-400" aria-hidden="true"><use href="frontend/ikoner.svg#paperclip"></use></svg>Vedlegg</dt>
-      <dd><a href="frontend/attachment-demo.txt" target="_blank" rel="noopener" class="tekstknapp font-mono"><?= escapeHtml($attachmentName) ?></a></dd>
+      <dt class="dempet"><svg class="ikon mr-1 uthevet" aria-hidden="true"><use href="frontend/ikoner.svg#paperclip"></use></svg>Vedlegg</dt>
+      <dd>
+        <?php if ($ticket["vedlegg_fil"] === null): ?>
+          <span class="font-mono dempet">Ingen fil</span>
+        <?php else: ?>
+          <a href="attachment.php?sak_id=<?= $ticket["sak_id"] ?>" class="tekstknapp font-mono"><?= escapeHtml($attachmentName) ?></a>
+        <?php endif; ?>
+      </dd>
+    </div>
+    <div class="flex justify-between gap-4">
+      <dt class="dempet">Eksport</dt>
+      <dd><a href="export.php?sak_id=<?= $ticket["sak_id"] ?>" class="tekstknapp font-mono">sak-<?= $ticket["sak_id"] ?>.csv</a></dd>
     </div>
   </dl>
 </section>

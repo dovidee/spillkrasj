@@ -2,17 +2,16 @@
 // Handles the new ticket form. Loaded by tickets.php, uses $pdo, sets
 // $errors and $statusMessage, and redirects to the new ticket.
 
+require_once __DIR__ . "/uploads.inc.php";
+
 $spill = inputText($_POST, "spill");
 $kortBeskrivelse = mb_trim(inputText($_POST, "kort_beskrivelse"));
 $tekst = mb_trim(inputText($_POST, "tekst"));
-$vedlegg = inputText($_POST, "vedlegg");
-$krasjrapport = mb_trim(inputText($_POST, "krasjrapport"));
+$upload = $_FILES["vedlegg_fil"] ?? null;
+$vedlegg = "";
+$vedleggFil = false;
 
 $postedGame = findGame($pdo, $spill);
-
-if ($postedGame === false) {
-    $errors[] = "Velg et spill fra listen.";
-}
 
 $errors = array_merge(
     $errors,
@@ -21,21 +20,45 @@ $errors = array_merge(
 );
 
 // The user must hand in either a crash report or a screenshot.
-if ($vedlegg === "krasjrapport") {
-    $errors = array_merge($errors, crashRowErrors($pdo, $krasjrapport));
-} elseif ($vedlegg !== "skjermbilde") {
-    $errors[] = "Velg krasjrapport eller skjermbilde.";
+$uploadErrors = uploadErrors($upload);
+$errors = array_merge($errors, $uploadErrors);
+
+if (empty($uploadErrors)) {
+    $vedlegg = ATTACHMENT_TYPES[uploadExtension($upload)];
 }
 
-// The report must be about the same game as the ticket.
-if (empty($errors) && $vedlegg === "krasjrapport") {
-    $fields = crashRowFields($krasjrapport);
-    $reportGame = findGame($pdo, $fields[0]);
+if ($vedlegg === "skjermbilde" && $postedGame === false) {
+    $errors[] = "Velg spillet skjermbildet er fra.";
+}
 
-    if ($reportGame === false
-        || $reportGame["spill_id"] !== $postedGame["spill_id"]) {
-        $errors[] = "Krasjrapporten gjelder et annet spill enn det du "
-            . "valgte.";
+if ($vedlegg === "krasjrapport") {
+    $fields = crashDumpFields($upload["tmp_name"]);
+    $errors = array_merge($errors, crashRowErrors($pdo, $fields));
+}
+
+if (empty($errors) && $vedlegg === "krasjrapport") {
+    $postedGame = findGame($pdo, $fields[0]);
+
+    if ($postedGame === false) {
+        $errors[] = "Krasjrapporten gjelder et spill SpillKrasj ikke "
+            . "har.";
+    }
+}
+
+if (empty($errors)) {
+    if ($vedlegg === "krasjrapport") {
+        $vedleggFil = saveCrashDump($upload["tmp_name"]);
+    } else {
+        $vedleggFil = saveResizedImage(
+            $upload["tmp_name"],
+            uploadExtension($upload),
+            SCREENSHOT_MAX_SIDE
+        );
+    }
+
+    if ($vedleggFil === false) {
+        $errors[] = "Filen kunne ikke leses eller lagres. Bruk en .dmp, "
+            . "PNG eller JPEG under 4096 x 4096 piksler.";
     }
 }
 
@@ -46,7 +69,8 @@ if (empty($errors)) {
         $postedGame["spill_id"],
         $kortBeskrivelse,
         $tekst,
-        $vedlegg
+        $vedlegg,
+        $vedleggFil
     );
 
     // A report fills in the crash, and the bot closes a known crash.

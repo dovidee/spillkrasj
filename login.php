@@ -81,7 +81,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         if ($user !== false && !$isRightPassword && !$isLocked) {
-            addFailedLogin($pdo, $user["bruker_id"]);
+            if (addFailedLogin($pdo, $user["bruker_id"])) {
+                sendEmail(
+                    $user["epost"],
+                    "Kontoen din er låst",
+                    "Noen skrev feil passord " . LOGIN_MAX_ATTEMPTS
+                        . " ganger. Kontoen er låst i " . LOGIN_LOCK_MINUTES
+                        . " minutter. Var det ikke deg, bytt passord på "
+                        . SITE_URL . "password-reset.php"
+                );
+            }
         }
 
         $errors[] = "Feil e-post eller passord.";

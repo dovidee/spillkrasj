@@ -4,9 +4,9 @@
 $ticketUrl = "ticket.php?sak_id=" . $ticket["sak_id"];
 ?>
 <details class="innfelt p-3 text-xs">
-  <summary class="cursor-pointer font-semibold text-yellow-400">Endre sak</summary>
+  <summary class="cursor-pointer font-semibold uthevet">Endre sak</summary>
 
-  <form method="post" action="<?= escapeHtml($ticketUrl) ?>" class="mt-3 space-y-3">
+  <form method="post" action="<?= escapeHtml($ticketUrl) ?>" class="mt-3 space-y-3" data-laster="Lagrer saken">
     <?= csrfField() ?>
     <input type="hidden" name="handling" value="oppdater">
 
@@ -52,8 +52,10 @@ $ticketUrl = "ticket.php?sak_id=" . $ticket["sak_id"];
         <input type="hidden" name="handling" value="fjernansvarlig">
         <input type="hidden" name="bruker_id" value="<?= $assignee["bruker_id"] ?>">
         <span><?= escapeHtml($assignee["brukernavn"]) ?></span>
-        <button type="submit" class="px-2 text-lg leading-none dempet hover:text-rose-400"
-                aria-label="Fjern <?= escapeHtml($assignee["brukernavn"]) ?>">&times;</button>
+        <button type="submit" class="ikonknapp"
+                aria-label="Fjern <?= escapeHtml($assignee["brukernavn"]) ?>">
+          <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#xmark"></use></svg>
+        </button>
       </form>
     <?php endforeach; ?>
 

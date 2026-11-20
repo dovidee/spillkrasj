@@ -27,6 +27,10 @@ $mainLinks = [
     "inbox"   => ["url" => "inbox.php", "text" => "Innboks"],
     "profile" => ["url" => "profile.php", "text" => "Profil"],
 ];
+
+if (hasRole(["admin"])) {
+    $mainLinks["admin"] = ["url" => "admin.php", "text" => "Admin"];
+}
 $infoLinks = [
     "terms"   => ["url" => "terms.php", "text" => "Vilkår"],
     "privacy" => ["url" => "terms.php?section=privacy#personvern", "text" => "Personvern"],
@@ -99,6 +103,6 @@ $infoLinks = [
   </nav>
 </header>
 
-<?php if (!empty($showHero)) require __DIR__ . "/../frontend/hero.html"; ?>
+<?php if (!empty($showHero)) require __DIR__ . "/hero.inc.php"; ?>
 
 <main class="grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">

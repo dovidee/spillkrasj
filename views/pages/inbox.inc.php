@@ -4,11 +4,11 @@
 ?>
 <div class="space-y-8">
   <div class="border-b skillelinje pb-6">
-    <h1 class="text-4xl text-white flex items-center gap-3">
+    <h1 class="text-5xl text-white flex items-center gap-3">
       <span>Innboks</span>
       <span class="teller"><?= count($messages) ?></span>
     </h1>
-    <p class="text-sm dempet mt-1">
+    <p class="text-sm dempet mt-2">
       <?php if (isStaff()): ?>
         Endringer i sakene du jobber med, og henvendelser fra Kontakt oss.
       <?php else: ?>
@@ -19,7 +19,7 @@
 
   <?php if (empty($messages)): ?>
     <div class="kort p-8 text-center space-y-4">
-      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-400/10 text-2xl text-yellow-400">
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-yellow-400/10 text-2xl uthevet">
         <svg class="ikon" aria-hidden="true"><use href="frontend/ikoner.svg#inbox"></use></svg>
       </div>
       <h2 class="text-lg font-bold text-white">Ingen meldinger</h2>
@@ -30,7 +30,7 @@
       <?php foreach ($messages as $message): ?>
         <li>
           <details class="group">
-            <summary class="flex items-center gap-4 px-4 py-3 cursor-pointer hover:bg-white/5 list-none">
+            <summary class="flex min-h-12 items-center gap-4 px-4 py-3 cursor-pointer transition-colors hover:bg-white/5 group-open:bg-white/5 list-none">
               <?php if ($message["type"] === "henvendelse"): ?>
                 <span class="merke merke-oransje shrink-0">Kontakt oss</span>
                 <span class="hidden sm:block w-48 shrink-0 truncate text-sm font-semibold text-white"><?= escapeHtml($message["epost"]) ?></span>

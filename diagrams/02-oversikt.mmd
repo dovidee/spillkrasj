@@ -7,25 +7,33 @@ config:
 flowchart LR
     subgraph sider["Pages in the root"]
         oppsettSide["index.php<br/>initialise or restore"]
-        kontoSider["login.php, registration.php,<br/>profile.php, user.php"]
+        kontoSider["login.php, registration.php,<br/>password-reset.php,<br/>profile.php, user.php"]
         sakSider["home.php, tickets.php,<br/>ticket.php"]
+        filSider["attachment.php, avatar.php,<br/>export.php"]
         innboksSider["inbox.php,<br/>contact.php"]
+        adminSide["admin.php<br/>admin only"]
     end
 
     subgraph funksjoner["includes/: functions"]
         oppsettFil["setup.inc.php<br/>CREATE TABLE and demo data"]
-        brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink()"]
-        sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), updateCrash(),<br/>closeKnownCrash(), addPost()"]
+        brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink(),<br/>newsletterRecipients()"]
+        sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), closeKnownCrash(),<br/>addPost(), ticketPosts()"]
         krasjqlFil["krasjql.inc.php<br/>krasjqlParts(),<br/>runKrasjql()"]
         handlere["new-ticket.inc.php,<br/>ticket-actions.inc.php<br/>form handling"]
+        opplastingFil["uploads.inc.php<br/>uploadErrors(), saveCrashDump(),<br/>saveResizedImage()"]
         innboksFil["inbox.inc.php<br/>notifyTicket(), inboxMessages(),<br/>deleteInboxMessage()"]
+        epostFil["mail.inc.php, newsletter.inc.php<br/>sendEmail(), sendTicketEmail(),<br/>sendNewsletter()"]
+        loggFil["logger.inc.php<br/>logEvent(), latestEvents()"]
+        steamFil["steam.inc.php, api.inc.php<br/>currentPlayers()"]
         backupFil["backup.inc.php<br/>createBackup(), restoreBackup(),<br/>tableChecksums()"]
     end
 
     tilkobling["db.inc.php<br/>$pdo"]
-    config["config.local.inc.php<br/>SECRET_KEY, SITE_URL, DB_PASS"]
+    config["config.local.inc.php<br/>SECRET_KEY, SITE_URL, DB_PASS,<br/>DATA_DIR, MAIL_REDIRECT_TO"]
     backupConfig["config.local.cnf<br/>backup_user"]
-    backupLager[("C:\ProgramData\SpillKrasj<br/>spillkrasj.sql<br/>spillkrasj.checksum")]
+    dataLager[("C:\ProgramData\SpillKrasj<br/>spillkrasj.sql, spillkrasj.checksum,<br/>events.log, vedlegg")]
+    smtp(["mail() and sendmail<br/>SMTP"])
+    steamApi(["Steam Web API<br/>player count"])
 
     subgraph database["Database spillkrasj: 12 tables, InnoDB"]
         brukerTabeller[("swx_brukere<br/>swx_roller")]
@@ -38,15 +46,23 @@ flowchart LR
 
     oppsettSide --> oppsettFil
     oppsettSide -->|"restore"| backupFil
-    kontoSider -->|"profile.php, admin only"| backupFil
     kontoSider --> brukerFil
+    kontoSider -->|"registration, reset, lock"| epostFil
+    kontoSider -->|"profile picture"| opplastingFil
     sakSider --> sakFil
     sakSider --> krasjqlFil
     sakSider --> handlere
+    sakSider -->|"home.php"| steamFil
+    filSider -->|"owner or staff"| sakFil
     innboksSider --> innboksFil
+    adminSide --> backupFil
+    adminSide -->|"newsletter"| epostFil
+    adminSide --> loggFil
     krasjqlFil --> sakFil
     handlere --> sakFil
-    sakFil -->|"setStatus()"| innboksFil
+    handlere -->|".dmp or screenshot"| opplastingFil
+    sakFil -->|"setStatus(), replies"| innboksFil
+    innboksFil -->|"varsel_svar = 1"| epostFil
 
     oppsettFil -->|"creates all"| database
     brukerFil --> brukerTabeller
@@ -56,10 +72,16 @@ flowchart LR
     sakFil --> sakTabeller
     innboksFil --> innboksTabell
     backupFil -->|"CHECKSUM TABLE,<br/>mysqldump and mysql"| database
-    backupFil --> backupLager
+    backupFil --> dataLager
+    opplastingFil --> dataLager
+    loggFil --> dataLager
+    filSider -->|"read the file"| dataLager
+    epostFil --> smtp
+    steamFil --> steamApi
 
     config -.->|"DB_HOST, DB_USER, DB_PASS"| tilkobling
     config -.->|"resetLink()"| brukerFil
+    config -.->|"MAIL_REDIRECT_TO"| epostFil
     backupConfig -.->|"--defaults-file"| backupFil
     tilkobling -.->|"$pdo to all the functions"| funksjoner
 
@@ -67,8 +89,10 @@ flowchart LR
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
+    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
 
-    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell,backupLager lager
-    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,innboksFil,backupFil,tilkobling includes
-    class oppsettSide,kontoSider,sakSider,innboksSider rot
+    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell,dataLager lager
+    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,opplastingFil,innboksFil,epostFil,loggFil,steamFil,backupFil,tilkobling includes
+    class oppsettSide,kontoSider,sakSider,filSider,innboksSider,adminSide rot
     class config,backupConfig hemmeligStil
+    class smtp,steamApi ute

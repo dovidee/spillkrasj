@@ -3,6 +3,7 @@
 
 // ----------------------------------- SETUP -----------------------------------
 require_once __DIR__ . "/includes/db.inc.php";
+require_once __DIR__ . "/includes/steam.inc.php";
 requireLogin($pdo);
 
 // ------------------------------- PAGE SETTINGS -------------------------------
@@ -36,6 +37,27 @@ if (isStaff()) {
     $openTicketCount = openTicketCount($pdo);
     $stmt = $pdo->query("SELECT COUNT(*) FROM swx_brukere");
     $userCount = (int) $stmt->fetchColumn();
+}
+
+$heroGames = [];
+
+foreach (gamesByRecentCrashes($pdo) as $game) {
+    $errorCode = mostFrequentErrorCode($pdo, $game["spill_id"]);
+    $game["feilkode"] = $errorCode["feilkode"] ?? null;
+    $game["beskrivelse"] = $errorCode["beskrivelse"] ?? null;
+
+    $game["spillere"] = null;
+    $appId = STEAM_APP_IDS[$game["alias"]] ?? null;
+
+    if ($appId !== null) {
+        try {
+            $game["spillere"] = currentPlayers($appId);
+        } catch (RuntimeException $e) {
+            error_log($e->getMessage());
+        }
+    }
+
+    $heroGames[] = $game;
 }
 
 // ----------------------------------- VIEW ------------------------------------

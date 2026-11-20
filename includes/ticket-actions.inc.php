@@ -18,7 +18,8 @@ if ($handling === "svar" && $canReply) {
             $sakId,
             $_SESSION["bruker_id"],
             "Nytt svar i sak #" . $sakId,
-            $ticket["kort_beskrivelse"]
+            "svarte:\n" . $tekst,
+            sendEmail: true
         );
         redirect($url);
     }
@@ -163,6 +164,12 @@ if ($handling === "slettinnlegg" && hasRole(["admin"])) {
             "DELETE FROM swx_innlegg WHERE innlegg_id = ? AND sak_id = ?"
         );
         $stmt->execute([$innleggId, $sakId]);
+
+        if ($stmt->rowCount() === 1) {
+            logEvent("[SLETTET-INNLEGG] " . $_SESSION["brukernavn"]
+                . " slettet innlegg #" . $innleggId . " i sak #" . $sakId
+                . ".");
+        }
     }
 
     redirect($url);

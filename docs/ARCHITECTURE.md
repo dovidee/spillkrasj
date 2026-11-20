@@ -22,7 +22,7 @@ flowchart TB
 
     subgraph oppsett["1. SETUP: includes/db.inc.php"]
         direction LR
-        feilhandtering["error-handling.inc.php<br/>warnings become exceptions"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox,<br/>config.local.inc.php"] --> tilkobling{"new PDO(...)<br/>connected?"}
+        feilhandtering["error-handling.inc.php<br/>warnings become exceptions"] --> sesjonStart["session_start()<br/>HttpOnly, SameSite=Strict"] --> filer["security, validation, functions,<br/>users, tickets, inbox, mail,<br/>config.local, logger, uploads"] --> tilkobling{"new PDO(...)<br/>connected?"}
         tilkobling -->|"No"| startskjerm["Start screen<br/>500 and Prøv igjen"]
     end
 
@@ -69,7 +69,7 @@ flowchart TB
 
 ## 2. Pages, functions and database
 
-The pages in the root call functions in includes/, and only the functions talk to the database. All of them get `$pdo` from `db.inc.php`.
+The pages in the root call functions in includes/, and only the functions talk to the database. All of them get `$pdo` from `db.inc.php`. Backups, uploaded files and the event log are stored in `C:\ProgramData\SpillKrasj`, outside the web root. Email goes out through `mail()`, and the player count comes from the Steam Web API.
 
 ```mermaid
 ---
@@ -81,25 +81,33 @@ config:
 flowchart LR
     subgraph sider["Pages in the root"]
         oppsettSide["index.php<br/>initialise or restore"]
-        kontoSider["login.php, registration.php,<br/>profile.php, user.php"]
+        kontoSider["login.php, registration.php,<br/>password-reset.php,<br/>profile.php, user.php"]
         sakSider["home.php, tickets.php,<br/>ticket.php"]
+        filSider["attachment.php, avatar.php,<br/>export.php"]
         innboksSider["inbox.php,<br/>contact.php"]
+        adminSide["admin.php<br/>admin only"]
     end
 
     subgraph funksjoner["includes/: functions"]
         oppsettFil["setup.inc.php<br/>CREATE TABLE and demo data"]
-        brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink()"]
-        sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), updateCrash(),<br/>closeKnownCrash(), addPost()"]
+        brukerFil["users.inc.php<br/>findUser(), createUser(),<br/>changePassword(), resetLink(),<br/>newsletterRecipients()"]
+        sakFil["tickets.inc.php<br/>findTickets(), createTicket(),<br/>setStatus(), closeKnownCrash(),<br/>addPost(), ticketPosts()"]
         krasjqlFil["krasjql.inc.php<br/>krasjqlParts(),<br/>runKrasjql()"]
         handlere["new-ticket.inc.php,<br/>ticket-actions.inc.php<br/>form handling"]
+        opplastingFil["uploads.inc.php<br/>uploadErrors(), saveCrashDump(),<br/>saveResizedImage()"]
         innboksFil["inbox.inc.php<br/>notifyTicket(), inboxMessages(),<br/>deleteInboxMessage()"]
+        epostFil["mail.inc.php, newsletter.inc.php<br/>sendEmail(), sendTicketEmail(),<br/>sendNewsletter()"]
+        loggFil["logger.inc.php<br/>logEvent(), latestEvents()"]
+        steamFil["steam.inc.php, api.inc.php<br/>currentPlayers()"]
         backupFil["backup.inc.php<br/>createBackup(), restoreBackup(),<br/>tableChecksums()"]
     end
 
     tilkobling["db.inc.php<br/>$pdo"]
-    config["config.local.inc.php<br/>SECRET_KEY, SITE_URL, DB_PASS"]
+    config["config.local.inc.php<br/>SECRET_KEY, SITE_URL, DB_PASS,<br/>DATA_DIR, MAIL_REDIRECT_TO"]
     backupConfig["config.local.cnf<br/>backup_user"]
-    backupLager[("C:\ProgramData\SpillKrasj<br/>spillkrasj.sql<br/>spillkrasj.checksum")]
+    dataLager[("C:\ProgramData\SpillKrasj<br/>spillkrasj.sql, spillkrasj.checksum,<br/>events.log, vedlegg")]
+    smtp(["mail() and sendmail<br/>SMTP"])
+    steamApi(["Steam Web API<br/>player count"])
 
     subgraph database["Database spillkrasj: 12 tables, InnoDB"]
         brukerTabeller[("swx_brukere<br/>swx_roller")]
@@ -112,15 +120,23 @@ flowchart LR
 
     oppsettSide --> oppsettFil
     oppsettSide -->|"restore"| backupFil
-    kontoSider -->|"profile.php, admin only"| backupFil
     kontoSider --> brukerFil
+    kontoSider -->|"registration, reset, lock"| epostFil
+    kontoSider -->|"profile picture"| opplastingFil
     sakSider --> sakFil
     sakSider --> krasjqlFil
     sakSider --> handlere
+    sakSider -->|"home.php"| steamFil
+    filSider -->|"owner or staff"| sakFil
     innboksSider --> innboksFil
+    adminSide --> backupFil
+    adminSide -->|"newsletter"| epostFil
+    adminSide --> loggFil
     krasjqlFil --> sakFil
     handlere --> sakFil
-    sakFil -->|"setStatus()"| innboksFil
+    handlere -->|".dmp or screenshot"| opplastingFil
+    sakFil -->|"setStatus(), replies"| innboksFil
+    innboksFil -->|"varsel_svar = 1"| epostFil
 
     oppsettFil -->|"creates all"| database
     brukerFil --> brukerTabeller
@@ -130,10 +146,16 @@ flowchart LR
     sakFil --> sakTabeller
     innboksFil --> innboksTabell
     backupFil -->|"CHECKSUM TABLE,<br/>mysqldump and mysql"| database
-    backupFil --> backupLager
+    backupFil --> dataLager
+    opplastingFil --> dataLager
+    loggFil --> dataLager
+    filSider -->|"read the file"| dataLager
+    epostFil --> smtp
+    steamFil --> steamApi
 
     config -.->|"DB_HOST, DB_USER, DB_PASS"| tilkobling
     config -.->|"resetLink()"| brukerFil
+    config -.->|"MAIL_REDIRECT_TO"| epostFil
     backupConfig -.->|"--defaults-file"| backupFil
     tilkobling -.->|"$pdo to all the functions"| funksjoner
 
@@ -141,16 +163,18 @@ flowchart LR
     classDef includes fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
     classDef rot fill:#87CEEB,stroke:#333,stroke-width:2px,color:darkblue
     classDef hemmeligStil fill:#FF6347,stroke:#8B0000,stroke-width:2px,color:white
+    classDef ute fill:#FFD700,stroke:#333,stroke-width:2px,color:black
 
-    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell,backupLager lager
-    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,innboksFil,backupFil,tilkobling includes
-    class oppsettSide,kontoSider,sakSider,innboksSider rot
+    class brukerTabeller,spillTabeller,krasjTabeller,kjenteKrasj,sakTabeller,innboksTabell,dataLager lager
+    class oppsettFil,brukerFil,sakFil,krasjqlFil,handlere,opplastingFil,innboksFil,epostFil,loggFil,steamFil,backupFil,tilkobling includes
+    class oppsettSide,kontoSider,sakSider,filSider,innboksSider,adminSide rot
     class config,backupConfig hemmeligStil
+    class smtp,steamApi ute
 ```
 
 ## 3. Session and login
 
-Logged in means that `$_SESSION` has `bruker_id`, `brukernavn` and `rolle`. New session ID on login and logout, the CSRF one-time token is discarded after every POST, and the reset link is signed with HMAC.
+Logged in means that `$_SESSION` has `bruker_id`, `brukernavn` and `rolle`. New session ID on login and logout, the CSRF one-time token is discarded after every POST, and the reset link is signed with HMAC and sent by email.
 
 ```mermaid
 ---
@@ -170,12 +194,14 @@ flowchart TB
     subgraph registreringBlokk["Registration: registration.php"]
         direction LR
         regSkjema["POST username, email, password"] --> regSjekk["usernameErrors(), emailErrors(),<br/>passwordErrors()"] --> opprett["createUser()<br/>swx_brukere and swx_roller<br/>in one transaction"] --> sammeSvar["Same answer whether<br/>the email exists or not"]
+        regSjekk -->|"Email exists"| kontoEpost["sendEmail()<br/>Du har allerede en konto"] --> sammeSvar
     end
 
     subgraph innloggingBlokk["Login: login.php"]
         direction LR
         loginSkjema["POST email and password"] --> sjekkPassord["findUser() and password_verify()<br/>always run (timing)"]
         sjekkPassord -->|"Wrong, blocked or locked<br/>(5 wrong gives 15 min)"| feilmelding["Feil e-post eller passord"]
+        feilmelding -->|"5th wrong"| laasEpost["sendEmail()<br/>Kontoen din er låst"]
         sjekkPassord -->|"Right"| regenerer["session_regenerate_id(true)<br/>against session fixation"]
         regenerer --> settSesjon["$_SESSION: bruker_id,<br/>brukernavn, rolle"] --> forside["home.php"]
     end
@@ -195,8 +221,8 @@ flowchart TB
 
     subgraph glemtBlokk["Forgotten password"]
         direction LR
-        reset["password-reset.php<br/>same answer either way"] -->|"resetLink()"| errorLog["error.log<br/>HMAC link, 60 sec"]
-        errorLog --> nyttPassord["new-password.php<br/>isValidResetLink()"]
+        reset["password-reset.php<br/>same answer either way"] -->|"resetLink()"| resetEpost["sendEmail()<br/>HMAC link, 60 sec"]
+        resetEpost --> nyttPassord["new-password.php<br/>isValidResetLink()"]
         nyttPassord -->|"changePassword() Argon2id"| endret["login.php?message=passwordchanged"]
     end
 
@@ -211,6 +237,6 @@ flowchart TB
     class start,felt,sjekk,kastKode,vakt,aktivSjekk includes
     class regSkjema,regSjekk,sammeSvar,loginSkjema,sjekkPassord,feilmelding,regenerer,forside,tilLogin,rolleSjekk,loggetUt,reset,nyttPassord,endret rot
     class opprett,settSesjon,tomming,regenererUt lager
-    class errorLog ute
+    class resetEpost,kontoEpost,laasEpost ute
     class nekt,kastUt laas
 ```

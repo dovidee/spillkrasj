@@ -2,6 +2,8 @@
 
 <?php require __DIR__ . "/status-popup.inc.php"; ?>
 
+<?php require __DIR__ . "/loading-screen.inc.php"; ?>
+
 <?php if (isLoggedIn()) require __DIR__ . "/logout-popup.inc.php"; ?>
 
 <footer class="panel border-t py-6 mt-12 text-center text-xs dempet">

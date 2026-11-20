@@ -54,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $canManageUser
         $action = " sperret ";
     }
 
-    error_log("[SPERRET-BRUKER] " . $_SESSION["brukernavn"] . $action
+    logEvent("[SPERRET-BRUKER] " . $_SESSION["brukernavn"] . $action
         . $profile["brukernavn"] . ".");
 
     redirect($profileUrl . "&message=updated");
@@ -73,7 +73,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $canManageUser
         );
         $stmt->execute([$rolle, $profile["bruker_id"]]);
 
-        error_log("[ROLLE-ENDRING] " . $_SESSION["brukernavn"]
+        logEvent("[ROLLE-ENDRING] " . $_SESSION["brukernavn"]
             . " endret rollen til " . $profile["brukernavn"] . " fra "
             . $profile["rolle"] . " til " . $rolle . ".");
     }

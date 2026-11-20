@@ -39,6 +39,8 @@ $steps = [
 try {
     if (inputText($_POST, "handling") === "gjenopprett") {
         restoreBackup($pdo);
+        logEvent("[SIKKERHETSKOPI] Databasen ble gjenopprettet fra "
+            . "sikkerhetskopien.");
         $steps[] = [
             "text" => "Gjenopprettet databasen fra sikkerhetskopien, og "
                 . "sjekksummene stemmer.",

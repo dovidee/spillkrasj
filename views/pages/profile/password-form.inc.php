@@ -1,7 +1,7 @@
 <form method="post" action="profile.php?tab=passord" class="kort max-w-xl p-6 space-y-6">
   <?= csrfField() ?>
   <input type="hidden" name="handling" value="passord">
-  <h2 class="text-lg font-bold text-white">Endre passord</h2>
+  <h2 class="seksjonstittel">Endre passord</h2>
   <div class="space-y-4">
     <div>
       <label for="naavaerendepassord" class="etikett">Nåværende passord</label>

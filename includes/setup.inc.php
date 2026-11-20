@@ -16,7 +16,10 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS swx_brukere (
     registreringsdato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     sperret TINYINT(1) NOT NULL DEFAULT 0,
     feilede_innlogginger INT NOT NULL DEFAULT 0,
-    laast_til DATETIME NULL
+    laast_til DATETIME NULL,
+    varsel_svar TINYINT(1) NOT NULL DEFAULT 1,
+    nyhetsbrev TINYINT(1) NOT NULL DEFAULT 0,
+    profilbilde VARCHAR(40) NULL
 ) ENGINE=InnoDB");
 
 // One role per user, bruker, t1, t2, admin or bot.
@@ -94,6 +97,7 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS swx_saker (
     krasj_id INT NOT NULL UNIQUE,
     kort_beskrivelse VARCHAR(150) NOT NULL,
     vedlegg ENUM('krasjrapport', 'skjermbilde') NOT NULL,
+    vedlegg_fil VARCHAR(40) NULL,
     status ENUM('apen', 'under_behandling', 'eskalert', 'lukket')
         NOT NULL DEFAULT 'apen',
     prioritet ENUM('lav', 'middels', 'hoy', 'kritisk')
@@ -215,10 +219,16 @@ foreach ($users as $user) {
         $passord = bin2hex(random_bytes(32));
     }
 
+    $epost = $user[0] . "@spillkrasj.no";
+
+    if ($user[1] === "bruker") {
+        $epost = $user[0] . "@example.com";
+    }
+
     $userIds[$user[0]] = createUser(
         $pdo,
         $user[0],
-        $user[0] . "@spillkrasj.no",
+        $epost,
         $passord,
         $user[1]
     );

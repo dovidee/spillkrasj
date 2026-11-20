@@ -163,13 +163,31 @@ function crashFieldErrors(
     return $errors;
 }
 
-function crashRowErrors(PDO $pdo, string $krasjrapport): array {
-    // str_getcsv() gives one empty field for an empty string.
-    if ($krasjrapport === "") {
-        return ["Lim inn en rad fra krasjrapporten."];
+function crashDumpFields(string $path): array {
+    $handle = fopen($path, "r");
+    $fields = [];
+
+    while (($row = fgetcsv($handle, null, ",", "\"", "")) !== false) {
+        if ($row[0] === null || trim($row[0]) === "spill") {
+            continue;
+        }
+
+        foreach ($row as $field) {
+            $fields[] = trim($field ?? "");
+        }
+
+        break;
     }
 
-    $fields = crashRowFields($krasjrapport);
+    fclose($handle);
+
+    return $fields;
+}
+
+function crashRowErrors(PDO $pdo, array $fields): array {
+    if (empty($fields)) {
+        return ["Krasjdumpen har ingen rad med data."];
+    }
 
     if (count($fields) !== 4) {
         return ["Krasjrapporten må ha fire felt, spill, feilkode, modul "

@@ -1,7 +1,6 @@
-<section class="kort lg:col-span-2 p-6 space-y-6">
-  <div class="flex items-center justify-between border-b skillelinje pb-4">
-    <h2 class="text-lg font-bold text-white flex items-center gap-2">
-      <svg class="ikon text-yellow-400" aria-hidden="true"><use href="frontend/ikoner.svg#bolt"></use></svg>
+<section class="lg:col-span-2 space-y-4">
+  <div class="flex items-center justify-between">
+    <h2 class="seksjonstittel">
       <?php if (isStaff()): ?>
         <span>Siste krasj-rapporter</span>
       <?php else: ?>
@@ -12,21 +11,21 @@
   </div>
 
   <?php if (empty($recentTickets)): ?>
-    <p class="text-sm dempet">Ingen saker ennå.</p>
+    <p class="kort p-6 text-sm dempet">Ingen saker ennå. Trykk Rapporter krasj når et spill krasjer.</p>
   <?php else: ?>
-    <ul class="space-y-4">
+    <ul class="stabel space-y-3">
       <?php foreach ($recentTickets as $ticket): ?>
         <li>
-          <a href="ticket.php?sak_id=<?= $ticket["sak_id"] ?>" class="innfelt kort-hover block p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span class="text-sm font-bold text-white lang-tekst"><?= escapeHtml($ticket["kort_beskrivelse"]) ?></span>
-              <span class="text-xs font-mono dempet"><?= escapeHtml(formatDateTime($ticket["oppdatert"])) ?></span>
-            </div>
-            <p class="text-xs dempet"><?= escapeHtml($ticket["spillnavn"]) ?></p>
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-              <span class="merke <?= badgeClass($ticket["status"]) ?>">#<?= $ticket["sak_id"] ?> <?= escapeHtml(label($ticket["status"])) ?></span>
-              <span class="merke <?= badgeClass($ticket["prioritet"]) ?>"><?= escapeHtml(label($ticket["prioritet"])) ?> prioritet</span>
-            </div>
+          <a href="ticket.php?sak_id=<?= $ticket["sak_id"] ?>" class="kort kort-hover flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <span class="font-mono text-sm uthevet shrink-0">#<?= $ticket["sak_id"] ?></span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-bold text-white lang-tekst"><?= escapeHtml($ticket["kort_beskrivelse"]) ?></span>
+              <span class="block text-xs dempet"><?= escapeHtml($ticket["spillnavn"]) ?>, <span class="font-mono"><?= escapeHtml(formatDateTime($ticket["oppdatert"])) ?></span></span>
+            </span>
+            <span class="flex flex-wrap gap-2 shrink-0">
+              <span class="merke <?= badgeClass($ticket["status"]) ?>"><?= escapeHtml(label($ticket["status"])) ?></span>
+              <span class="merke <?= badgeClass($ticket["prioritet"]) ?>"><?= escapeHtml(label($ticket["prioritet"])) ?></span>
+            </span>
           </a>
         </li>
       <?php endforeach; ?>

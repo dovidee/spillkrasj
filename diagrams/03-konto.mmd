@@ -15,12 +15,14 @@ flowchart TB
     subgraph registreringBlokk["Registration: registration.php"]
         direction LR
         regSkjema["POST username, email, password"] --> regSjekk["usernameErrors(), emailErrors(),<br/>passwordErrors()"] --> opprett["createUser()<br/>swx_brukere and swx_roller<br/>in one transaction"] --> sammeSvar["Same answer whether<br/>the email exists or not"]
+        regSjekk -->|"Email exists"| kontoEpost["sendEmail()<br/>Du har allerede en konto"] --> sammeSvar
     end
 
     subgraph innloggingBlokk["Login: login.php"]
         direction LR
         loginSkjema["POST email and password"] --> sjekkPassord["findUser() and password_verify()<br/>always run (timing)"]
         sjekkPassord -->|"Wrong, blocked or locked<br/>(5 wrong gives 15 min)"| feilmelding["Feil e-post eller passord"]
+        feilmelding -->|"5th wrong"| laasEpost["sendEmail()<br/>Kontoen din er låst"]
         sjekkPassord -->|"Right"| regenerer["session_regenerate_id(true)<br/>against session fixation"]
         regenerer --> settSesjon["$_SESSION: bruker_id,<br/>brukernavn, rolle"] --> forside["home.php"]
     end
@@ -40,8 +42,8 @@ flowchart TB
 
     subgraph glemtBlokk["Forgotten password"]
         direction LR
-        reset["password-reset.php<br/>same answer either way"] -->|"resetLink()"| errorLog["error.log<br/>HMAC link, 60 sec"]
-        errorLog --> nyttPassord["new-password.php<br/>isValidResetLink()"]
+        reset["password-reset.php<br/>same answer either way"] -->|"resetLink()"| resetEpost["sendEmail()<br/>HMAC link, 60 sec"]
+        resetEpost --> nyttPassord["new-password.php<br/>isValidResetLink()"]
         nyttPassord -->|"changePassword() Argon2id"| endret["login.php?message=passwordchanged"]
     end
 
@@ -56,5 +58,5 @@ flowchart TB
     class start,felt,sjekk,kastKode,vakt,aktivSjekk includes
     class regSkjema,regSjekk,sammeSvar,loginSkjema,sjekkPassord,feilmelding,regenerer,forside,tilLogin,rolleSjekk,loggetUt,reset,nyttPassord,endret rot
     class opprett,settSesjon,tomming,regenererUt lager
-    class errorLog ute
+    class resetEpost,kontoEpost,laasEpost ute
     class nekt,kastUt laas

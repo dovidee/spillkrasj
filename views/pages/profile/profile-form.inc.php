@@ -1,17 +1,24 @@
 <form method="post" action="profile.php?tab=profil" class="kort lg:col-span-2 p-6 space-y-6">
   <?= csrfField() ?>
   <input type="hidden" name="handling" value="profil">
-  <h2 class="text-sm font-bold uppercase tracking-wider dempet">Grunnleggende informasjon</h2>
+  <h2 class="seksjonstittel">Grunnleggende informasjon</h2>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center border-b skillelinje pb-6">
-    <div class="flex items-center gap-4">
-      <div class="flex h-16 w-16 items-center justify-center rounded-full bg-linear-to-tr from-yellow-400 to-orange-600 text-xl font-black text-neutral-950 shadow-lg">
-        <?= escapeHtml(initials($user["brukernavn"])) ?>
-      </div>
-    </div>
-    <div class="sm:col-span-2">
+  <div class="flex flex-col gap-6 border-b skillelinje pb-6 sm:flex-row sm:items-center">
+    <label for="profilbilde" class="avatar-velger" title="Bytt profilbilde">
+      <?php
+      $avatarUser = $user;
+      $avatarClass = "h-24 w-24 text-3xl";
+      require __DIR__ . "/../../avatar.inc.php";
+      ?>
+      <span class="avatar-velger-tekst" aria-hidden="true">Bytt</span>
+      <span class="sr-only">Bytt profilbilde, PNG eller JPEG, maks 2 MB</span>
+      <input type="file" id="profilbilde" name="profilbilde" form="profilbilde-skjema" class="sr-only"
+             accept=".png,.jpg,.jpeg" data-send-ved-valg>
+    </label>
+    <div class="flex-1 space-y-1">
       <label for="brukernavn" class="etikett">Brukernavn</label>
       <input type="text" id="brukernavn" value="<?= escapeHtml($user["brukernavn"]) ?>" class="felt" readonly>
+      <p class="text-xs dempet">Klikk på bildet for å bytte det. PNG eller JPEG, maks 2 MB.</p>
     </div>
   </div>
 

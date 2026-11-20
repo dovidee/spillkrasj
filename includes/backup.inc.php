@@ -4,7 +4,7 @@
 
 // Outside the web root, so the browser can never fetch the backup. The
 // restore reads the same two files that the backup writes.
-const BACKUP_DIR = "C:\\ProgramData\\SpillKrasj";
+const BACKUP_DIR = DATA_DIR;
 const BACKUP_FILE = BACKUP_DIR . "\\spillkrasj.sql";
 const CHECKSUM_FILE = BACKUP_DIR . "\\spillkrasj.checksum";
 // The login of backup_user for mysqldump and mysql, kept off the command
