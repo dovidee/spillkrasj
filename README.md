@@ -81,7 +81,14 @@ The start screen says what is wrong. The details are in `C:\xampp\apache\logs\er
 **As a user (mika):**
 
 1. Go to **Spill**, choose RuneLite and press **Ny sak**.
-2. Save `runelite,0xC0000005,jvm.dll,42` in a text file named `runelite.dmp`, and drop it in the striped box. This is a known crash, so `spillkrasj` replies with the fix and closes the ticket. With **E-postvarsling ved svar på en sak** on under **Profil**, **Varsler**, the reply also arrives by email.
+2. Save this in a text file named `runelite.dmp`, and drop it in the striped box:
+
+   ```
+   spill,feilkode,modul,sekunder_til_krasj
+   runelite,0xC0000005,jvm.dll,42
+   ```
+
+   This is a known crash, so `spillkrasj` replies with the fix and closes the ticket. With **E-postvarsling ved svar på en sak** on under **Profil**, **Varsler**, the reply also arrives by email.
 3. Press **Gjenåpne saken** to open it again.
 4. Create another ticket with a PNG or JPEG screenshot. It has no error code until customer support fills it in.
 5. Open the ticket and press the attachment to download it, or **Eksport** to download the ticket as CSV.
@@ -96,7 +103,7 @@ The start screen says what is wrong. The details are in `C:\xampp\apache\logs\er
 
 **As admin:** open a ticket to delete a reply, or press a username to see the profile, block the user or change the role. **Admin** in the menu has the newsletter, **Sikkerhetskopi av database** and the 20 newest events in the log.
 
-**Reset a password:** request a new link on password-reset.php. The link is sent by email and lasts 60 seconds. Open the link in the same browser.
+**Reset a password:** request a new link on password-reset.php. The link is sent by email and lasts 15 minutes. Open the link in the same browser.
 
 </details>
 
@@ -139,4 +146,4 @@ The look follows [docs/PALETTE.md](docs/PALETTE.md): the colours, the terminal f
 
 ## Read more
 
-[System architecture](docs/ARCHITECTURE.md), [project structure](docs/ARCHITECTURE.md#5-project-structure), [database](docs/ARCHITECTURE.md#6-database), [security](docs/ARCHITECTURE.md#14-security), [hardening for production](docs/ARCHITECTURE.md#15-hardening-for-production) and [remaining work](docs/TODO.md).
+[System architecture](docs/ARCHITECTURE.md), [project structure](docs/ARCHITECTURE.md#5-project-structure), [database](docs/ARCHITECTURE.md#6-database), [security](docs/ARCHITECTURE.md#14-security) and [hardening for production](docs/ARCHITECTURE.md#15-hardening-for-production).
