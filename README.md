@@ -357,5 +357,8 @@ The look follows [docs/PALETTE.md](docs/PALETTE.md): the colours, the terminal f
 
 - **Database:** `spillkrasj`, with the user `app_user` that only has SELECT, INSERT, UPDATE, DELETE and CREATE on this one database. `backup_user` has SELECT for the backup, and CREATE and INSERT for the restore.
 - **Remaining work:** [docs/TODO.md](docs/TODO.md).
-- **3D models (CC BY and CC BY-NC, Sketchfab):** `frontend/models/rainbow_six_siege_drone/`, `runescape_wizardhat/` and `dead_by_daylight_legion/`. The creators are credited at the bottom of the hero. If a model is missing, the cover image is shown instead.
+- **3D models:** in `frontend/models/`. If a model is missing, the cover image is shown instead.
+  - "[Rainbow Six Siege Drone](https://sketchfab.com/3d-models/rainbow-six-siege-drone-5cffa9976be44592862a239531bb39a5)" by [Shadow The Fox](https://sketchfab.com/SFDVRC), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/)
+  - "[runescape_WizardHat](https://sketchfab.com/3d-models/runescape-wizardhat-346375f313b44d5086cc552f9d3d1b68)" by [Mahli](https://sketchfab.com/Mahli), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/)
+  - "[Dead by Daylight - The Legion Mask \[Print\]](https://sketchfab.com/3d-models/dead-by-daylight-the-legion-mask-print-390808f9aab14dcab7125c6c4dfe32cd)" by [Halsely](https://sketchfab.com/Halsely_), [CC BY-NC 4.0](http://creativecommons.org/licenses/by-nc/4.0/), non-commercial use only
 - **Fonts (Google Fonts):** Share Tech Mono, VT323 and JetBrains Mono.
