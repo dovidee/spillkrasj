@@ -23,5 +23,6 @@ uploads/temp/
 
 *:Zone.Identifier
 installed.lock
+includes/config.local.inc.php
 
 .claude/settings.local.json
